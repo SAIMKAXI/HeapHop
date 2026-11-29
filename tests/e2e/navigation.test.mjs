@@ -101,8 +101,10 @@ test("a page opened directly gets Home underneath it", async () => {
 test("after logging in, Back skips the login form and goes to Home", async () => {
   const page = await tab({ signedOut: true });
   await page.goto(origin() + "/", { waitUntil: "load" });
-  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(nav("/learn"))]);
-  assert.equal(new URL(page.url()).pathname, "/login");
+  // The redirect to the login form can arrive as an in-page navigation, so wait for the address
+  // itself rather than for a page load (which a slow machine can report too early).
+  await Promise.all([page.waitForFunction(() => location.pathname === "/login", { timeout: 15000 }), page.click(nav("/learn"))]);
+  await page.waitForSelector("#f-email");
   await page.type("#f-email", STUDENT.email);
   await page.type("#f-password", STUDENT.password);
   await Promise.all([page.waitForFunction(() => location.pathname === "/learn", { timeout: 15000 }), page.click("[data-login-form] button[type=submit]")]);

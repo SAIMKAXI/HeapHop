@@ -19,7 +19,7 @@ export default async function AdminPage() {
     listUniversities(),
   ]);
   const s = (stats ?? { users: 0, disabled: 0, last_7_days: 0, signups_by_day: [], by_university: [], to_review: [] }) as AdminStats;
-  // Disabled accounts show the reference code their owner sees, to match review requests on GitHub.
+  // Disabled accounts show the reference code their owner sees, to match review requests sent to support by email.
   const rows = await Promise.all(((users ?? []) as AdminUser[]).map(async (u) => (u.disabled ? { ...u, reference: await referenceFor(u.email) } : u)));
   return <AdminView me={viewer.id} users={rows} stats={{ ...s, to_review: s.to_review ?? [] }} universities={universities} />;
 }

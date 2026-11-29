@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
-import { EXTENSION_HREF } from "@/ui/site/links";
+import { EXTENSION_HREF, SUPPORT_EMAIL, supportMailto } from "@/ui/site/links";
 
 export const metadata: Metadata = { title: "FAQ", description: "Questions about HeapHop: what it runs, where your code goes, and what the pictures mean." };
 
@@ -61,6 +61,10 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: "Where are my programs saved?",
     a: "In your browser's local storage on this device. They stay after you close the tab, but they are not copied to other devices, and clearing the site's data in your browser removes them.",
+  },
+  {
+    q: "How do I get help with my account?",
+    a: <>Email <a href={supportMailto("HeapHop account help")} className={link} data-support-email>{SUPPORT_EMAIL}</a> from the email address of your account, for a login problem, a disabled account or to have your account deleted. Never send your password.</>,
   },
   {
     q: "Who made HeapHop?",

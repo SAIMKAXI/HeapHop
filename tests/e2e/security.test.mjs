@@ -20,7 +20,12 @@ test("every page carries a strict Content-Security-Policy with a fresh nonce, an
   for (const path of [...PAGES, "/login", "/signup", "/account"]) {
     const page = await newPage({ path, ready: "header" });
     await watchViolations(page);
-    const res = await page.reload({ waitUntil: "networkidle0" });
+    // Wait for the page to load, then for the network to settle. Pages with Byte's video keep
+    // streaming it in pieces, so on a slow CI machine the network may never go fully quiet:
+    // settling is waited for (so late scripts and styles are still checked), never required.
+    const res = await page.reload({ waitUntil: "load" });
+    assert.ok(res, `${path}: the page reloaded`);
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 10_000 }).catch(() => {});
     const policy = res.headers()["content-security-policy"] ?? "";
     assert.match(policy, /default-src 'self'/, path);
     assert.match(policy, /object-src 'none'/, path);
@@ -44,7 +49,8 @@ test("injected markup cannot run script: inline handlers and scripts without the
   // What an XSS bug would inject is markup: a <script> tag in the HTML or an onerror="..." handler.
   const page = await newPage({ path: "/", ready: "header" });
   await watchViolations(page);
-  await page.reload({ waitUntil: "networkidle0" });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 10_000 }).catch(() => {});
   await page.evaluate(() => {
     const frame = document.createElement("iframe");
     frame.srcdoc = "<script>parent.__pwned = true</" + "script><a href=\"javascript:parent.__pwned=true\" id=j>x</a>";

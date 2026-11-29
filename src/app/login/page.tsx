@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DISABLED_HEADER } from "@/server/policy";
-import { isReference, reviewIssueUrl } from "@/server/reference";
+import { isReference, reviewMailto } from "@/server/reference";
 import { safeNext } from "@/server/validate";
 import { LoginForm } from "./login-form";
 
@@ -14,6 +14,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // (never from the address: a link can't make this page say an account is disabled).
   const note = (await headers()).get(DISABLED_HEADER);
   const reference = isReference(note) ? note : null;
-  const disabled = note ? { reference, reviewUrl: reviewIssueUrl(reference) } : undefined;
+  const disabled = note ? { reference, reviewUrl: reviewMailto(reference) } : undefined;
   return <LoginForm next={safeNext(q.next)} notice={notice} noticeKind="ok" disabled={disabled} captchaSiteKey={process.env.HCAPTCHA_SITE_KEY} />;
 }
