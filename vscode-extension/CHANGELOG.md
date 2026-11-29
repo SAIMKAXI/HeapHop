@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- A "Help and feedback" section with the support email, heaphop.support@gmail.com.
+
 ## 1.1.2
 
 - The Supported C++ section links to the full list on the website instead of repeating it.

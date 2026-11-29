@@ -97,8 +97,11 @@ Design ideas came from Python Tutor.
 
 ## Questions and feedback
 
-Open an [issue](https://github.com/SAIMKAXI/HeapHop/issues) on this repository. Please do not
-include your email address or other personal details in an issue: issues are public.
+- **Your account** (deleting it, a disabled account, trouble logging in): email
+  [heaphop.support@gmail.com](mailto:heaphop.support@gmail.com) from the email address of the account.
+- **Anything else** (a bug, C++ that HeapHop should run, an idea): email the same address, or open an
+  [issue](https://github.com/SAIMKAXI/HeapHop/issues) on this repository. Issues are public, so
+  don't put your email address or other personal details in one.
 
 ## License
 
