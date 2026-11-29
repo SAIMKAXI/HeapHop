@@ -43,11 +43,12 @@ test("About puts the story and the team side by side; Privacy is a short set of 
   assert.ok((await textOf(privacy, "main")).length < 2600, "short");
 });
 
-test("the privacy policy's GitHub links open the new-issue form, the deletion one with its title filled in", async () => {
+test("the privacy policy's contact links write to support, the deletion one with its subject filled in", async () => {
   const page = await newPage({ path: "/privacy", ready: "[data-delete-request]" });
   const del = new URL(await page.$eval("[data-delete-request]", (a) => a.href));
-  assert.equal(del.origin + del.pathname, "https://github.com/SAIMKAXI/HeapHop/issues/new");
-  assert.equal(del.searchParams.get("title"), "Please delete my HeapHop account");
-  assert.match(del.searchParams.get("body"), /Do not write your email address/);
-  assert.equal(await page.$eval("[data-contact]", (a) => a.href), "https://github.com/SAIMKAXI/HeapHop/issues/new");
+  assert.equal(del.protocol + del.pathname, "mailto:heaphop.support@gmail.com");
+  assert.equal(del.searchParams.get("subject"), "Please delete my HeapHop account");
+  assert.match(del.searchParams.get("body"), /from the email address of the account/);
+  const contact = new URL(await page.$eval("[data-contact]", (a) => a.href));
+  assert.equal(contact.protocol + contact.pathname, "mailto:heaphop.support@gmail.com");
 });

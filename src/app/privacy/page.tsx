@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
+import { SUPPORT_EMAIL, supportMailto } from "@/ui/site/links";
 
 export const metadata: Metadata = { title: "Privacy policy", description: "What HeapHop stores about you, who can see it, and how to have it deleted." };
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
-const REPO = "https://github.com/SAIMKAXI/HeapHop";
-// Both links open GitHub's "new issue" form; the deletion one has its title filled in.
-const DELETE_ISSUE = `${REPO}/issues/new?title=${encodeURIComponent("Please delete my HeapHop account")}&body=${encodeURIComponent("Please delete my HeapHop account.\n\n(Do not write your email address, password or any other personal details here. We will ask you to confirm from the email address on the account.)")}`;
-const NEW_ISSUE = `${REPO}/issues/new`;
+// Both links open an email to support; the deletion one has its subject and text filled in.
+const DELETE_EMAIL = supportMailto("Please delete my HeapHop account", "Please delete my HeapHop account and everything stored with it.\n\nI am sending this from the email address of the account.");
+const CONTACT_EMAIL = supportMailto("Question about HeapHop");
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mb-5 break-inside-avoid rounded-2xl border-2 border-card-border bg-card p-6" data-privacy-section>
@@ -60,15 +60,15 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Deleting your account">
           <p>
-            <a href={DELETE_ISSUE} className={link} data-delete-request>Ask for deletion on GitHub</a>. Issues there are
-            public, so do not write your email address or any personal details. We may ask you to confirm from the account&apos;s
-            email address, then delete your account and everything stored with it.
+            <a href={DELETE_EMAIL} className={link} data-delete-request>Email us to ask for deletion</a> at{" "}
+            <span className="font-mono">{SUPPORT_EMAIL}</span>, from the email address of the account so we know it is yours.
+            We then delete your account and everything stored with it. Never send your password.
           </p>
         </Section>
         <Section title="Changes and contact">
           <p>
-            Changes are published on this page with a new date. Questions can be sent by{" "}
-            <a href={NEW_ISSUE} className={link} data-contact>opening an issue on GitHub</a>.
+            Changes are published on this page with a new date. Questions about your account or this policy can be sent to{" "}
+            <a href={CONTACT_EMAIL} className={link} data-contact>{SUPPORT_EMAIL}</a>.
           </p>
         </Section>
       </div>

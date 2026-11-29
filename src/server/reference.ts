@@ -1,10 +1,9 @@
-// The reference code shown to a student whose account is disabled, and the pre-written GitHub
-// request to have it reviewed. GitHub issues are public, so the request carries this code, never
-// the email: the code is an HMAC of the email with a server-only secret (HH-XXXX-XXXX), and the
-// admin page shows the same code next to each disabled account. Web Crypto only, so it also runs
-// in the proxy.
+// The reference code shown to a student whose account is disabled, and the pre-written email to
+// support asking for a review. The code is an HMAC of the email with a server-only secret
+// (HH-XXXX-XXXX); the admin page shows the same code next to each disabled account, so support can
+// find the account at once. Web Crypto only, so it also runs in the proxy.
+import { supportMailto } from "../ui/site/links";
 
-const REPO_ISSUES = "https://github.com/SAIMKAXI/HeapHop/issues/new";
 const PATTERN = /^HH-[0-9A-F]{4}-[0-9A-F]{4}$/;
 
 export async function accountReference(secret: string, email: string): Promise<string> {
@@ -24,8 +23,8 @@ export async function referenceFor(email: string | null | undefined): Promise<st
 
 export const isReference = (v: unknown): v is string => typeof v === "string" && PATTERN.test(v);
 
-/** GitHub's new-issue form with a polite, pre-written request to review a disabled account. */
-export function reviewIssueUrl(reference: string | null): string {
+/** An email to support with a polite, pre-written request to review a disabled account. */
+export function reviewMailto(reference: string | null): string {
   const title = reference ? `Account review request (${reference})` : "Account review request";
   const body = [
     "Hello HeapHop team,",
@@ -37,7 +36,7 @@ export function reviewIssueUrl(reference: string | null): string {
     "",
     "",
     "---",
-    "This issue is public. Please do not add your email address, password or any other personal details.",
+    "Please send this from the email address of your HeapHop account. Never send your password.",
   ].join("\n");
-  return `${REPO_ISSUES}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  return supportMailto(title, body);
 }

@@ -5,7 +5,7 @@
 // Errors are logged by code only: never an email, a password or a token.
 import { cookies, headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
-import { referenceFor, reviewIssueUrl } from "../reference";
+import { referenceFor, reviewMailto } from "../reference";
 import { allow, clientIp } from "../rate-limit";
 import { serverSupabase } from "../supabase";
 import { cleanEmail, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
@@ -108,7 +108,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
     if (!profile || profile.disabled) {
       await supabase.auth.signOut();
       const reference = await referenceFor(data.user.email ?? email.value);
-      return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewIssueUrl(reference) } };
+      return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewMailto(reference) } };
     }
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
