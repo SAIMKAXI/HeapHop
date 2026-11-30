@@ -220,10 +220,13 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.match(await student.$eval("[data-disabled-notice]", (e) => e.textContent), /Your account has been disabled.*believe this is a mistake/s);
   const reference = await student.$eval("[data-reference]", (e) => e.textContent);
   assert.match(reference, /^HH-[0-9A-F]{4}-[0-9A-F]{4}$/);
-  const review = new URL(await student.$eval("[data-review-request]", (a) => a.href));
+  const review = new URL(await student.$eval("[data-review-request] [data-mailto]", (a) => a.href));
   assert.equal(review.protocol + review.pathname, "mailto:heaphop.support@gmail.com");
   assert.ok(review.searchParams.get("subject").includes(reference) && review.searchParams.get("body").includes(`Reference code: ${reference}`));
-  assert.equal(await student.$eval("[data-support-email]", (e) => e.textContent), "heaphop.support@gmail.com");
+  const gmail = new URL(await student.$eval("[data-review-request] [data-gmail]", (a) => a.href));
+  assert.equal(gmail.origin + gmail.pathname, "https://mail.google.com/mail/");
+  assert.ok(gmail.searchParams.get("su").includes(reference) && gmail.searchParams.get("body").includes(`Reference code: ${reference}`));
+  assert.equal(await student.$eval("[data-review-request] [data-support-email]", (e) => e.textContent), "heaphop.support@gmail.com");
   const cookies = await student.cookies();
   assert.ok(!cookies.some((c) => c.name.includes("auth-token") && c.value), "no session was left behind");
 

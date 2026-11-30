@@ -43,12 +43,29 @@ test("About puts the story and the team side by side; Privacy is a short set of 
   assert.ok((await textOf(privacy, "main")).length < 2600, "short");
 });
 
-test("the privacy policy's contact links write to support, the deletion one with its subject filled in", async () => {
+test("the privacy policy's contact boxes write to support in Gmail or an email app, the deletion one pre-written", async () => {
   const page = await newPage({ path: "/privacy", ready: "[data-delete-request]" });
-  const del = new URL(await page.$eval("[data-delete-request]", (a) => a.href));
+  const del = new URL(await page.$eval("[data-delete-request] [data-mailto]", (a) => a.href));
   assert.equal(del.protocol + del.pathname, "mailto:heaphop.support@gmail.com");
   assert.equal(del.searchParams.get("subject"), "Please delete my HeapHop account");
   assert.match(del.searchParams.get("body"), /from the email address of the account/);
-  const contact = new URL(await page.$eval("[data-contact]", (a) => a.href));
+  // A mailto: link opens nothing on a computer with no email app, so Gmail is offered too, with the same email.
+  const gmail = new URL(await page.$eval("[data-delete-request] [data-gmail]", (a) => a.href));
+  assert.equal(gmail.origin + gmail.pathname, "https://mail.google.com/mail/");
+  assert.equal(gmail.searchParams.get("view"), "cm");
+  assert.equal(gmail.searchParams.get("to"), "heaphop.support@gmail.com");
+  assert.equal(gmail.searchParams.get("su"), "Please delete my HeapHop account");
+  assert.equal(gmail.searchParams.get("body"), del.searchParams.get("body"));
+  assert.equal(await page.$eval("[data-delete-request] [data-gmail]", (a) => a.target), "_blank");
+  assert.equal(await page.$eval("[data-delete-request] [data-support-email]", (e) => e.textContent), "heaphop.support@gmail.com");
+  const contact = new URL(await page.$eval("[data-contact] [data-mailto]", (a) => a.href));
   assert.equal(contact.protocol + contact.pathname, "mailto:heaphop.support@gmail.com");
+  assert.equal(new URL(await page.$eval("[data-contact] [data-gmail]", (a) => a.href)).searchParams.get("su"), "Question about HeapHop");
+  // Copy puts the address on the clipboard and says so.
+  const ctx = page.browserContext();
+  await ctx.overridePermissions(new URL(page.url()).origin, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
+  await page.click("[data-contact] [data-copy-email]");
+  await page.waitForFunction(() => document.querySelector("[data-contact] [data-copy-email]").textContent.includes("Copied"));
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "heaphop.support@gmail.com");
+  assert.deepEqual(page.errors, []);
 });

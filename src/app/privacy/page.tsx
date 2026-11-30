@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
-import { SUPPORT_EMAIL, supportMailto } from "@/ui/site/links";
+import { supportMailto } from "@/ui/site/links";
+import { SupportEmail } from "@/ui/site/support-email";
 
 export const metadata: Metadata = { title: "Privacy policy", description: "What HeapHop stores about you, who can see it, and how to have it deleted." };
 
@@ -60,16 +61,17 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Deleting your account">
           <p>
-            <a href={DELETE_EMAIL} className={link} data-delete-request>Email us to ask for deletion</a> at{" "}
-            <span className="font-mono">{SUPPORT_EMAIL}</span>, from the email address of the account so we know it is yours.
-            We then delete your account and everything stored with it. Never send your password.
+            Email us to ask for deletion, from the email address of the account so we know it is yours. We then delete your
+            account and everything stored with it. Never send your password.
           </p>
+          <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
         </Section>
         <Section title="Changes and contact">
           <p>
-            Changes are published on this page with a new date. Questions about your account or this policy can be sent to{" "}
-            <a href={CONTACT_EMAIL} className={link} data-contact>{SUPPORT_EMAIL}</a>.
+            Changes are published on this page with a new date. Questions about your account or this policy can be sent to
+            our support email.
           </p>
+          <SupportEmail mailto={CONTACT_EMAIL} mark="contact" />
         </Section>
       </div>
     </PageFrame>

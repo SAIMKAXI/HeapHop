@@ -7,7 +7,7 @@ HeapHop is used to teach Cyber Security students, so we take reports seriously.
 Please report security problems privately, using GitHub's
 **[Report a vulnerability](https://github.com/SAIMKAXI/HeapHop/security/advisories/new)**
 button on this repository's Security tab, or by email to
-[heaphop.support@gmail.com](mailto:heaphop.support@gmail.com) with "Security" in the subject.
+**heaphop.support@gmail.com** ([open in Gmail](https://mail.google.com/mail/?view=cm&fs=1&to=heaphop.support%40gmail.com&su=Security)) with "Security" in the subject.
 Do not open a public issue with the details.
 
 Please include what you found, the steps to reproduce it, and what an attacker could do with
