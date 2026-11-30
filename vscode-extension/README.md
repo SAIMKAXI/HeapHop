@@ -88,7 +88,8 @@ HeapHop is also a website, with guided lessons on lists and trees:
 ## Help and feedback
 
 Questions, a program HeapHop should run but doesn't, or anything else: email
-**[heaphop.support@gmail.com](mailto:heaphop.support@gmail.com)**. If HeapHop stopped on your
+**heaphop.support@gmail.com**. [Open it in Gmail](https://mail.google.com/mail/?view=cm&fs=1&to=heaphop.support%40gmail.com&su=HeapHop+extension) or
+[use your email app](mailto:heaphop.support@gmail.com?subject=HeapHop%20extension). If HeapHop stopped on your
 code, include the code (or the smallest part that still stops) and the message it showed.
 
 HeapHop is a Data Structures semester project at Air University, Islamabad (BS Cybersecurity),

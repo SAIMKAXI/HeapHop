@@ -20,6 +20,21 @@ export function supportMailto(subject: string, body?: string): string {
   return `mailto:${SUPPORT_EMAIL}?${q}`;
 }
 
+/**
+ * The same email as a Gmail "compose" page. A mailto: link only works when the computer has an
+ * email app set up; on many students' computers it just opens an empty browser window. Gmail in
+ * the browser works for anyone with a Google account (it asks them to sign in first if needed).
+ */
+export function gmailComposeUrl(mailto: string): string {
+  const url = new URL(mailto);
+  const q = new URLSearchParams({ view: "cm", fs: "1", to: decodeURIComponent(url.pathname) });
+  const subject = url.searchParams.get("subject");
+  const body = url.searchParams.get("body");
+  if (subject) q.set("su", subject);
+  if (body) q.set("body", body);
+  return `https://mail.google.com/mail/?${q}`;
+}
+
 export const FOOTER_LINKS: { page?: SitePage; href: string; label: string }[] = [
   ...NAV_LINKS,
   { page: "privacy", href: "/privacy", label: "Privacy" },

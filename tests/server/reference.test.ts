@@ -28,3 +28,15 @@ test("the review request is an email to support with the code and a polite, pre-
   assert.match(body, /never send your password/i);
   assert.doesNotMatch(new URL(reviewMailto(null)).searchParams.get("body")!, /Reference code/);
 });
+
+test("the Gmail version of a support email has the same address, subject and text", async () => {
+  const { gmailComposeUrl, supportMailto } = await import("../../src/ui/site/links");
+  const mailto = supportMailto("Please delete my HeapHop account", "Line one.\n\nLine two & more + extra");
+  const gmail = new URL(gmailComposeUrl(mailto));
+  assert.equal(gmail.origin + gmail.pathname, "https://mail.google.com/mail/");
+  assert.equal(gmail.searchParams.get("view"), "cm");
+  assert.equal(gmail.searchParams.get("to"), "heaphop.support@gmail.com");
+  assert.equal(gmail.searchParams.get("su"), "Please delete my HeapHop account");
+  assert.equal(gmail.searchParams.get("body"), "Line one.\n\nLine two & more + extra");
+  assert.equal(new URL(gmailComposeUrl(supportMailto("Hi"))).searchParams.has("body"), false);
+});

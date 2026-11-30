@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4
+
+- The support email has an "Open it in Gmail" link, because the email-app link opens nothing on
+  computers without an email app set up.
+
 ## 1.1.3
 
 - A "Help and feedback" section with the support email, heaphop.support@gmail.com.
