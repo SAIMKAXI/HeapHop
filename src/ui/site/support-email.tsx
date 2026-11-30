@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, Mail } from "lucide-react";
 import { SUPPORT_EMAIL, gmailComposeUrl } from "./links";
 
-const pill = "inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-semibold transition-colors";
+const pill = "inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 px-3.5 py-1 text-xs font-semibold transition-colors";
 
 export function SupportEmail({ mailto, mark, label }: { mailto: string; mark: string; label?: string }) {
   const [copied, setCopied] = useState(false);
