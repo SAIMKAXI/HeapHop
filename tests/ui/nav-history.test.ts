@@ -8,7 +8,7 @@ test("pages belong to a section; sign-in pages and unknown paths are left alone"
   assert.equal(sectionOf("/"), "home");
   assert.equal(sectionOf("/learn"), "learn");
   assert.equal(sectionOf("/learn/linked-lists"), "learn");
-  for (const s of ["editor", "about", "faq", "privacy", "supported", "account", "admin"]) assert.equal(sectionOf(`/${s}`), s);
+  for (const s of ["editor", "about", "faq", "privacy", "terms", "supported", "account", "admin"]) assert.equal(sectionOf(`/${s}`), s);
   for (const p of ["/login", "/signup", "/login/mfa", "/forgot-password", "/reset-password", "/auth/callback", "/learning", "/x"]) assert.equal(sectionOf(p), null, p);
 });
 

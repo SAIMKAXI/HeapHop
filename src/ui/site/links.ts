@@ -1,5 +1,5 @@
 // The site's pages, for the header and the footer.
-export type SitePage = "home" | "learn" | "editor" | "faq" | "about" | "privacy" | "supported";
+export type SitePage = "home" | "learn" | "editor" | "faq" | "about" | "privacy" | "terms" | "supported";
 
 export const NAV_LINKS: { page: SitePage; href: string; label: string }[] = [
   { page: "learn", href: "/learn", label: "Learn" },
@@ -38,6 +38,7 @@ export function gmailComposeUrl(mailto: string): string {
 export const FOOTER_LINKS: { page?: SitePage; href: string; label: string }[] = [
   ...NAV_LINKS,
   { page: "privacy", href: "/privacy", label: "Privacy" },
+  { page: "terms", href: "/terms", label: "Terms" },
   { page: "supported", href: "/supported", label: "Supported C++" },
   { href: EXTENSION_HREF, label: "VS Code extension" },
 ];

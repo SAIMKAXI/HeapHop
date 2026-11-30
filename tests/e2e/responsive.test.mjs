@@ -53,7 +53,7 @@ const runInEditor = async (page) => {
   await page.waitForSelector("[data-panel=heap]");
 };
 
-for (const path of ["/", "/learn", "/learn/linked-lists", LESSON, "/editor", "/about", "/faq", "/privacy", "/supported", "/account", "/no-such-page"]) {
+for (const path of ["/", "/learn", "/learn/linked-lists", LESSON, "/editor", "/about", "/faq", "/privacy", "/terms", "/supported", "/account", "/no-such-page"]) {
   test(`${path} fits every screen, from a 320 px phone to 4K, upright and sideways`, async () => {
     const page = await tab();
     await fitsEverywhere(page, path);

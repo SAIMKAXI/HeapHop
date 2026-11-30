@@ -20,7 +20,7 @@ test("the sitemap lists the public pages and nothing behind the login", async ()
   const res = await fetch(origin() + "/sitemap.xml");
   assert.equal(res.status, 200);
   const urls = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(SITE, "") || "/");
-  assert.deepEqual(urls.sort(), ["/", "/about", "/faq", "/login", "/privacy", "/signup", "/supported"]);
+  assert.deepEqual(urls.sort(), ["/", "/about", "/faq", "/login", "/privacy", "/signup", "/supported", "/terms"]);
 });
 
 test("a shared link shows the title, the description and the preview picture", async () => {

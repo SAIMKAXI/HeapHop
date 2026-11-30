@@ -2,4 +2,4 @@
 export const SITE_URL = "https://heaphop.vercel.app";
 
 /** Pages anyone may open and search engines may list. */
-export const PUBLIC_PAGES = ["/", "/about", "/faq", "/privacy", "/supported", "/signup", "/login"] as const;
+export const PUBLIC_PAGES = ["/", "/about", "/faq", "/privacy", "/terms", "/supported", "/signup", "/login"] as const;

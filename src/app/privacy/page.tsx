@@ -26,7 +26,7 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 22 November 2026. HeapHop keeps only what an account needs. Your code never leaves your browser, and there is no tracking or advertising."
+      intro="Last updated 30 November 2026. HeapHop keeps only what an account needs. Your code never leaves your browser, and there is no tracking or advertising."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -57,6 +57,11 @@ export default function PrivacyPage() {
             <a href="https://supabase.com/privacy" className={link}>Supabase</a> stores accounts (in Mumbai, India) and
             sends sign-up and password-reset emails. <a href="https://vercel.com/legal/privacy-policy" className={link}>Vercel</a>{" "}
             hosts the website.
+          </p>
+          <p>
+            hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the
+            check runs, it receives your IP address and basic information about your browser and device. It is run by
+            Intuition Machines, Inc.; see their <a href="https://www.hcaptcha.com/privacy" className={link}>privacy policy</a>.
           </p>
         </Section>
         <Section title="Deleting your account">

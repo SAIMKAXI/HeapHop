@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { setupBrowser, textOf } from "./harness.mjs";
 
 const { newPage, origin } = setupBrowser();
-const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/supported"];
+const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/terms", "/supported"];
 
 test("the landing page plays a live demo and leads to Learn and the Editor", async () => {
   const page = await newPage({ path: "/", ready: "[data-live-demo] .hh-node" });
@@ -51,8 +51,12 @@ test("About lists the five team members, FAQ answers open, Privacy says the code
   await page.goto(origin() + "/privacy");
   const privacy = await textOf(page, "main");
   assert.match(privacy, /never\s+uploaded/);
-  for (const must of [/What we store/, /one-way hash/, /Who can see it/, /Cookies/, /Supabase/, /Mumbai/, /Vercel/, /Deleting your account/, /heaphop\.support@gmail\.com/, /never send your password/i]) assert.match(privacy, must);
+  for (const must of [/What we store/, /one-way hash/, /Who can see it/, /Cookies/, /Supabase/, /Mumbai/, /Vercel/, /hCaptcha/, /IP address/, /Intuition Machines/, /Deleting your account/, /heaphop\.support@gmail\.com/, /never send your password/i]) assert.match(privacy, must);
   for (const stale of [/no accounts/i, /no cookies/i, /no personal information/i]) assert.doesNotMatch(privacy, stale);
+  await page.goto(origin() + "/terms");
+  const terms = await textOf(page, "main");
+  for (const must of [/Terms of service/, /Your account/, /Fair use/, /I am\s+human/, /never receive them/, /not a compiler/, /No guarantee/, /heaphop\.support@gmail\.com/]) assert.match(terms, must);
+  assert.match(await page.$eval("main a[href='/privacy']", (a) => a.textContent), /privacy policy/);
   await page.goto(origin() + "/about");
   assert.doesNotMatch(await textOf(page, "main"), /no accounts|does not collect any data/i);
 });

@@ -8,7 +8,7 @@ const { newPage } = setupBrowser({ loggedIn: false });
 const box = (page, sel) => page.$$eval(sel, (els) => els.map((e) => ({ left: e.offsetLeft, top: e.offsetTop, width: e.offsetWidth })));
 
 test("each page has a full-width header with its own live 3D scene, and no errors", async () => {
-  for (const [path, name] of [["/about", "about"], ["/faq", "faq"], ["/privacy", "privacy"]]) {
+  for (const [path, name] of [["/about", "about"], ["/faq", "faq"], ["/privacy", "privacy"], ["/terms", "terms"]]) {
     const page = await newPage({ path, ready: "[data-page-hero]" });
     assert.ok(await page.$(`[data-page-hero] canvas[data-page-scene='${name}']`), `${path}: its scene is in the header`);
     const hero = await page.$eval("[data-page-hero] > div", (d) => d.offsetWidth);
@@ -41,6 +41,11 @@ test("About puts the story and the team side by side; Privacy is a short set of 
   assert.equal(sections.length, 7, "only the necessary sections");
   assert.equal(new Set(sections.map((s) => s.left)).size, 2, "two columns");
   assert.ok((await textOf(privacy, "main")).length < 2600, "short");
+
+  const terms = await newPage({ path: "/terms", ready: "[data-terms-section]" });
+  const termCards = await box(terms, "[data-terms-section]");
+  assert.equal(new Set(termCards.map((s) => s.left)).size, 2, "terms in two columns too");
+  assert.ok((await textOf(terms, "main")).length < 2600, "terms are short");
 });
 
 test("the privacy policy's contact boxes write to support in Gmail or an email app, the deletion one pre-written", async () => {

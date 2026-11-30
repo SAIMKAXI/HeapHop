@@ -12,7 +12,7 @@
 // of its section (depth) and whether Home is right below that first page (home). The pure
 // decisions are here and unit-tested; nav-history-client.tsx carries them out.
 
-export type Section = "home" | "learn" | "editor" | "about" | "faq" | "privacy" | "supported" | "account" | "admin";
+export type Section = "home" | "learn" | "editor" | "about" | "faq" | "privacy" | "terms" | "supported" | "account" | "admin";
 export interface Entry { depth: number; home: boolean }
 export type Move =
   | { kind: "ignore" }
@@ -21,7 +21,7 @@ export type Move =
   | { kind: "back"; steps: number }
   | { kind: "rewind"; steps: number; url: string; entry: Entry };
 
-const MAIN = /^\/(learn|editor|about|faq|privacy|supported|account|admin)(?:\/|$)/;
+const MAIN = /^\/(learn|editor|about|faq|privacy|terms|supported|account|admin)(?:\/|$)/;
 
 export function sectionOf(pathname: string): Section | null {
   if (pathname === "/") return "home";
