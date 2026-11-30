@@ -386,3 +386,49 @@ test("the login page shows the live 3D list beside the form, and sign-up shows B
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("an admin deletes an account only with the matching email and their own password, never their own", async () => {
+  const victim = { email: "to.delete@heaphop.test", password: "Delete-Me-321", fullName: "Gone Soon", university: "FAST" };
+  await env.supabase().addUser(victim);
+  const admin = await freshPage();
+  await submitLogin(admin, ADMIN, "/admin");
+  assert.equal(new URL(admin.url()).pathname, "/admin");
+
+  const row = `[data-delete-row="${victim.email}"]`;
+  assert.ok(await admin.$(row), "the victim row has a delete control");
+  assert.equal(await admin.$(`[data-delete-row="${ADMIN.email}"]`), null, "no delete control on the admin's own row");
+
+  const set = (name, v) => admin.$eval(`${row} input[name="${name}"]`, (el, x) => { el.value = x; }, v);
+  const submitExpect = async (sub) => {
+    await admin.$eval(row, (d) => { d.open = true; });
+    await admin.click(`${row} button[type="submit"]`);
+    await admin.waitForFunction((s) => document.querySelector("[data-delete-banner]")?.textContent.includes(s), {}, sub);
+  };
+
+  // Right email, wrong password: refused, account untouched.
+  await admin.$eval(row, (d) => { d.open = true; });
+  await set("confirmEmail", victim.email);
+  await set("password", "not-the-password");
+  await submitExpect("password is wrong");
+  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "still there after a wrong password");
+
+  // Wrong email, right password: refused.
+  await set("confirmEmail", "someone.else@heaphop.test");
+  await set("password", ADMIN.password);
+  await submitExpect("match this account");
+  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "still there after a mismatched email");
+
+  // Matching email and the admin's own password: gone for good.
+  await set("confirmEmail", victim.email);
+  await set("password", ADMIN.password);
+  await submitExpect("Deleted");
+  await admin.waitForFunction((email) => !document.querySelector(`[data-user-row="${email}"]`), {}, victim.email);
+
+  // The deleted user can no longer sign in.
+  const gone = await freshPage();
+  await submitLogin(gone, victim);
+  assert.equal(new URL(gone.url()).pathname, "/login", "the deleted account cannot log in");
+  assert.match(await gone.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
+  await admin.close();
+  await gone.close();
+});

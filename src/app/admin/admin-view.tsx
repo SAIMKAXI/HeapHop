@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import type { FormState } from "@/server/actions/auth";
-import { addUniversity, mergeUniversity, setDisabled } from "@/server/actions/admin";
+import { addUniversity, deleteUser, mergeUniversity, setDisabled } from "@/server/actions/admin";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { UniversityPicker } from "@/ui/auth/university-picker";
@@ -54,6 +54,7 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
 
 export function AdminView({ me, users, stats, universities }: { me: string; users: AdminUser[]; stats: AdminStats; universities: University[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setDisabled, {});
+  const [delState, delAction, delPending] = useActionState<FormState, FormData>(deleteUser, {});
   const peak = Math.max(1, ...stats.signups_by_day.map((d) => d.count));
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -93,6 +94,8 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
           <h2 className="font-bold">Users</h2>
           {state.error && <div className="mt-3"><Banner kind="error">{state.error}</Banner></div>}
           {state.ok && <div className="mt-3"><Banner kind="ok">{state.message}</Banner></div>}
+          {delState.error && <div className="mt-3" data-delete-banner><Banner kind="error">{delState.error}</Banner></div>}
+          {delState.ok && <div className="mt-3" data-delete-banner><Banner kind="ok">{delState.message}</Banner></div>}
           <table className="mt-3 w-full text-left text-sm max-md:block">
             <thead className="text-muted-foreground max-md:hidden"><tr><th className="py-2 pr-3">Name</th><th className="pr-3">Email</th><th className="pr-3">University</th><th className="pr-3">Joined</th><th className="pr-3">Status</th><th /></tr></thead>
             <tbody className="max-md:block">
@@ -108,13 +111,33 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
                   </td>
                   <td>
                     {u.id !== me && (
-                      <form action={action}>
-                        <input type="hidden" name="userId" value={u.id} />
-                        <input type="hidden" name="disable" value={String(!u.disabled)} />
-                        <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold hover:border-accent max-md:mt-1 lg:min-h-0">
-                          {u.disabled ? "Enable" : "Disable"}
-                        </button>
-                      </form>
+                      <div className="flex flex-col items-start gap-2 max-md:mt-1">
+                        <form action={action}>
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input type="hidden" name="disable" value={String(!u.disabled)} />
+                          <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold hover:border-accent lg:min-h-0">
+                            {u.disabled ? "Enable" : "Disable"}
+                          </button>
+                        </form>
+                        <details className="group" data-delete-row={u.email}>
+                          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold text-danger hover:border-danger focus-visible:outline-2 focus-visible:outline-danger lg:min-h-0">
+                            Delete…
+                          </summary>
+                          <form action={delAction} className="mt-2 w-64 max-w-full space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">
+                            <input type="hidden" name="userId" value={u.id} />
+                            <p className="text-xs text-muted-foreground">This permanently deletes <span className="font-semibold break-all">{u.email}</span> and everything stored with it. It cannot be undone.</p>
+                            <label className="block text-xs font-semibold">Type the account&apos;s email
+                              <input name="confirmEmail" type="email" autoComplete="off" placeholder={u.email} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
+                            </label>
+                            <label className="block text-xs font-semibold">Your password
+                              <input name="password" type="password" autoComplete="current-password" className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
+                            </label>
+                            <button type="submit" disabled={delPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">
+                              Delete account
+                            </button>
+                          </form>
+                        </details>
+                      </div>
                     )}
                   </td>
                 </tr>

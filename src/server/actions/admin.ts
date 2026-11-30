@@ -5,8 +5,49 @@
 import { revalidatePath } from "next/cache";
 import { requireViewer } from "../session";
 import { serverSupabase } from "../supabase";
+import { allow } from "../rate-limit";
 import { cleanUniversity, isUuid } from "../validate";
 import type { FormState } from "./auth";
+
+const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
+
+/**
+ * Admin: permanently delete another account. Guarded three ways — only an admin (checked again in
+ * the database), never your own account, and the admin must re-enter their own login password and
+ * type the target's email. The password is checked against the admin's own hash in the database
+ * (password_matches), rate-limited, so this can't be used to guess it.
+ */
+export async function deleteUser(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/admin");
+  const target = form.get("userId");
+  const password = form.get("password");
+  const confirmEmail = form.get("confirmEmail");
+  if (viewer.role !== "admin" || !isUuid(target)) return { error: "Not allowed." };
+  if (target === viewer.id) return { error: "You can't delete your own account." };
+  if (typeof confirmEmail !== "string" || !confirmEmail.trim()) return { error: "Type the account's email to confirm." };
+  if (typeof password !== "string" || !password) return { error: "Enter your password to confirm." };
+
+  const supabase = await serverSupabase();
+  // Match the typed email against the real account (admins may read all profiles), so a misclick
+  // on the wrong row is caught before anything is deleted.
+  const { data: targetRow } = await supabase.from("profiles").select("email").eq("id", target).maybeSingle();
+  if (!targetRow) return { error: "That account no longer exists." };
+  if (confirmEmail.trim().toLowerCase() !== targetRow.email.toLowerCase()) return { error: "The email you typed doesn't match this account." };
+
+  if (!(await allow("adminDelete", viewer.id))) return { error: TOO_MANY };
+  const { data: passwordOk, error: pwError } = await supabase.rpc("password_matches", { pw: password });
+  if (pwError) return { error: "Couldn't verify your password. Try again." };
+  if (!passwordOk) return { error: "That password is wrong." };
+
+  const { error } = await supabase.rpc("admin_delete_user", { target });
+  if (error) {
+    if (error.code === "42501") return { error: "Not allowed." };
+    if (error.code === "P0002") return { error: "That account no longer exists." };
+    return { error: "Couldn't delete that account." };
+  }
+  revalidatePath("/admin");
+  return { ok: true, message: `Deleted ${targetRow.email}.` };
+}
 
 export async function setDisabled(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/admin");
