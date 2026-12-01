@@ -62,7 +62,7 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10">
         <h1 className="text-3xl font-bold tracking-tight">Admin</h1>
         <section className="mt-6 grid grid-cols-3 gap-2 sm:gap-4" data-admin-stats>
-          <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Users</p><p className="mt-1 text-2xl font-bold sm:text-3xl">{stats.users}</p></div>
+          <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Users</p><p className="mt-1 text-2xl font-bold sm:text-3xl" data-stat="users">{stats.users}</p></div>
           <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Sign-ups, last 7 days</p><p className="mt-1 text-2xl font-bold sm:text-3xl">{stats.last_7_days}</p></div>
           <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Disabled</p><p className="mt-1 text-2xl font-bold sm:text-3xl">{stats.disabled}</p></div>
         </section>
@@ -126,11 +126,8 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
                           <form action={delAction} className="mt-2 w-64 max-w-full space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">
                             <input type="hidden" name="userId" value={u.id} />
                             <p className="text-xs text-muted-foreground">This permanently deletes <span className="font-semibold break-all">{u.email}</span> and everything stored with it. It cannot be undone.</p>
-                            <label className="block text-xs font-semibold">Type the account&apos;s email
-                              <input name="confirmEmail" type="email" autoComplete="off" placeholder={u.email} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
-                            </label>
-                            <label className="block text-xs font-semibold">Your password
-                              <input name="password" type="password" autoComplete="current-password" className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
+                            <label className="block text-xs font-semibold">Retype this email to confirm
+                              <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={u.email} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
                             </label>
                             <button type="submit" disabled={delPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">
                               Delete account

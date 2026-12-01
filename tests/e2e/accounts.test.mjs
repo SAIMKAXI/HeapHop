@@ -387,7 +387,7 @@ test("the login page shows the live 3D list beside the form, and sign-up shows B
   await page.close();
 });
 
-test("an admin deletes an account only with the matching email and their own password, never their own", async () => {
+test("an admin deletes an account by retyping its email, never their own, and the page updates at once", async () => {
   const victim = { email: "to.delete@heaphop.test", password: "Delete-Me-321", fullName: "Gone Soon", university: "FAST" };
   await env.supabase().addUser(victim);
   const admin = await freshPage();
@@ -397,38 +397,34 @@ test("an admin deletes an account only with the matching email and their own pas
   const row = `[data-delete-row="${victim.email}"]`;
   assert.ok(await admin.$(row), "the victim row has a delete control");
   assert.equal(await admin.$(`[data-delete-row="${ADMIN.email}"]`), null, "no delete control on the admin's own row");
+  await admin.$eval(row, (d) => { d.open = true; });
+  assert.equal(await admin.$(`${row} input[type="password"]`), null, "the dialog asks for no password");
 
-  const set = (name, v) => admin.$eval(`${row} input[name="${name}"]`, (el, x) => { el.value = x; }, v);
+  const usersBefore = Number(await admin.$eval("[data-stat='users']", (e) => e.textContent));
+  const set = (v) => admin.$eval(`${row} input[name="confirmEmail"]`, (el, x) => { el.value = x; }, v);
   const submitExpect = async (sub) => {
     await admin.$eval(row, (d) => { d.open = true; });
     await admin.click(`${row} button[type="submit"]`);
     await admin.waitForFunction((s) => document.querySelector("[data-delete-banner]")?.textContent.includes(s), {}, sub);
   };
 
-  // Right email, wrong password: refused, account untouched.
-  await admin.$eval(row, (d) => { d.open = true; });
-  await set("confirmEmail", victim.email);
-  await set("password", "not-the-password");
-  await submitExpect("password is wrong");
-  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "still there after a wrong password");
-
-  // Wrong email, right password: refused.
-  await set("confirmEmail", "someone.else@heaphop.test");
-  await set("password", ADMIN.password);
+  // A different email: refused, account untouched.
+  await set("someone.else@heaphop.test");
   await submitExpect("match this account");
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "still there after a mismatched email");
 
-  // Matching email and the admin's own password: gone for good.
-  await set("confirmEmail", victim.email);
-  await set("password", ADMIN.password);
+  // The matching email (any letter case): deleted, and the list and the count update without a reload.
+  await set(victim.email.toUpperCase());
   await submitExpect("Deleted");
   await admin.waitForFunction((email) => !document.querySelector(`[data-user-row="${email}"]`), {}, victim.email);
+  assert.equal(Number(await admin.$eval("[data-stat='users']", (e) => e.textContent)), usersBefore - 1, "the user count drops at once");
 
   // The deleted user can no longer sign in.
   const gone = await freshPage();
   await submitLogin(gone, victim);
   assert.equal(new URL(gone.url()).pathname, "/login", "the deleted account cannot log in");
   assert.match(await gone.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
+  assert.deepEqual(admin.errors, []);
   await admin.close();
   await gone.close();
 });

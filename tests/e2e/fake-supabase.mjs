@@ -280,10 +280,6 @@ export function startFakeSupabase() {
       if (json.value) for (const [token, r] of refresh) if (r.id === json.target) refresh.delete(token);
       return send(204);
     }
-    if (p === "/rest/v1/rpc/password_matches") {
-      // Like the real SECURITY DEFINER function: checks the CALLER's own password only.
-      return send(200, me ? me.password === json.pw : false);
-    }
     if (p === "/rest/v1/rpc/admin_delete_user") {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
       if (json.target === me.id) return send(400, { code: "22023", message: "admins cannot delete themselves" });
