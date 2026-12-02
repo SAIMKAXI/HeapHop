@@ -4,21 +4,43 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Runner, TraceCache, type WorkerLike } from "../../src/runtime";
 import { handle } from "../../src/runtime/handler";
-import { PROTOCOL_VERSION, type RunRequest, type RunResponse } from "../../src/runtime/protocol";
+import { serveRuns } from "../../src/runtime/serve";
+import { PROTOCOL_VERSION, type RunRequest, type WorkerMessage } from "../../src/runtime/protocol";
 import { DEFAULT_LIMITS } from "../../src/core/types";
 
 const CODE = `struct Node { int data; Node* next; };
 int main() { Node* a = new Node(); a->data = 1; Node* b = new Node(); int x = 0; x = 1; x = 2; return 0; }`;
 
+type Mode = "answer" | "hang" | "crash" | "old" | "never-loads";
+
+/**
+ * Like a real Worker: it first "downloads and loads" its script (loadMs), then says ready, and only
+ * then handles the runs posted to it, in order. Runs posted while loading wait, as in a browser.
+ */
 class FakeWorker implements WorkerLike {
   static created = 0;
-  onmessage: ((event: { data: RunResponse }) => void) | null = null;
+  onmessage: ((event: { data: WorkerMessage }) => void) | null = null;
   onerror: ((event: unknown) => void) | null = null;
   posted: RunRequest[] = [];
   terminated = false;
-  constructor(private mode: "answer" | "hang" | "crash" | "old" = "answer") { FakeWorker.created++; }
+  private loaded = false;
+  private waiting: RunRequest[] = [];
+  constructor(private mode: Mode = "answer", loadMs = 0) {
+    FakeWorker.created++;
+    if (mode !== "never-loads") setTimeout(() => this.load(), loadMs);
+  }
+  private load() {
+    if (this.terminated) return;
+    this.loaded = true;
+    this.onmessage?.({ data: { v: this.mode === "old" ? PROTOCOL_VERSION + 1 : PROTOCOL_VERSION, type: "ready" } });
+    for (const m of this.waiting.splice(0)) this.answer(m);
+  }
   postMessage(message: RunRequest) {
     this.posted.push(message);
+    if (this.loaded) this.answer(message);
+    else this.waiting.push(message);
+  }
+  private answer(message: RunRequest) {
     if (this.mode === "hang") return;
     setTimeout(() => {
       if (this.terminated) return;
@@ -32,11 +54,48 @@ class FakeWorker implements WorkerLike {
   terminate() { this.terminated = true; }
 }
 
-function setup(mode: ConstructorParameters<typeof FakeWorker>[0] = "answer", timeoutMs = 200) {
+function setup(mode: Mode = "answer", timeoutMs = 200, loadMs = 0, loadTimeoutMs?: number) {
   const workers: FakeWorker[] = [];
-  const runner = new Runner(() => { const w = new FakeWorker(mode); workers.push(w); return w; }, { timeoutMs });
+  const runner = new Runner(() => { const w = new FakeWorker(mode, loadMs); workers.push(w); return w; }, { timeoutMs, loadTimeoutMs });
   return { runner, workers };
 }
+
+test("the time limit starts only once the worker has loaded: a slow download is not a stuck program", async () => {
+  // The interpreter takes 250 ms to download, longer than the 60 ms limit for running.
+  const { runner, workers } = setup("answer", 60, 250);
+  const r = await runner.run(CODE);
+  assert.ok(r.ok, r.ok ? "" : `expected a trace, got: ${r.error.message}`);
+  assert.equal(workers[0].terminated, false);
+});
+
+test("a worker that cannot load in time says the connection may be slow, never that the program is stuck", async () => {
+  const { runner, workers } = setup("never-loads", 50, 0, 120);
+  const r = await runner.run(CODE);
+  assert.ok(!r.ok);
+  assert.match(r.error.message, /connection/);
+  assert.doesNotMatch(r.error.message, /stuck in a loop/);
+  assert.equal(workers[0].terminated, false, "the download is left to finish, so the next run can use it");
+});
+
+test("when the download finishes after that message, the next run uses the same worker", async () => {
+  const { runner, workers } = setup("answer", 60, 250, 100);
+  const first = await runner.run(CODE);
+  assert.ok(!first.ok);
+  assert.match(first.error.message, /connection/);
+  await new Promise((r) => setTimeout(r, 250));
+  const second = await runner.run(CODE + "\n");
+  assert.ok(second.ok);
+  assert.equal(workers.length, 1);
+});
+
+test("a worker that has loaded and then never answers is still stopped by the time limit", async () => {
+  const { runner, workers } = setup("hang", 50, 30);
+  const r = await runner.run(CODE);
+  assert.ok(!r.ok);
+  assert.equal(r.error.kind, "timeout");
+  assert.match(r.error.message, /stuck in a loop/);
+  assert.equal(workers[0].terminated, true);
+});
 
 test("runProgram returns a trace produced in the worker", async () => {
   const { runner, workers } = setup();
@@ -171,4 +230,15 @@ test("the worker never raises its own safety limits, whatever the page asks for"
     assert.equal(reply.result.trace.status, "truncated");
     assert.ok(reply.result.trace.steps.length <= DEFAULT_LIMITS.maxSteps + 1);
   }
+});
+
+test("both Workers say ready as soon as they load, then answer each run", () => {
+  const sent: WorkerMessage[] = [];
+  const scope = { onmessage: null as ((event: MessageEvent<RunRequest>) => void) | null, postMessage: (m: WorkerMessage) => sent.push(m) };
+  serveRuns(scope);
+  assert.deepEqual(sent, [{ v: PROTOCOL_VERSION, type: "ready" }], "ready comes first, before any run");
+  scope.onmessage!({ data: { v: PROTOCOL_VERSION, id: 7, type: "run", code: CODE, input: "", limits: DEFAULT_LIMITS } } as MessageEvent<RunRequest>);
+  assert.equal(sent.length, 2);
+  const reply = sent[1];
+  assert.ok(reply.type === "result" && reply.id === 7 && reply.result.ok);
 });

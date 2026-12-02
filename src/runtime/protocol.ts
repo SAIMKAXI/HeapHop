@@ -2,7 +2,7 @@
 // Both sides check `v`, so a stale cached worker script can never be misread.
 import type { RunLimits, RunResult } from "@/core/types";
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export interface RunRequest {
   v: number;
@@ -22,10 +22,21 @@ export interface RunResponse {
   result: RunResult;
 }
 
+/**
+ * Sent once, as soon as the Worker's script has downloaded and loaded. The page starts a run's time
+ * limit only after this, so a slow connection is never mistaken for a program stuck in a loop.
+ */
+export interface ReadyMessage {
+  v: number;
+  type: "ready";
+}
+
+export type WorkerMessage = RunResponse | ReadyMessage;
+
 /** The part of a Worker that the runner uses. A fake one stands in for it in tests. */
 export interface WorkerLike {
   postMessage(message: RunRequest): void;
   terminate(): void;
-  onmessage: ((event: { data: RunResponse }) => void) | null;
+  onmessage: ((event: { data: WorkerMessage }) => void) | null;
   onerror: ((event: unknown) => void) | null;
 }

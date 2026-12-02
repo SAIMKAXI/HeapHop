@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lastLive, NODE, rejected, trace, variable } from "./helpers";
+import { run } from "../../src/core/interpreter";
 
 const out = (body: string, pre = "") => trace(`${pre}\nint main() {\n${body}\nreturn 0; }`).output;
 
@@ -132,4 +133,32 @@ test("library functions check their argument count", () => {
 test("global variables start at zero (static storage), locals do not", () => {
   const t = trace(`int count;\nbool seen[3];\nint* p;\nint main() { cout << count << seen[2] << (p == nullptr); int local; return 0; }`);
   assert.equal(t.output, "001");
+});
+
+const TREE = `struct Node { int data; Node* left; Node* right; Node(int d) : data(d), left(nullptr), right(nullptr) {} };
+Node* insert(Node* r, int k) { if (!r) return new Node(k); if (k < r->data) r->left = insert(r->left, k); else r->right = insert(r->right, k); return r; }
+void inorder(Node* r) { if (!r) return; inorder(r->left); cout << r->data << " "; inorder(r->right); }`;
+
+test("a range-for loop walks an array: for (int key : keys)", () => {
+  assert.equal(out(`int keys[] = {10, 20, 30, 40, 50, 25};\nint sum = 0;\nfor (int key : keys) { cout << key << " "; sum += key; }\ncout << sum;`), "10 20 30 40 50 25 175");
+});
+
+test("a range-for loop builds a tree from an array of keys", () => {
+  assert.equal(out(`Node* root = nullptr;\nint keys[] = {10, 20, 30, 40, 50, 25};\nfor (int key : keys) { root = insert(root, key); }\ninorder(root);`, TREE), "10 20 25 30 40 50 ");
+});
+
+test("a range-for loop by reference changes the array", () => {
+  assert.equal(out(`int a[] = {1, 2, 3};\nfor (int& x : a) x *= 2;\nfor (int x : a) cout << x;`), "246");
+});
+
+test("a range-for loop on the website rejects auto, two-dimensional arrays and non-arrays readably", () => {
+  const auto = rejected(`int main() {\nint a[] = {1, 2};\nfor (auto x : a) {}\nreturn 0; }`);
+  assert.match(auto.message, /auto/);
+  assert.match(auto.message, /Write the type out/);
+  const grid = run(`int main() {\nint g[2][2] = {{1, 2}, {3, 4}};\nfor (int r : g) {}\nreturn 0; }`);
+  const gridError = grid.ok ? grid.trace.steps.at(-1)?.error : grid.error;
+  assert.match(gridError?.message ?? "", /two-dimensional array/);
+  const notArray = run(`int main() {\nint n = 3;\nfor (int x : n) {}\nreturn 0; }`);
+  const notArrayError = notArray.ok ? notArray.trace.steps.at(-1)?.error : notArray.error;
+  assert.match(notArrayError?.message ?? "", /needs an array/);
 });

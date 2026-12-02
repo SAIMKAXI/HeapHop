@@ -2,11 +2,16 @@
 // It never interprets anything itself.
 import { DEFAULT_LIMITS, type RunLimits, type RunResult } from "@/core/types";
 import { TraceCache } from "./cache";
-import { PROTOCOL_VERSION, type RunResponse, type WorkerLike } from "./protocol";
+import { PROTOCOL_VERSION, type WorkerLike, type WorkerMessage } from "./protocol";
 
 export interface RunnerOptions {
-  /** Wall-clock limit for one run. The Worker is killed when it is exceeded. */
+  /**
+   * Wall-clock limit for one run, counted from when the Worker has loaded (so downloading the
+   * interpreter on a slow connection never counts). The Worker is killed when it is exceeded.
+   */
   timeoutMs?: number;
+  /** How long to wait for the Worker's script to download and load before saying so. */
+  loadTimeoutMs?: number;
   cache?: TraceCache;
 }
 
@@ -24,16 +29,20 @@ interface Pending {
   input: string;
   limits: RunLimits;
   resolve: (result: RunResult) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout>;
 }
 
 const DEFAULT_TIMEOUT_MS = 3000;
+const DEFAULT_LOAD_TIMEOUT_MS = 30000;
 
 export class Runner {
   private worker: WorkerLike | null = null;
+  /** True once the current Worker has said its script loaded. */
+  private ready = false;
   private pending: Pending | null = null;
   private nextId = 1;
   private timeoutMs: number;
+  private loadTimeoutMs: number;
   private cache: TraceCache;
 
   constructor(
@@ -41,6 +50,7 @@ export class Runner {
     options: RunnerOptions = {}
   ) {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.loadTimeoutMs = options.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS;
     this.cache = options.cache ?? new TraceCache();
   }
 
@@ -59,21 +69,13 @@ export class Runner {
 
     return new Promise<RunResult>((resolve) => {
       const id = this.nextId++;
-      const timer = setTimeout(() => {
-        if (this.pending?.id !== id) return;
-        const seconds = Math.round(this.timeoutMs / 100) / 10;
-        this.finish({
-          ok: false,
-          error: {
-            kind: "timeout",
-            message: `The program ran for more than ${seconds} seconds, so HeapHop stopped it. It may be stuck in a loop.`,
-          },
-        }, true);
-      }, this.timeoutMs);
-      this.pending = { id, code, input, limits, resolve, timer };
+      const p: Pending = { id, code, input, limits, resolve };
+      this.pending = p;
 
       try {
-        this.ensureWorker().postMessage({ v: PROTOCOL_VERSION, id, type: "run", code, input, limits });
+        const worker = this.ensureWorker();
+        this.armTimer(p);
+        worker.postMessage({ v: PROTOCOL_VERSION, id, type: "run", code, input, limits });
       } catch (e) {
         this.finish({ ok: false, error: { kind: "internal", message: `HeapHop could not start its worker: ${e instanceof Error ? e.message : String(e)}` } }, true);
       }
@@ -86,8 +88,42 @@ export class Runner {
     this.killWorker();
   }
 
+  /**
+   * While the Worker is still downloading, wait for it (that is the connection, not the program);
+   * once it is ready, give the program its time limit.
+   */
+  private armTimer(p: Pending) {
+    clearTimeout(p.timer);
+    if (this.ready) {
+      p.timer = setTimeout(() => {
+        if (this.pending !== p) return;
+        const seconds = Math.round(this.timeoutMs / 100) / 10;
+        this.finish({
+          ok: false,
+          error: {
+            kind: "timeout",
+            message: `The program ran for more than ${seconds} seconds, so HeapHop stopped it. It may be stuck in a loop.`,
+          },
+        }, true);
+      }, this.timeoutMs);
+    } else {
+      p.timer = setTimeout(() => {
+        if (this.pending !== p) return;
+        // Keep the Worker: it is still downloading, and the next run can use it.
+        this.finish({
+          ok: false,
+          error: {
+            kind: "internal",
+            message: "HeapHop is still loading. Your internet connection may be slow: wait a moment, then run the program again.",
+          },
+        }, false);
+      }, this.loadTimeoutMs);
+    }
+  }
+
   private ensureWorker(): WorkerLike {
     if (this.worker) return this.worker;
+    this.ready = false;
     const worker = this.createWorker();
     worker.onmessage = (event) => this.onMessage(event.data);
     worker.onerror = () => {
@@ -97,13 +133,18 @@ export class Runner {
     return worker;
   }
 
-  private onMessage(response: RunResponse) {
-    if (!this.pending || response.id !== this.pending.id) return; // answer to a run we gave up on
-    if (response.v !== PROTOCOL_VERSION) {
-      this.finish({ ok: false, error: { kind: "internal", message: "HeapHop was updated while this page was open. Reload the page and run again." } }, true);
+  private onMessage(message: WorkerMessage) {
+    if (message.v !== PROTOCOL_VERSION) {
+      if (this.pending) this.finish({ ok: false, error: { kind: "internal", message: "HeapHop was updated while this page was open. Reload the page and run again." } }, true);
       return;
     }
-    this.finish(response.result, false);
+    if (message.type === "ready") {
+      this.ready = true;
+      if (this.pending) this.armTimer(this.pending); // the program's clock starts now
+      return;
+    }
+    if (!this.pending || message.id !== this.pending.id) return; // answer to a run we gave up on
+    this.finish(message.result, false);
   }
 
   /** Settle the current run. `kill` discards the Worker, which is the only way to stop a busy one. */
@@ -123,5 +164,6 @@ export class Runner {
     this.worker.onerror = null;
     this.worker.terminate();
     this.worker = null;
+    this.ready = false;
   }
 }

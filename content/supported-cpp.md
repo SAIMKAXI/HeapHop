@@ -56,6 +56,7 @@ The same list is on the site: [heaphop.vercel.app/supported](https://heaphop.ver
 | Assignment, `+=`, `-=` | yes, also `*=`, `/=`, `%=` |
 | `if` / `else if` / `else` | yes |
 | `while`, `for` | yes |
+| Range-for over an array: `for (int key : keys)`, `for (int& x : a)` | yes. Write the element type out (`auto` is not supported); a two-dimensional array needs two ordinary `for` loops |
 | `do ... while` | yes |
 | `switch` / `case` / `default` | yes |
 | `break`, `continue` | yes |

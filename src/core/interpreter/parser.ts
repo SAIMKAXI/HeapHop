@@ -1257,11 +1257,12 @@ class Parser {
   private parseFor(): Stmt {
     const line = this.advance().line;
     this.expect("(");
-    if (this.extended && this.isTypeStart()) {
-      // `for (int x : nums)`, `for (auto& x : nums)`
+    if (this.isTypeStart()) {
+      // `for (int key : keys)` over an array (website and extension), and in the extended mode
+      // `for (auto& x : nums)` over containers and strings
       const save = this.pos;
       const type = this.parseDeclType(this.parseBaseType());
-      if (type.base === "auto" && this.is("[")) {
+      if (this.extended && type.base === "auto" && this.is("[")) {
         // for (auto& [key, value] : m)
         this.advance();
         const names: string[] = [];

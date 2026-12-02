@@ -1313,7 +1313,7 @@ export class Executor {
       let i = 0;
       next = () => (i < (this.mem.read(where) as Extract<Value, { k: "str" }>).s.length ? `${where}.${i++}` : null);
     } else {
-      throw compileError(`a range-for loop needs a list or an array, but ${exprText(s.e)} is ${KIND_WORDS[kindOf(container)]}.`, s.line);
+      throw compileError(`a range-for loop needs ${this.extended ? "a list or an array" : "an array"}, but ${exprText(s.e)} is ${KIND_WORDS[kindOf(container)]}.`, s.line);
     }
     const declared: TypeRef = s.type.base === "auto" ? { ...elemType, ref: s.type.ref } : s.type;
 
