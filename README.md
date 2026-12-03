@@ -1,112 +1,69 @@
 # HeapHop
 
-**See what your C++ does to memory.** HeapHop runs a C++ program one statement at a time
-and draws what happens: the stack frames, every node on the heap, and every pointer between
-them. Step forward and back, and watch a linked list or a tree being built, rewired and
-taken apart.
+**See what your C++ does to memory.**
+
+HeapHop runs a C++ program one statement at a time and draws what each statement does: the stack frames, every node on the heap, and every pointer between them. Step forward and back to watch a linked list or a tree being built, rewired and taken apart.
 
 ![HeapHop: a linked list with head and cur pointers](src/app/opengraph-image.png)
 
-**Open HeapHop: [heaphop.vercel.app](https://heaphop.vercel.app)**
+**Try it: [heaphop.vercel.app](https://heaphop.vercel.app)**
+
+## Features
+
+- **Guided lessons.** 51 lessons in nine topics: sorting and Big-O, linked lists, doubly and circular lists, stacks, queues, binary search trees, AVL trees, heaps and priority queues, and graphs. Each lesson pauses at key lines and asks what will happen next, then checks the answer against the program's own run. 25 ready-made example programs are also included.
+- **Your own code.** Write or paste a program in the Editor and visualize it. Programs that read with `cin` use the input you provide.
+- **Step-by-step explanations.** Every step is described in plain words, generated from what the program actually did.
+- **Step forward and back.** The whole run is recorded first, so stepping backward is exact. Use the timeline, auto-play at different speeds, or step over a function call.
+- **Inspector.** Click a node, a pointer or a line of code to see where it was created, what points at it now, and which lines changed it.
+- **Mistake detection.** Null dereferences, use after `delete`, double `delete` and uninitialised pointers stop the run at the faulty line with an explanation. Unreachable nodes are marked as leaked.
+- **Textbook drawings.** Lists appear in one row with `head`, `tail` and `cur` labels, trees as trees, and arrays as rows of cells. Nodes keep their place while a list is rewired.
+- **Byte, the robot.** When stepping one line at a time, Byte acts out each change on the heap.
+- **Any screen.** Works on phones, tablets, laptops and large monitors, in dark or light theme.
 
 ## Getting started
 
-1. Go to [heaphop.vercel.app](https://heaphop.vercel.app) and choose **Sign up**. An account is
-   free and needs your name, email address, university and a password.
+1. Go to [heaphop.vercel.app](https://heaphop.vercel.app) and **Sign up**. Accounts are free.
 2. Open **Learn** for guided lessons, or the **Editor** to run your own program.
-3. Press **Run & Visualize**, then step through the program with the arrows or the timeline.
+3. Press **Run & Visualize**, then step through the program with the arrow keys or the timeline.
 
-The home page, About, FAQ, Privacy and "What C++ is supported" are open to everyone. Learn
-and the Editor need an account.
+Learn and the Editor require an account. The home page, About, FAQ, Privacy and "What C++ is supported" pages are open to everyone.
 
-## What you can do
+## Supported C++
 
-- **Learn by topic.** 51 guided lessons in nine topics: sorting and Big-O, linked lists,
-  doubly and circular lists, stacks, queues, binary search trees, AVL trees, heaps and
-  priority queues, and graphs. Each lesson stops at key lines and asks what happens next,
-  such as "where will `cur` point after this line?". The answer is checked against the
-  program's own run. 25 ready-made programs can be opened and stepped through too.
-- **Run your own code.** Write or paste a program in the Editor and visualize it. Programs
-  that read input with `cin` take what you type in. Your programs are saved in your browser.
-- **See every step explained** in plain words, built from what the program actually did,
-  for example "head moves along next from Node #1 to Node #2."
-- **Step both ways.** The whole run is recorded first, so going back is as reliable as going
-  forward. Use the timeline, auto-play at different speeds, or step over a function call.
-- **Inspect anything.** Click a node, a pointer or a line of code to see its history: where
-  it was created, what points at it now, and which line changed it.
-- **Find mistakes.** Dereferencing a null pointer, using memory after `delete`, deleting
-  twice or following a pointer that was never set stops the run at that line with an
-  explanation. Nodes nothing points to any more are marked as leaked.
-- **Watch Byte.** When you step one line at a time, Byte, HeapHop's robot, acts the line out:
-  it drags a pointer to its new node, brings new nodes in and carries deleted ones away.
-- **Lists and trees drawn the way they are taught.** Singly, doubly and circular lists sit in
-  one row with `head`, `tail` and `cur` on the nodes they point at. Trees are drawn as trees,
-  and arrays as rows of cells. Nodes keep their place while a list is rewired.
-- **Any screen.** Zoom, pan and full screen on the heap. HeapHop works on phones (with Code
-  and Memory tabs), tablets, laptops and large monitors, in a dark or a light theme.
+HeapHop runs the part of C++ used in a first data-structures course: structs and classes, constructors and destructors, pointers and pointers to pointers, references, `new` and `delete`, arrays, `string`, recursion, loops, `switch`, `cout` and `cin`. Code outside this subset stops with a message naming the line, so HeapHop never draws a picture of code it did not understand.
 
-## What C++ it runs
-
-HeapHop runs the part of C++ used in a first data-structures course: structs and classes,
-constructors and destructors, pointers and pointers to pointers, references, `new` and
-`delete`, arrays, `string`, recursion, loops, `switch`, `cout` and `cin`. Anything outside
-that part stops with a message that names the line, so a picture is never drawn from code
-HeapHop did not understand.
-
-The full list is in [content/supported-cpp.md](content/supported-cpp.md) and on the site at
-[heaphop.vercel.app/supported](https://heaphop.vercel.app/supported).
-
-## Privacy and security
-
-- Your programs run inside your own browser. They are never uploaded, and nobody else can
-  see them.
-- An account stores your name, email address and university. Your password is stored only
-  as a one-way hash.
-- You stay signed in with a secure cookie that page scripts cannot read. Two-step sign-in
-  with an authenticator app is available in Account settings.
-- There is no tracking and no advertising.
-
-The [privacy policy](https://heaphop.vercel.app/privacy) has the details, including how to have
-your account deleted. To report a security problem, see [SECURITY.md](SECURITY.md).
+See the full list in [content/supported-cpp.md](content/supported-cpp.md) or at [heaphop.vercel.app/supported](https://heaphop.vercel.app/supported).
 
 ## VS Code extension
 
-A VS Code extension shows the same visualization in a panel next to any C++ file. Open a `.cpp`
-file and run **HeapHop: Visualize Current File** (Ctrl+Alt+H, or the button at the top right of
-the editor); saving the file runs it again. The current step and the line that called it are
-highlighted in the editor, code HeapHop cannot run is underlined and listed in the Problems
-panel, and there is a box for `cin` input.
+The extension shows the same visualization in a panel beside any `.cpp` file.
 
-Beside everything the website runs, the extension turns on the rest of the C++ a data-structures
-course uses — the standard containers (`vector`, `list`, `deque`, `stack`, `queue`,
-`priority_queue`, `pair`, `map`, `set`), `<algorithm>`, templates, inheritance and `virtual`
-functions, operator overloading, `try`/`catch`, and `<iomanip>` — and draws them the way they
-are taught: a `std::list` as its doubly linked nodes, an adjacency list as a graph, a
-`priority_queue` as its heap tree. This extended mode is on only in the extension; the website is
-unchanged.
+- **Run:** use **HeapHop: Visualize Current File** (`Ctrl+Alt+H`) or the HeapHop button at the top right of the editor. Saving the file runs it again.
+- **Editor integration:** the current line and its calling line are highlighted, and unsupported code is underlined and listed in the Problems panel.
+- **Extended C++:** in addition to everything the website runs, the extension supports the standard containers (`vector`, `list`, `deque`, `stack`, `queue`, `priority_queue`, `pair`, `map`, `set`), `<algorithm>`, templates, inheritance and `virtual` functions, operator overloading, `try`/`catch`, and `<iomanip>`. A `std::list` is drawn as its doubly linked nodes, an adjacency list as a graph, and a `priority_queue` as its heap tree.
 
-The extension lives in [`vscode-extension/`](vscode-extension/).
+Source: [`vscode-extension/`](vscode-extension/)
 
-## The team
+## Privacy and security
 
-HeapHop is the Data Structures semester project of five BS Cyber Security students at
-Air University, Islamabad: M. Saim, Yemna Khan, Muhammad Musa, Eeman Athar Malik and
-Syeda Nazalia Zehra.
+- Programs run entirely in your browser. They are never uploaded.
+- An account stores only your name, email address and university. Passwords are stored as one-way hashes.
+- Sessions use secure cookies that page scripts cannot read. Two-step sign-in with an authenticator app is available in Account settings.
+- No tracking and no advertising.
 
-Design ideas came from Python Tutor.
+Details, including account deletion, are in the [privacy policy](https://heaphop.vercel.app/privacy). To report a security issue, see [SECURITY.md](SECURITY.md).
 
-## Questions and feedback
+## Team
 
-- **Your account** (deleting it, a disabled account, trouble logging in): email
-  **heaphop.support@gmail.com** ([open in Gmail](https://mail.google.com/mail/?view=cm&fs=1&to=heaphop.support%40gmail.com&su=HeapHop+account+help)) from the email address of the account.
-- **Anything else** (a bug, C++ that HeapHop should run, an idea): email the same address, or open an
-  [issue](https://github.com/SAIMKAXI/HeapHop/issues) on this repository. Issues are public, so
-  don't put your email address or other personal details in one.
+HeapHop is the Data Structures semester project of five BS Cyber Security students at Air University, Islamabad: M. Saim, Yemna Khan, Muhammad Musa, Eeman Athar Malik and Syeda Nazalia Zehra. Design ideas came from Python Tutor.
+
+## Support
+
+- **Account help** (deletion, a disabled account, login problems): email **heaphop.support@gmail.com** ([open in Gmail](https://mail.google.com/mail/?view=cm&fs=1&to=heaphop.support%40gmail.com&su=HeapHop+account+help)) from your account's email address.
+- **Bugs, feature requests and other feedback:** email the same address or open an [issue](https://github.com/SAIMKAXI/HeapHop/issues). Issues are public, so do not include personal details.
 
 ## License
 
 Copyright © 2026 the HeapHop team. All rights reserved.
 
-HeapHop is **not open source**. The code is public so that it can be read, but no license is
-granted to use it. See [LICENSE](LICENSE). To use HeapHop, use the website:
-[heaphop.vercel.app](https://heaphop.vercel.app).
+HeapHop is **not open source**. The code is public so it can be read, but no license is granted to use it. See [LICENSE](LICENSE). To use HeapHop, visit [heaphop.vercel.app](https://heaphop.vercel.app).
