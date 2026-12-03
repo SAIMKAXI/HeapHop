@@ -55,8 +55,7 @@ Details, including account deletion, are in the [privacy policy](https://heaphop
 
 ## Team
 
-HeapHop is the Data Structures semester project of five BS Cyber Security students at Air University, Islamabad: M. Saim, Yemna Khan, Muhammad Musa, Eeman Athar Malik and Syeda Nazalia Zehra. Design ideas came from Python Tutor.
-
+HeapHop is the Data Structures semester project of five BS Cyber Security students at Air University, Islamabad: M. Saim, Yemna Khan, Muhammad Musa, Eeman Athar Malik and Syeda Nazalia Zehra.
 ## Support
 
 - **Account help** (deletion, a disabled account, login problems): email **heaphop.support@gmail.com** ([open in Gmail](https://mail.google.com/mail/?view=cm&fs=1&to=heaphop.support%40gmail.com&su=HeapHop+account+help)) from your account's email address.
