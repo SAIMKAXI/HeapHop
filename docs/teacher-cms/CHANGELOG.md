@@ -155,6 +155,28 @@ Security and scope:
 - No schema change or migration is needed. Preview is read-only and does not publish, share, or grant access to a draft.
 - No production branch, production database, live teacher account, PR or merge was touched.
 
+## Module 7 — security, regression and release-readiness validation
+
+**Status:** hardening tests committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- supabase/tests/module-4-local-assertions.sql — extends the disposable local database suite to assert student draft-creation denial, cross-teacher update/delete denial, and zero anonymous table privileges.
+- tests/e2e/teacher-lessons.test.mjs — checks that students and admins cannot open teacher workspace, create, edit, or preview routes; checks that guests are redirected to sign-in.
+
+Security review:
+- Teacher lesson reads and writes use the authenticated Supabase session, owner filters and database-enforced RLS; no service-role client is used for lesson content.
+- Forced RLS and column-limited grants protect owner identity and timestamps.
+- Disabled and demoted teachers lose row access even if their old draft rows remain.
+- Admins can manage teacher invitations but have no implicit access to private lesson contents.
+- Preview execution stays in the existing isolated browser worker and does not upload source code.
+- The CMS Preview target guard remains fail-closed unless an explicitly matching non-production test project is configured.
+
+Release boundary:
+- Existing official Learn content and the existing C++ runner remain unchanged.
+- Drafts remain private; no classroom enrollment, public sharing, or publishing is introduced.
+- File upload/storage and document-processing functionality are not present in the current branch's implementation, so they are not represented as completed or validated here.
+- No production database, deployment, branch, PR or merge was touched.
+
 ## Rollback and comparison
 
 - Keep `main` untouched until Module 8 is complete.

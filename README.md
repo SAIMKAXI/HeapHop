@@ -47,7 +47,7 @@ Also configure `SITE_URL` to the canonical application origin, for example `http
 
 ## Teacher workspace
 
-Teacher accounts have a private workspace at `/teacher`. Only an active teacher account can open it; students and admins receive a not-found response. Its **My Lessons** area is separate from HeapHop's official **Learn** library. Teachers can create, edit and delete private lesson drafts, add ordered guided checkpoints and optional pointer-prediction prompts, then run a private preview to verify the program and checkpoint placement. Drafts remain private; student sharing and publishing remain separate later modules.
+Teacher accounts have a private workspace at `/teacher`. Only an active teacher account can open it; students and admins receive a not-found response. Its **My Lessons** area is separate from HeapHop's official **Learn** library. Teachers can create, edit and delete private lesson drafts, add ordered guided checkpoints and optional pointer-prediction prompts, then run a private preview to verify the program and checkpoint placement. Drafts remain private; student sharing and publishing remain separate later modules. Module 7 adds security and regression checks for guest, student, admin and cross-teacher access.
 
 The teacher CMS is being developed on the isolated branch `feat/teacher-cms-modules-1-8`, with its own Vercel Preview deployment. A hosted test Supabase project is currently blocked by the Free-plan active-project limit. Until one is available, migrations are validated in a fresh, disposable local Supabase stack in CI; the Vercel Preview fails closed and refuses all Supabase access. See [the environment guide](docs/teacher-cms/ENVIRONMENTS.md) and [the change log](docs/teacher-cms/CHANGELOG.md).
 

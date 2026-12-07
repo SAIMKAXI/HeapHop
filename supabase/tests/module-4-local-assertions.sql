@@ -133,4 +133,52 @@ end;
 $$;
 rollback;
 
-select 'Module 4 private lesson RLS assertions passed' as test_result;
+-- A student cannot create a teacher draft, even when supplying their own user id.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+do $
+declare blocked boolean := false;
+begin
+  begin
+    insert into public.teacher_lessons (teacher_id, title, topic, code)
+    values ('c3333333-3333-4333-8333-333333333333', 'Student draft attempt', 'lists', 'int main() {}');
+  exception when insufficient_privilege then blocked := true;
+  end;
+  if not blocked then raise exception 'Students must not create teacher drafts'; end if;
+end;
+$;
+rollback;
+
+-- A different teacher cannot update or delete another teacher's draft.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
+do $
+declare changed integer;
+begin
+  update public.teacher_lessons set title = 'Cross-teacher edit'
+   where title = 'Teacher A private lesson';
+  get diagnostics changed = row_count;
+  if changed <> 0 then raise exception 'Cross-teacher update must affect zero rows'; end if;
+
+  delete from public.teacher_lessons where title = 'Teacher A private lesson';
+  get diagnostics changed = row_count;
+  if changed <> 0 then raise exception 'Cross-teacher delete must affect zero rows'; end if;
+end;
+$;
+rollback;
+
+-- Anonymous requests have no table privileges at all.
+do $
+begin
+  if has_table_privilege('anon', 'public.teacher_lessons', 'SELECT')
+     or has_table_privilege('anon', 'public.teacher_lessons', 'INSERT')
+     or has_table_privilege('anon', 'public.teacher_lessons', 'UPDATE')
+     or has_table_privilege('anon', 'public.teacher_lessons', 'DELETE') then
+    raise exception 'Anonymous users must not access teacher lesson data';
+  end if;
+end;
+$;
+
+select 'Module 7 teacher CMS security assertions passed' as test_result;

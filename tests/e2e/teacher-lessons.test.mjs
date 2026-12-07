@@ -55,6 +55,33 @@ test("a second teacher cannot list or open another teacher's draft", async () =>
   assert.equal(previewDenied?.status(), 404);
   assert.equal(await page.$("[data-teacher-preview-report]"), null);
   await context.close();
+
+  // Students and admins cannot open any teacher-only lesson surface.
+  for (const account of [
+    { email: "student@heaphop.test", password: "Student-Pass-42", fullName: "Test Student", university: "Air University" },
+    { email: "admin@heaphop.test", password: "Admin-Pass-4242", fullName: "Dev Admin", university: "Air University", role: "admin" },
+  ]) {
+    const denied = await signedInPage(account);
+    for (const path of [
+      "/teacher",
+      "/teacher/lessons/new",
+      "/teacher/lessons/" + lessonId + "/edit",
+      "/teacher/lessons/" + lessonId + "/preview",
+    ]) {
+      const response = await denied.page.goto(env.origin() + path, { waitUntil: "load" });
+      assert.equal(response?.status(), 404, account.role ?? "student");
+    }
+    await denied.context.close();
+  }
+
+  // A guest is redirected to sign-in instead of receiving any teacher content.
+  const guestContext = await env.browser().createBrowserContext();
+  const guestPage = await guestContext.newPage();
+  const guestResponse = await guestPage.goto(env.origin() + "/teacher/lessons/" + lessonId + "/preview", { waitUntil: "load" });
+  assert.equal(guestResponse?.status(), 200);
+  assert.match(guestPage.url(), /\/login\?next=/);
+  assert.equal(await guestPage.$("[data-teacher-preview-report]"), null);
+  await guestContext.close();
 });
 
 test("the owner can edit and delete their private draft", async () => {
