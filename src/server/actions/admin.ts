@@ -21,7 +21,7 @@ async function teacherInviteRedirectTo(): Promise<string> {
     if (site.protocol !== "https:" && !(site.protocol === "http:" && site.hostname === "localhost")) {
       throw new Error("SITE_URL must use HTTPS.");
     }
-    return new URL("/auth/callback", site.origin).toString();
+    return new URL("/auth/callback?next=%2Freset-password", site.origin).toString();
   }
 
   if (process.env.NODE_ENV === "production") {
@@ -36,7 +36,7 @@ async function teacherInviteRedirectTo(): Promise<string> {
       (protocol !== "https" && !(protocol === "http" && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))))) {
     throw new Error("Cannot determine a safe invitation redirect URL.");
   }
-  return new URL("/auth/callback", `${protocol}://${host}`).toString();
+  return new URL("/auth/callback?next=%2Freset-password", `${protocol}://${host}`).toString();
 }
 
 /** Admin: invite a teacher, promote the profile, and verify its private workspace. */
