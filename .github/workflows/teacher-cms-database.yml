@@ -1,0 +1,62 @@
+name: teacher-cms-database
+
+on:
+  push:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/teacher-cms-database.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/teacher-cms-database.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  module-1-postgres:
+    name: Module 1 schema and RLS tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: heaphop_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d heaphop_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: heaphop_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create minimal Supabase-compatible test harness
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/module-1-bootstrap.sql
+
+      - name: Apply teacher role migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261207194500_add_teacher_role.sql
+
+      - name: Apply teacher workspace migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261207194600_teacher_workspaces.sql
+
+      - name: Verify provisioning and access isolation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/module-1-assertions.sql
