@@ -34,6 +34,17 @@ HeapHop runs the part of C++ used in a first data-structures course: structs and
 
 See the full list in [content/supported-cpp.md](content/supported-cpp.md) or at [heaphop.vercel.app/supported](https://heaphop.vercel.app/supported).
 
+## Admin-managed teacher accounts
+
+Teacher accounts are created by a HeapHop admin from the Admin Dashboard. The teacher receives an email invitation and chooses their own password; no password is generated or displayed by the dashboard.
+
+To enable invitations in a deployment, configure one server-only Supabase key in the hosting provider's environment variables:
+
+- `SUPABASE_SECRET_KEY` (preferred), or
+- `SUPABASE_SERVICE_ROLE_KEY` (legacy compatibility).
+
+Also configure `SITE_URL` to the canonical application origin, for example `https://heaphop.vercel.app`, and ensure that origin's `/auth/callback` URL is allowed in Supabase Authentication's redirect URL settings. Never prefix the privileged key with `NEXT_PUBLIC_`, commit it, or expose it to browser code. It bypasses Row Level Security and must remain on the server.
+
 ## VS Code extension
 
 The extension shows the same visualization in a panel beside any `.cpp` file.
