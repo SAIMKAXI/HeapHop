@@ -7,6 +7,9 @@ begin
   if has_column_privilege('authenticated', 'public.teacher_classrooms', 'join_code', 'SELECT') then
     raise exception 'Invite codes must not be directly selectable';
   end if;
+  if has_table_privilege('authenticated', 'public.teacher_classroom_memberships', 'INSERT') then
+    raise exception 'Students must join only through the validated RPC';
+  end if;
   if has_table_privilege('anon', 'public.teacher_classroom_memberships', 'SELECT')
      or has_table_privilege('anon', 'public.teacher_classrooms', 'SELECT') then
     raise exception 'Anonymous users must not read classroom data';
@@ -26,7 +29,7 @@ select public.join_teacher_classroom((select code from test_invite_code));
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_classroom_memberships;
   if n <> 1 then raise exception 'Student should see their own membership'; end if;
-end $;
+end $$;
 commit;
 begin;
 set local role authenticated;
