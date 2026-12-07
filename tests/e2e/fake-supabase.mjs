@@ -243,7 +243,7 @@ export function startFakeSupabase() {
       let rows = [...workspaces.values()].filter((row) =>
         isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled)
       );
-      const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\\./, "");
+      const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\./, "");
       if (teacherId) rows = rows.filter((row) => row.teacher_id === teacherId);
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
       return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
