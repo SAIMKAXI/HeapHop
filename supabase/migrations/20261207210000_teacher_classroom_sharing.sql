@@ -24,25 +24,25 @@ revoke all on public.teacher_classroom_memberships from anon, authenticated;
 grant select, delete on public.teacher_classroom_memberships to authenticated;
 
 create or replace function private.teacher_owns_classroom(p_classroom_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.teacher_classrooms c join public.profiles p on p.id = c.teacher_id
     where c.id = p_classroom_id and c.teacher_id = (select auth.uid())
       and p.role = 'teacher'::public.app_role and not p.disabled);
-$;
+$$;
 create or replace function private.student_in_classroom(p_classroom_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.teacher_classroom_memberships m join public.profiles p on p.id = m.student_id
     where m.classroom_id = p_classroom_id and m.student_id = (select auth.uid())
       and p.role = 'student'::public.app_role and not p.disabled);
-$;
+$$;
 create or replace function private.student_in_teacher_classroom(p_teacher_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.teacher_classroom_memberships m
     join public.teacher_classrooms c on c.id = m.classroom_id
     join public.profiles p on p.id = m.student_id
     where c.teacher_id = p_teacher_id and m.student_id = (select auth.uid())
       and p.role = 'student'::public.app_role and not p.disabled);
-$;
+$$;
 revoke all on function private.teacher_owns_classroom(uuid), private.student_in_classroom(uuid), private.student_in_teacher_classroom(uuid) from public, anon;
 grant execute on function private.teacher_owns_classroom(uuid), private.student_in_classroom(uuid), private.student_in_teacher_classroom(uuid) to authenticated;
 
@@ -60,7 +60,7 @@ create policy "teachers remove own classroom members" on public.teacher_classroo
 using ((select private.teacher_owns_classroom(classroom_id)));
 
 create or replace function private.ensure_teacher_classroom()
-returns trigger language plpgsql security definer set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $$$
 begin
   insert into public.teacher_classrooms (teacher_id) values (new.teacher_id) on conflict (teacher_id) do nothing;
   return new;
@@ -72,7 +72,7 @@ for each row execute function private.ensure_teacher_classroom();
 insert into public.teacher_classrooms (teacher_id) select teacher_id from public.teacher_workspaces on conflict (teacher_id) do nothing;
 
 create or replace function public.teacher_classroom_invite_code()
-returns text language plpgsql stable security definer set search_path = '' as $$
+returns text language plpgsql stable security definer set search_path = '' as $$$
 declare result text;
 begin
   if not exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled)
@@ -86,7 +86,7 @@ revoke all on function public.teacher_classroom_invite_code() from public, anon;
 grant execute on function public.teacher_classroom_invite_code() to authenticated;
 
 create or replace function public.rotate_teacher_classroom_invite_code()
-returns text language plpgsql security definer set search_path = '' as $$
+returns text language plpgsql security definer set search_path = '' as $$$
 declare result text;
 begin
   if not exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled)
@@ -101,7 +101,7 @@ revoke all on function public.rotate_teacher_classroom_invite_code() from public
 grant execute on function public.rotate_teacher_classroom_invite_code() to authenticated;
 
 create or replace function public.join_teacher_classroom(p_join_code text)
-returns uuid language plpgsql security definer set search_path = '' as $$
+returns uuid language plpgsql security definer set search_path = '' as $$$
 declare target uuid;
 begin
   if not exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'student'::public.app_role and not p.disabled)
