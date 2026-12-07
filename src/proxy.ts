@@ -10,6 +10,10 @@ import { contentSecurityPolicy, DISABLED_COOKIE, DISABLED_HEADER, newNonce, SESS
 import { isReference, referenceFor } from "@/server/reference";
 import { isProtected } from "@/server/validate";
 
+// Set only by this proxy after it has verified the session. The root layout and protected
+// server pages/actions can reuse the result instead of repeating the same Auth/profile calls.
+const VIEWER_CONTEXT_HEADER = "x-hh-viewer-context";
+
 export async function proxy(request: NextRequest) {
   const nonce = newNonce();
   const https = request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
@@ -19,6 +23,8 @@ export async function proxy(request: NextRequest) {
     captcha: Boolean(process.env.HCAPTCHA_SITE_KEY),
   });
   const forwarded = new Headers(request.headers);
+  // Never trust a client-supplied copy of our internal, verified session context.
+  forwarded.delete(VIEWER_CONTEXT_HEADER);
   forwarded.set("x-nonce", nonce);
   forwarded.set("content-security-policy", csp);
   const path = request.nextUrl.pathname;
@@ -28,6 +34,19 @@ export async function proxy(request: NextRequest) {
   if (disabledNote !== undefined) forwarded.set(DISABLED_HEADER, isReference(disabledNote) ? disabledNote : "none");
 
   let response = NextResponse.next({ request: { headers: forwarded } });
+  const setViewerContext = (context: string) => {
+    forwarded.set(VIEWER_CONTEXT_HEADER, context);
+    // Rebuild the forwarded request headers while retaining cookies and any headers written
+    // by Supabase's cookie adapter (for example, headers associated with a token refresh).
+    const previous = response;
+    const next = NextResponse.next({ request: { headers: forwarded } });
+    for (const cookie of previous.cookies.getAll()) next.cookies.set(cookie);
+    previous.headers.forEach((value, name) => {
+      const lower = name.toLowerCase();
+      if (!lower.startsWith("x-middleware-") && lower !== "set-cookie") next.headers.set(name, value);
+    });
+    response = next;
+  };
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   const finish = (res: NextResponse) => {
@@ -36,6 +55,9 @@ export async function proxy(request: NextRequest) {
     if (isProtected(path) || path.startsWith("/login") || path.startsWith("/signup")) res.headers.set("cache-control", "private, no-store");
     return res;
   };
+  // The route handler validates Origin and performs the actual sign-out itself. Refreshing
+  // claims here first adds a redundant Auth request to every logout.
+  if (path === "/auth/logout" && request.method === "POST") return finish(response);
   if (!url || !key) return finish(isProtected(path) ? NextResponse.redirect(new URL("/login", request.url)) : response);
 
   const supabase = createServerClient(url, key, {
@@ -69,12 +91,50 @@ export async function proxy(request: NextRequest) {
     return finish(res);
   };
 
+  // The root layout used to call getViewer() after this proxy had already read the same claims.
+  // On protected routes, the proxy also read the profile and MFA state, then the layout and
+  // page read them again. Resolve the viewer once here and pass a proxy-created context to the
+  // render/action request. Public route handlers do not need a viewer context.
+  if (isProtected(path) && !sub) {
+    if (isAdminPath) {
+      setViewerContext("anonymous");
+      return notFound();
+    }
+    return redirectTo(`/login?next=${encodeURIComponent(here)}`);
+  }
+  if (sub && (path === "/login" || path === "/signup")) return redirectTo("/learn");
+
+  const accept = request.headers.get("accept") ?? "";
+  const isPageRequest = accept.includes("text/html") || accept.includes("text/x-component") || request.headers.get("rsc") === "1";
+  const needsViewer = isProtected(path) || (
+    (isPageRequest || request.headers.has("next-action")) &&
+    !path.startsWith("/api/") && !path.startsWith("/auth/")
+  );
+  if (needsViewer && !isProtected(path)) {
+    // Public pages still need the header session, but the layout can load its profile itself.
+    // Passing the already verified subject avoids a second Auth claims lookup without moving
+    // profile/MFA data fetching into Proxy for otherwise public pages.
+    setViewerContext(sub ? `subject:${sub}` : "anonymous");
+  }
+
   if (isProtected(path)) {
-    if (!sub) return isAdminPath ? notFound() : redirectTo(`/login?next=${encodeURIComponent(here)}`);
     const [{ data: profile }, { data: aal }] = await Promise.all([
-      supabase.from("profiles").select("role, disabled").eq("id", sub).maybeSingle(),
+      supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub!).maybeSingle(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
+    if (profile && !profile.disabled) {
+      setViewerContext(`viewer:${encodeURIComponent(JSON.stringify({
+        id: sub,
+        email: profile.email,
+        fullName: profile.full_name,
+        university: profile.university,
+        role: profile.role,
+        hasMfa: aal?.nextLevel === "aal2",
+        mfaDone: aal?.nextLevel !== "aal2" || aal?.currentLevel === "aal2",
+      }))}`);
+    } else {
+      setViewerContext("anonymous");
+    }
     if (!profile || profile.disabled) {
       await supabase.auth.signOut();
       const email = data?.claims?.email;
@@ -86,8 +146,6 @@ export async function proxy(request: NextRequest) {
     }
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
     if (isAdminPath && profile.role !== "admin") return notFound();
-  } else if (sub && (path === "/login" || path === "/signup")) {
-    return redirectTo("/learn");
   }
   return finish(response);
 }
