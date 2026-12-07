@@ -4,11 +4,11 @@ The teacher CMS must use a separate Supabase project and an isolated Preview con
 
 ## Supabase test project
 
-The connected Supabase cost lookup quoted a new project at **$0/month**. Creation has not been performed because the organization selection is awaiting explicit approval. The only organization currently available is `SAIMKAXI's Org`.
+The connected organization `SAIMKAXI's Org` is on the Free plan. Its visible projects include two active projects (`heaphop` and `HumSukhan`) and one inactive project (`film-ki-mehfil`). Supabase's Free allowance is two active projects across Free organizations for an Owner/Administrator; paused projects do not count. The cost tool quoted **$0/month**, but that price quote does not override the active-project limit. A third hosted test project cannot currently be created within the available Free allowance.
 
-The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is not a test target and must never be used by this workflow.
+No existing project will be paused, repurposed, upgraded, or modified for this work. The dedicated hosted test database remains pending. The branch's staging workflow skips while its test-project secrets are absent. The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is explicitly blocked and is never a target.
 
-After the dedicated project is created:
+When a test-project slot is legitimately available without changing existing projects or paying for an upgrade:
 
 1. Initialize the test database from this branch's migration files only. Start with the empty project; do not restore a production backup.
 2. Add these repository Actions secrets:
@@ -21,7 +21,7 @@ After the dedicated project is created:
 
 The existing GitHub/Vercel integration has already reported a successful Preview status for the earlier teacher feature branch. Keep the same Vercel project and use its automatic branch Preview for `feat/teacher-cms-modules-1-8`; this is a separate Preview deployment URL and does not replace the Production deployment.
 
-Add **branch-scoped Preview** variables in Vercel for exactly `feat/teacher-cms-modules-1-8`:
+First enable Vercel's **Automatically expose System Environment Variables** setting; the runtime guard uses `VERCEL_ENV` and `VERCEL_GIT_COMMIT_REF`. Then add **branch-scoped Preview** variables in Vercel for exactly `feat/teacher-cms-modules-1-8`:
 
 - `SUPABASE_URL`: API URL of the test project.
 - `SUPABASE_PUBLISHABLE_KEY`: publishable key of the test project.
@@ -37,6 +37,6 @@ In the test project's Auth redirect URL allow-list, add the Preview origin's `/a
 ## CI and cost boundary
 
 - `teacher-cms-database.yml` uses disposable PostgreSQL 17 inside GitHub Actions and has no hosted Supabase connection.
-- `teacher-cms-staging.yml` deploys migrations only to the dedicated test project.
+- `teacher-cms-staging.yml` can deploy migrations only to the dedicated test project and skips while its secrets are absent.
 - Vercel Preview is the isolated application deployment. No additional paid Vercel environment is required.
 - Never commit database passwords, access tokens, secret keys, or `.env` files.

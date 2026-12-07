@@ -54,6 +54,9 @@ Files changed:
 - `src/ui/site/app-header.tsx`
 - `src/ui/site/profile-menu.tsx`
 - `src/ui/site/website.tsx`
+- `src/server/policy.ts` (feature-Preview target guard)
+- `src/server/supabase.ts` (server-side Supabase target guard)
+- `src/server/supabase-admin.ts` (privileged-client target guard)
 - `tests/server/validate.test.ts`
 - `tests/e2e/harness.mjs`
 - `tests/e2e/fake-supabase.mjs`
@@ -69,6 +72,8 @@ Files introduced:
 - `.github/workflows/teacher-cms-staging.yml`
 
 Database note: Module 3 adds no new database migration. It reads the Module 1 workspace using the authenticated server client and existing RLS.
+
+Commit trail: `5b459e9` (workspace shell), `315f117` (mock REST owner-filter correction), `e4294f1` (fail-closed Preview Supabase target guard). Vercel Preview status is successful for `e4294f1`; application CI was still in progress when this ledger was updated. The hosted staging workflow succeeds by skipping its deployment until test-project secrets are configured.
 
 ## Rollback and comparison
 
