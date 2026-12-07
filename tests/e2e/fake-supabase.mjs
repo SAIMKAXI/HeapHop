@@ -246,7 +246,13 @@ export function startFakeSupabase() {
       const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\./, "");
       if (teacherId) rows = rows.filter((row) => row.teacher_id === teacherId);
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
-      return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
+      const selected = rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]])));
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+        return selected.length === 1
+          ? send(200, selected[0])
+          : send(406, { code: "PGRST116", details: `The result contains ${selected.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
+      }
+      return send(200, selected);
     }
     if (p === "/rest/v1/universities" && req.method === "GET") {
       const cols = (url.searchParams.get("select") ?? "id,name,aliases").split(",").map((c) => c.trim());
