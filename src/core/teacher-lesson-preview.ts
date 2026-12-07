@@ -3,7 +3,6 @@ import { TraceModel } from "./trace";
 import type { Trace } from "./types";
 import type { TeacherLessonCheckpoint, TeacherLessonPreviewInput, TeacherLessonPreviewReport } from "./teacher-lessons";
 
-export type { TeacherLessonPreviewInput, TeacherLessonPreviewReport } from "./teacher-lessons";
 
 /**
  * Validate a saved teacher draft against a real interpreter trace.

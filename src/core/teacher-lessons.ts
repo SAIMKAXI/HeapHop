@@ -25,6 +25,25 @@ export interface TeacherLessonCheckpointDraft {
   predict: string;
 }
 
+export interface TeacherLessonPreviewInput {
+  id: string;
+  title: string;
+  summary: string;
+  code: string;
+  program_input: string;
+  checkpoints: TeacherLessonCheckpoint[];
+}
+
+export interface TeacherLessonPreviewReport {
+  ready: boolean;
+  traceStatus: "completed" | "error" | "truncated";
+  steps: number;
+  totalCheckpoints: number;
+  placedCheckpoints: number;
+  problems: string[];
+  warnings: string[];
+}
+
 export interface TeacherLessonRecord {
   id: string;
   title: string;
