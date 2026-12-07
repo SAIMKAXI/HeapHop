@@ -45,6 +45,12 @@ To enable invitations in a deployment, configure one server-only Supabase key in
 
 Also configure `SITE_URL` to the canonical application origin, for example `https://heaphop.vercel.app`, and ensure that origin's `/auth/callback` and `/auth/confirm` paths are allowed in Supabase Authentication's redirect URL settings. Never prefix the privileged key with `NEXT_PUBLIC_`, commit it, or expose it to browser code. It bypasses Row Level Security and must remain on the server.
 
+## Teacher workspace
+
+Teacher accounts have a private workspace at `/teacher`. Only an active teacher account can open it; students and admins receive a not-found response. Its **My Lessons** area is separate from HeapHop's official **Learn** library. Lesson creation and uploads are introduced in later CMS modules.
+
+The teacher CMS is being developed on the isolated branch `feat/teacher-cms-modules-1-8`. The branch uses a separate Vercel Preview configuration and a dedicated test Supabase project; production settings and the live `heaphop` database are not deployment targets. See [the environment guide](docs/teacher-cms/ENVIRONMENTS.md) and [the change log](docs/teacher-cms/CHANGELOG.md).
+
 ## VS Code extension
 
 The extension shows the same visualization in a panel beside any `.cpp` file.

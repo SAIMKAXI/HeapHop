@@ -50,6 +50,7 @@ export function totp(secret, at = Date.now()) {
 export function startFakeSupabase() {
   const users = new Map(); // id -> user
   const profiles = new Map(); // id -> profile
+  const workspaces = new Map(); // teacher id -> private workspace row
   const refresh = new Map(); // refresh token -> { id, aal }
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
@@ -105,6 +106,7 @@ export function startFakeSupabase() {
     const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, confirmed, factors: [], created_at: new Date().toISOString() };
     users.set(id, u);
     profiles.set(id, resolve({ id, full_name: fullName, university, email: u.email, role, disabled: false, created_at: u.created_at }));
+    if (role === "teacher") workspaces.set(id, { id: randomUUID(), teacher_id: id, created_at: u.created_at });
     return u;
   };
 
@@ -234,6 +236,17 @@ export function startFakeSupabase() {
         return rows.length === 1 ? send(200, rows[0]) : send(406, { code: "PGRST116", details: `The result contains ${rows.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
       }
       return send(200, rows);
+    }
+    if (p === "/rest/v1/teacher_workspaces" && req.method === "GET") {
+      if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_workspaces" });
+      const own = profiles.get(me.id);
+      let rows = [...workspaces.values()].filter((row) =>
+        isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled)
+      );
+      const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\\./, "");
+      if (teacherId) rows = rows.filter((row) => row.teacher_id === teacherId);
+      const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
+      return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
     }
     if (p === "/rest/v1/universities" && req.method === "GET") {
       const cols = (url.searchParams.get("select") ?? "id,name,aliases").split(",").map((c) => c.trim());

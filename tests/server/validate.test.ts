@@ -49,7 +49,7 @@ test("after login only paths on this site are allowed (no open redirect)", () =>
 });
 
 test("which pages need an account, and the small format checks", () => {
-  for (const p of ["/learn", "/learn/x", "/editor", "/account", "/admin"]) assert.ok(isProtected(p), p);
+  for (const p of ["/learn", "/learn/x", "/editor", "/account", "/admin", "/teacher", "/teacher/lessons"]) assert.ok(isProtected(p), p);
   for (const p of ["/", "/faq", "/about", "/privacy", "/supported", "/login", "/signup", "/learning"]) assert.ok(!isProtected(p), p);
   assert.ok(isUuid("00000000-0000-0000-0000-00000000000a") && !isUuid("1 or 1=1"));
   assert.ok(isTotpCode("123456") && !isTotpCode("12345a") && !isTotpCode("1234567"));

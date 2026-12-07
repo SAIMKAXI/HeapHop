@@ -1,0 +1,78 @@
+# HeapHop Teacher CMS change log
+
+This file is the cumulative file ledger for the teacher CMS through Module 8. The feature is not approved for production until the final comparison and integration review are complete.
+
+## Isolation baseline
+
+- Production branch: `main` (must remain unchanged during Modules 1–8).
+- Long-lived feature branch: `feat/teacher-cms-modules-1-8`.
+- Starting point: `feat/teacher-cms-module-1`, commit `bd02833d9163e17d3173c9b9a70e8de4a9a55d7e`.
+- The original Module 1–2 feature branch is preserved as a reference.
+- No production Supabase migrations, accounts, user data, environment variables, or deployments were changed.
+- No pull request or merge has been created.
+
+## Module 1 — teacher role and private workspace foundation
+
+**Status:** implemented and validated against disposable PostgreSQL in GitHub Actions.
+
+Files introduced:
+- `supabase/migrations/20261207194500_add_teacher_role.sql`
+- `supabase/migrations/20261207194600_teacher_workspaces.sql`
+- `supabase/tests/module-1-bootstrap.sql`
+- `supabase/tests/module-1-assertions.sql`
+- `.github/workflows/teacher-cms-database.yml`
+- `src/server/session.ts` (teacher role recognition)
+
+Security boundary: one workspace per teacher; RLS limits active teachers to their own row; students, disabled teachers and demoted teachers cannot read it; browser clients cannot mutate workspace rows.
+
+## Module 2 — admin-managed teacher invitations
+
+**Status:** implemented on the feature branch; live email invitation still requires the isolated Supabase test project and an end-to-end email configuration test.
+
+Files changed or introduced:
+- `src/app/admin/admin-view.tsx`
+- `src/app/auth/callback/route.ts`
+- `src/app/auth/confirm/route.ts`
+- `src/server/actions/admin.ts`
+- `src/server/rate-limit.ts`
+- `src/server/session.ts`
+- `src/server/supabase-admin.ts`
+- `tests/server/admin-invite.test.ts`
+- `README.md`
+
+Module 2 depends on the Module 1 migrations. Privileged Auth operations remain server-only.
+
+## Module 3 — private teacher workspace shell
+
+**Status:** implementation committed; automated CI and Preview checks pending.
+
+Files changed:
+- `README.md`
+- `src/app/layout.tsx`
+- `src/proxy.ts`
+- `src/server/validate.ts`
+- `src/ui/site/app-header.tsx`
+- `src/ui/site/profile-menu.tsx`
+- `src/ui/site/website.tsx`
+- `tests/server/validate.test.ts`
+- `tests/e2e/harness.mjs`
+- `tests/e2e/fake-supabase.mjs`
+
+Files introduced:
+- `src/app/teacher/layout.tsx`
+- `src/app/teacher/page.tsx`
+- `src/app/teacher/teacher-view.tsx`
+- `tests/e2e/teacher-workspace.test.mjs`
+- `docs/teacher-cms/CHANGELOG.md`
+- `docs/teacher-cms/ENVIRONMENTS.md`
+- `supabase/config.toml`
+- `.github/workflows/teacher-cms-staging.yml`
+
+Database note: Module 3 adds no new database migration. It reads the Module 1 workspace using the authenticated server client and existing RLS.
+
+## Rollback and comparison
+
+- Keep `main` untouched until Module 8 is complete.
+- Before any merge, compare `main...feat/teacher-cms-modules-1-8` file-by-file, including migrations, permissions, auth/session flows, and regressions to student Learn/Editor paths.
+- Preserve history. If a merged change must be removed, use reviewed revert commits rather than force-pushing or deleting history.
+- Every module must append its file list, migrations, tests, commit and verification outcome to this ledger.

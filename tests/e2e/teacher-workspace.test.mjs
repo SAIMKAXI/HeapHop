@@ -1,0 +1,44 @@
+// Module 3: a teacher may enter only the private workspace associated with their account.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { setupBrowser, logIn, STUDENT, ADMIN, TEACHER } from "./harness.mjs";
+
+const env = setupBrowser({ loggedIn: false });
+
+async function signedInPage(who) {
+  const context = await env.browser().createBrowserContext();
+  await logIn(context, env.origin(), who);
+  const page = await context.newPage();
+  page.errors = [];
+  page.on("pageerror", (error) => page.errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") page.errors.push(message.text()); });
+  return { context, page };
+}
+
+test("an active teacher can open the private workspace and sees a separate My Lessons area", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  const response = await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  assert.equal(response?.status(), 200);
+  await page.waitForSelector("[data-teacher-workspace]");
+  assert.match(await page.$eval("h1", (el) => el.textContent ?? ""), /Teacher workspace/);
+  assert.equal(await page.$eval("[data-my-lessons] h2", (el) => el.textContent), "My Lessons");
+  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /separate from HeapHop's official Learn library/);
+
+  await page.click("[data-profile-button]");
+  await page.waitForSelector("[data-teacher-portal-link]");
+  assert.equal(await page.$eval("[data-teacher-portal-link]", (el) => el.textContent), "Teacher workspace");
+  assert.equal(await page.$("[data-admin-link]"), null);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+for (const [label, account] of [["student", STUDENT], ["admin", ADMIN]]) {
+  test(`a ${label} cannot open the teacher workspace`, async () => {
+    const { context, page } = await signedInPage(account);
+    const response = await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+    assert.equal(response?.status(), 404);
+    assert.equal(await page.$("[data-teacher-workspace]"), null);
+    assert.deepEqual(page.errors, []);
+    await context.close();
+  });
+}

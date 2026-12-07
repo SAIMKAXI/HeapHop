@@ -84,6 +84,7 @@ export async function proxy(request: NextRequest) {
   };
   const here = path + request.nextUrl.search;
   const isAdminPath = path === "/admin" || path.startsWith("/admin/");
+  const isTeacherPath = path === "/teacher" || path.startsWith("/teacher/");
   // The admin page does not admit it exists to anyone who isn't an admin: they get a plain 404.
   const notFound = () => {
     const res = NextResponse.rewrite(new URL("/__not-found", request.url), { status: 404, request: { headers: forwarded } });
@@ -146,6 +147,8 @@ export async function proxy(request: NextRequest) {
     }
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
     if (isAdminPath && profile.role !== "admin") return notFound();
+    // The CMS is only for teacher accounts; admins manage accounts rather than authoring lessons.
+    if (isTeacherPath && profile.role !== "teacher") return notFound();
   }
   return finish(response);
 }
