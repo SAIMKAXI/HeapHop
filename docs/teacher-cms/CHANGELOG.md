@@ -178,7 +178,34 @@ Release boundary:
 - File upload/storage and document-processing functionality are not present in the current branch's implementation, so they are not represented as completed or validated here.
 - No production database, deployment, branch, PR or merge was touched.
 
-## Rollback and comparison
+## Module 8 — teacher classroom enrollment and explicit lesson sharing
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- src/server/rate-limit.ts — adds per-teacher code-rotation and per-student classroom-join limits.
+- src/app/teacher/teacher-view.tsx — links teachers to classroom management and clarifies that drafts stay private until shared.
+- src/ui/site/website.tsx, src/app/layout.tsx, src/ui/site/profile-menu.tsx, src/ui/site/app-header.tsx — exposes the Classroom link to signed-in students.
+- .github/workflows/teacher-cms-local-supabase.yml — runs classroom membership and sharing RLS assertions.
+- README.md — documents invite-code enrollment and explicit lesson sharing.
+
+Files introduced:
+- supabase/migrations/20261207210000_teacher_classroom_sharing.sql — provisions one classroom per teacher, adds memberships, private invite-code RPCs, student join RPC, and the shared lesson access policy.
+- supabase/tests/module-8-local-assertions.sql — verifies code privacy, student enrollment, explicit share access, cross-teacher denial, and unshare revocation.
+- src/server/actions/teacher-classroom.ts — server actions for student enrollment, teacher sharing/unsharing and invite-code rotation.
+- src/app/teacher/classroom/page.tsx and teacher-classroom-view.tsx — teacher roster, invite code, rotation and per-lesson share controls.
+- src/app/classroom/page.tsx and student-classroom-view.tsx — student enrollment and shared classroom lesson list.
+- src/app/classroom/lessons/[id]/page.tsx and student-shared-lesson.tsx — student lesson playback through the existing browser worker and visualizer.
+
+Security and scope:
+- A teacher receives one classroom automatically with their workspace; no classroom creation privilege is exposed to browser clients.
+- Invite codes are 10-character random hexadecimal values. The code column is not selectable by clients; only the owning teacher can retrieve or rotate it through narrowly scoped RPCs.
+- Only active student accounts can join. Students cannot directly insert or remove membership rows.
+- Drafts remain private unless the owner sets shared_at; only students enrolled in that lesson owner's classroom can read explicitly shared lessons.
+- Unsharing removes student access immediately without deleting the draft. Admins and other teachers receive no new lesson-content access.
+- No official Learn catalog mutation, public link, global listing, file storage, or production database change is introduced.
+
+
 
 - Keep `main` untouched until Module 8 is complete.
 - Before any merge, compare `main...feat/teacher-cms-modules-1-8` file-by-file, including migrations, permissions, auth/session flows, and regressions to student Learn/Editor paths.

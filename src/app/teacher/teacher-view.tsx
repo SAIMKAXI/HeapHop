@@ -31,6 +31,8 @@ export function TeacherView({
 
         {notice && <Banner kind="ok">{notice}</Banner>}
 
+        <a href="/teacher/classroom" className="mb-5 inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-manage-classroom>Manage classroom and sharing →</a>
+
         <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           <div className={card} data-my-lessons>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -100,7 +102,7 @@ export function TeacherView({
               <h2 className="text-lg font-bold">Private workspace</h2>
             </div>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Students, admins and other teachers cannot browse your lesson drafts. Access is checked by the server and restricted again by database Row Level Security.
+              Students, admins and other teachers cannot browse your private drafts. You choose exactly which lessons become visible to students enrolled in your classroom.
             </p>
             <p className="mt-5 border-t border-card-border pt-4 text-xs text-muted-foreground">
               Workspace created <span className="font-medium text-foreground">{createdLabel}</span>
@@ -110,7 +112,7 @@ export function TeacherView({
 
         <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground" data-teacher-next-stage>
           <Sparkles size={14} aria-hidden />
-          Lesson playback and explicit sharing remain separate later modules.
+          Lessons are private by default. Classroom sharing is always an explicit teacher action.
         </div>
       </main>
     </div>

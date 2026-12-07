@@ -15,12 +15,18 @@ export default async function StudentClassroomPage({ searchParams }: {
     .select("classroom_id, joined_at").order("joined_at", { ascending: false });
   if (error) notFound();
   const ids = (memberships ?? []).map((m) => m.classroom_id);
-  const [{ data: classrooms }, { data: lessons }] = ids.length ? await Promise.all([
-    supabase.from("teacher_classrooms").select("id, name, teacher_id").in("id", ids),
-    supabase.from("teacher_lessons").select("id, teacher_id, title, summary, topic, shared_at").not("shared_at", "is", null).order("shared_at", { ascending: false }),
-  ]) : [{ data: [] }, { data: [] }];
-  const teachers = new Set((classrooms ?? []).map((c) => c.teacher_id));
-  const visible = (lessons ?? []).filter((lesson) => teachers.has(lesson.teacher_id));
+  let classrooms: { id: string; name: string; teacher_id: string }[] = [];
+  let visible: { id: string; teacher_id: string; title: string; summary: string; topic: string; shared_at: string | null }[] = [];
+  if (ids.length) {
+    const [{ data: classroomRows, error: classroomError }, { data: lessonRows, error: lessonError }] = await Promise.all([
+      supabase.from("teacher_classrooms").select("id, name, teacher_id").in("id", ids),
+      supabase.from("teacher_lessons").select("id, teacher_id, title, summary, topic, shared_at").not("shared_at", "is", null).order("shared_at", { ascending: false }),
+    ]);
+    if (classroomError || lessonError) notFound();
+    classrooms = classroomRows ?? [];
+    const teachers = new Set(classrooms.map((c) => c.teacher_id));
+    visible = (lessonRows ?? []).filter((lesson) => teachers.has(lesson.teacher_id));
+  }
   const query = await searchParams;
   const notice = query.joined === "1" ? "You joined the classroom."
     : query.error === "code" ? "That invite code is invalid or has expired."
