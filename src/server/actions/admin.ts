@@ -32,7 +32,7 @@ async function teacherInviteRedirectTo(): Promise<string> {
   const host = (requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "")
     .split(",")[0].trim();
   const protocol = (requestHeaders.get("x-forwarded-proto") ?? "http").split(",")[0].trim().toLowerCase();
-  if (!host || host.includes("/") || host.includes("\\\\") || /\\s/.test(host) ||
+  if (!host || host.includes("/") || host.includes("\\") || /\s/.test(host) ||
       (protocol !== "https" && !(protocol === "http" && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))))) {
     throw new Error("Cannot determine a safe invitation redirect URL.");
   }
