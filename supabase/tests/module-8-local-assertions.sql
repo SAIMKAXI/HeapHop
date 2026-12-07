@@ -16,7 +16,7 @@ $$;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-create temporary table test_invite_code(code text) on commit drop;
+create temporary table test_invite_code(code text);
 insert into test_invite_code select public.teacher_classroom_invite_code();
 commit;
 begin;

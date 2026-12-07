@@ -23,23 +23,41 @@ grant select (id, teacher_id, name, created_at) on public.teacher_classrooms to 
 revoke all on public.teacher_classroom_memberships from anon, authenticated;
 grant select, delete on public.teacher_classroom_memberships to authenticated;
 
+create or replace function private.teacher_owns_classroom(p_classroom_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (select 1 from public.teacher_classrooms c join public.profiles p on p.id = c.teacher_id
+    where c.id = p_classroom_id and c.teacher_id = (select auth.uid())
+      and p.role = 'teacher'::public.app_role and not p.disabled);
+$;
+create or replace function private.student_in_classroom(p_classroom_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (select 1 from public.teacher_classroom_memberships m join public.profiles p on p.id = m.student_id
+    where m.classroom_id = p_classroom_id and m.student_id = (select auth.uid())
+      and p.role = 'student'::public.app_role and not p.disabled);
+$;
+create or replace function private.student_in_teacher_classroom(p_teacher_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (select 1 from public.teacher_classroom_memberships m
+    join public.teacher_classrooms c on c.id = m.classroom_id
+    join public.profiles p on p.id = m.student_id
+    where c.teacher_id = p_teacher_id and m.student_id = (select auth.uid())
+      and p.role = 'student'::public.app_role and not p.disabled);
+$;
+revoke all on function private.teacher_owns_classroom(uuid), private.student_in_classroom(uuid), private.student_in_teacher_classroom(uuid) from public, anon;
+grant execute on function private.teacher_owns_classroom(uuid), private.student_in_classroom(uuid), private.student_in_teacher_classroom(uuid) to authenticated;
+
 create policy "teachers read own classroom" on public.teacher_classrooms for select to authenticated
-using (teacher_id = (select auth.uid()) and exists (
-  select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled
-));
+using ((select private.teacher_owns_classroom(id)));
 create policy "enrolled students read classroom details" on public.teacher_classrooms for select to authenticated
-using (exists (select 1 from public.teacher_classroom_memberships m where m.classroom_id = id and m.student_id = (select auth.uid()))
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'student'::public.app_role and not p.disabled));
+using ((select private.student_in_classroom(id)));
 create policy "teachers read own classroom roster" on public.teacher_classroom_memberships for select to authenticated
-using (exists (select 1 from public.teacher_classrooms c where c.id = classroom_id and c.teacher_id = (select auth.uid()))
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled));
+using ((select private.teacher_owns_classroom(classroom_id)));
 create policy "students read own classroom memberships" on public.teacher_classroom_memberships for select to authenticated
 using (student_id = (select auth.uid()) and exists (
   select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'student'::public.app_role and not p.disabled
 ));
 create policy "teachers remove own classroom members" on public.teacher_classroom_memberships for delete to authenticated
-using (exists (select 1 from public.teacher_classrooms c where c.id = classroom_id and c.teacher_id = (select auth.uid()))
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled));
+using ((select private.teacher_owns_classroom(classroom_id)));
 
 create or replace function private.ensure_teacher_classroom()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -104,7 +122,4 @@ alter table public.teacher_lessons add column shared_at timestamptz;
 grant update (shared_at) on public.teacher_lessons to authenticated;
 create policy "enrolled students read explicitly shared lessons" on public.teacher_lessons for select to authenticated
 using (shared_at is not null
-  and exists (select 1 from public.teacher_classroom_memberships m
-    join public.teacher_classrooms c on c.id = m.classroom_id
-    where c.teacher_id = teacher_lessons.teacher_id and m.student_id = (select auth.uid()))
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'student'::public.app_role and not p.disabled));
+  and (select private.student_in_teacher_classroom(teacher_lessons.teacher_id)));
