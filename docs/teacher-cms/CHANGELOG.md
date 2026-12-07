@@ -69,7 +69,9 @@ Files introduced:
 - `docs/teacher-cms/CHANGELOG.md`
 - `docs/teacher-cms/ENVIRONMENTS.md`
 - `supabase/config.toml`
+- `supabase/tests/module-3-local-assertions.sql`
 - `.github/workflows/teacher-cms-staging.yml`
+- `.github/workflows/teacher-cms-local-supabase.yml`
 
 Database note: Module 3 adds no new database migration. It reads the Module 1 workspace using the authenticated server client and existing RLS.
 

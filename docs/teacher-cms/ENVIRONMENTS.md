@@ -6,7 +6,13 @@ The teacher CMS must use a separate Supabase project and an isolated Preview con
 
 The connected organization `SAIMKAXI's Org` is on the Free plan. Its visible projects include two active projects (`heaphop` and `HumSukhan`) and one inactive project (`film-ki-mehfil`). Supabase's Free allowance is two active projects across Free organizations for an Owner/Administrator; paused projects do not count. The cost tool quoted **$0/month**, but that price quote does not override the active-project limit. A third hosted test project cannot currently be created within the available Free allowance.
 
-No existing project will be paused, repurposed, upgraded, or modified for this work. The dedicated hosted test database remains pending. The branch's staging workflow skips while its test-project secrets are absent. The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is explicitly blocked and is never a target.
+No existing project will be paused, repurposed, upgraded, or modified for this work. The dedicated hosted test database remains pending. The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is explicitly blocked and is never a target.
+
+### Interim isolated Supabase environment
+
+The no-cost test backend is a local Supabase stack started inside GitHub Actions by `.github/workflows/teacher-cms-local-supabase.yml`. Each run starts fresh containers, applies every migration from this branch, checks the teacher enum, workspace table, trigger, RLS policies and client grants, then the runner is discarded. It is separate from all hosted projects and contains no production data. The existing `teacher-cms-database.yml` also runs focused workspace RLS behavior tests against disposable PostgreSQL.
+
+For local development, run `supabase start` and `supabase db reset --local` from this branch. Use the local API URL and keys printed by `supabase status`; do not put hosted Production keys in the local `.env.local`.
 
 When a test-project slot is legitimately available without changing existing projects or paying for an upgrade:
 
@@ -36,7 +42,8 @@ In the test project's Auth redirect URL allow-list, add the Preview origin's `/a
 
 ## CI and cost boundary
 
-- `teacher-cms-database.yml` uses disposable PostgreSQL 17 inside GitHub Actions and has no hosted Supabase connection.
-- `teacher-cms-staging.yml` can deploy migrations only to the dedicated test project and skips while its secrets are absent.
+- `teacher-cms-database.yml` uses disposable PostgreSQL 17 for focused workspace/RLS behavior tests.
+- `teacher-cms-local-supabase.yml` runs all migrations and schema/security assertions against a fresh local Supabase stack in CI.
+- `teacher-cms-staging.yml` can deploy migrations only to the dedicated hosted test project and skips while its secrets are absent.
 - Vercel Preview is the isolated application deployment. No additional paid Vercel environment is required.
 - Never commit database passwords, access tokens, secret keys, or `.env` files.

@@ -1,0 +1,40 @@
+name: teacher-cms-local-supabase
+
+on:
+  push:
+    branches:
+      - feat/teacher-cms-modules-1-8
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teacher-cms-local-supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-supabase:
+    name: Migrate and verify disposable local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start isolated local Supabase services
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+
+      - name: Apply the complete migration chain to the local database
+        run: supabase db reset --local
+
+      - name: Verify teacher schema and security boundary
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-3-local-assertions.sql
