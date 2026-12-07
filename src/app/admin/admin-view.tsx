@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import type { FormState } from "@/server/actions/auth";
-import { addUniversity, deleteUser, mergeUniversity, setDisabled } from "@/server/actions/admin";
+import { addUniversity, createTeacher, deleteUser, mergeUniversity, setDisabled } from "@/server/actions/admin";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { UniversityPicker } from "@/ui/auth/university-picker";
@@ -52,6 +52,66 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
   );
 }
 
+
+function CreateTeacherSection({ universities }: { universities: University[] }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(createTeacher, {});
+  const inputClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
+  return (
+    <section className={`${card} mt-4`} data-admin-create-teacher>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-bold">Create teacher account</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Teachers cannot register themselves. Create an account here and HeapHop will send a secure invitation link and provision the teacher's private workspace.
+          </p>
+        </div>
+        <span className="rounded-full border border-card-border px-3 py-1 text-xs font-semibold">Admin only</span>
+      </div>
+      {state.error && <div className="mt-3"><Banner kind="error">{state.error}</Banner></div>}
+      {state.ok && <div className="mt-3"><Banner kind="ok">{state.message}</Banner></div>}
+      <form action={action} className="mt-4 grid gap-3 md:grid-cols-2" data-create-teacher-form>
+        <div>
+          <label htmlFor="teacher-full-name" className="mb-1.5 block text-sm font-semibold">Teacher name</label>
+          <input
+            id="teacher-full-name" name="fullName" required minLength={2} maxLength={80}
+            autoComplete="name" defaultValue={state.values?.fullName ?? ""}
+            aria-invalid={Boolean(state.fields?.fullName)}
+            className={inputClass} placeholder="Full name"
+          />
+          {state.fields?.fullName && <p className="mt-1 text-xs text-danger">{state.fields.fullName}</p>}
+        </div>
+        <div>
+          <label htmlFor="teacher-email" className="mb-1.5 block text-sm font-semibold">Email address</label>
+          <input
+            id="teacher-email" name="email" type="email" required maxLength={254}
+            autoComplete="email" spellCheck={false} defaultValue={state.values?.email ?? ""}
+            aria-invalid={Boolean(state.fields?.email)}
+            className={inputClass} placeholder="teacher@example.com"
+          />
+          {state.fields?.email && <p className="mt-1 text-xs text-danger">{state.fields.email}</p>}
+        </div>
+        <div className="md:col-span-2">
+          <UniversityPicker
+            universities={universities}
+            label="University or college"
+            name="university"
+            defaultValue={state.values?.university ?? ""}
+            error={state.fields?.university}
+            maxLength={120}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          <button type="submit" disabled={pending}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
+            {pending ? "Creating invitation…" : "Create teacher account"}
+          </button>
+          <p className="text-xs text-muted-foreground">No password is created or displayed here. The teacher sets it through the invitation email.</p>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 export function AdminView({ me, users, stats, universities }: { me: string; users: AdminUser[]; stats: AdminStats; universities: University[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setDisabled, {});
   const [delState, delAction, delPending] = useActionState<FormState, FormData>(deleteUser, {});
@@ -66,6 +126,7 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
           <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Sign-ups, last 7 days</p><p className="mt-1 text-2xl font-bold sm:text-3xl">{stats.last_7_days}</p></div>
           <div className={`${card} max-sm:p-3`}><p className="text-xs text-muted-foreground sm:text-sm">Disabled</p><p className="mt-1 text-2xl font-bold sm:text-3xl">{stats.disabled}</p></div>
         </section>
+        <CreateTeacherSection universities={universities} />
         <section className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className={card}>
             <h2 className="font-bold">Sign-ups per day (30 days)</h2>
@@ -101,7 +162,7 @@ export function AdminView({ me, users, stats, universities }: { me: string; user
             <tbody className="max-md:block">
               {users.map((u) => (
                 <tr key={u.id} className="border-t border-card-border max-md:flex max-md:flex-col max-md:gap-1 max-md:py-3" data-user-row={u.email}>
-                  <td className="py-2 pr-3 font-medium max-md:py-0 max-md:text-base">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded bg-accent/15 px-1.5 text-xs text-accent">admin</span>}</td>
+                  <td className="py-2 pr-3 font-medium max-md:py-0 max-md:text-base">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded bg-accent/15 px-1.5 text-xs text-accent">admin</span>}{u.role === "teacher" && <span className="ml-2 rounded border border-card-border px-1.5 text-xs text-muted-foreground">teacher</span>}</td>
                   <td className="pr-3 max-md:break-all max-md:text-muted-foreground">{u.email}</td>
                   <td className="pr-3 max-md:text-muted-foreground">{u.university}</td>
                   <td className="pr-3 whitespace-nowrap max-md:text-muted-foreground"><span className="md:hidden">Joined </span>{new Date(u.created_at).toLocaleDateString()}</td>
