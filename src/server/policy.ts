@@ -12,11 +12,13 @@ const PRODUCTION_SUPABASE_PROJECT = "wjzixjsdgefadwbcntsr";
 
 /** The CMS Preview must never inherit shared credentials pointing at production. */
 export function isSafeSupabaseTarget(url: string | undefined): boolean {
-  const isTeacherCmsPreview =
-    process.env.VERCEL_ENV === "preview" &&
-    process.env.VERCEL_GIT_COMMIT_REF === TEACHER_CMS_BRANCH;
+  if (process.env.VERCEL_ENV !== "preview") return true;
 
-  if (!isTeacherCmsPreview) return true;
+  // Missing Vercel system variables must not silently disable the guard. If the Git ref
+  // cannot be identified, fail closed rather than inheriting shared preview credentials.
+  const gitRef = process.env.VERCEL_GIT_COMMIT_REF;
+  if (!gitRef) return false;
+  if (gitRef !== TEACHER_CMS_BRANCH) return true;
 
   const testProjectRef = process.env.TEACHER_CMS_TEST_SUPABASE_PROJECT_ID ?? "";
   if (!/^[a-z0-9]{20}$/.test(testProjectRef) || testProjectRef === PRODUCTION_SUPABASE_PROJECT) return false;

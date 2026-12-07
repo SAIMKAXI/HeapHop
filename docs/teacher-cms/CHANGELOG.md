@@ -170,7 +170,7 @@ Security review:
 - Disabled and demoted teachers lose row access even if their old draft rows remain.
 - Admins can manage teacher invitations but have no implicit access to private lesson contents.
 - Preview execution stays in the existing isolated browser worker and does not upload source code.
-- The CMS Preview target guard remains fail-closed unless an explicitly matching non-production test project is configured.
+- The CMS Preview target guard remains fail-closed unless an explicitly matching non-production test project is configured; it also fails closed if Vercel does not expose the Git ref, rather than silently bypassing the branch check.
 
 Release boundary:
 - Existing official Learn content and the existing C++ runner remain unchanged.
