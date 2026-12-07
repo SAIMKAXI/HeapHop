@@ -26,10 +26,11 @@ Add **branch-scoped Preview** variables in Vercel for exactly `feat/teacher-cms-
 - `SUPABASE_URL`: API URL of the test project.
 - `SUPABASE_PUBLISHABLE_KEY`: publishable key of the test project.
 - `SUPABASE_SECRET_KEY`: test-project secret key for the server-only teacher invitation action.
+- `TEACHER_CMS_TEST_SUPABASE_PROJECT_ID`: the 20-character ref for that exact test project. The app validates it against `SUPABASE_URL` at runtime.
 - `SITE_URL`: HTTPS URL of this branch's Vercel Preview deployment.
 - `RATE_LIMIT_SECRET`: independent random value of at least 32 characters.
 
-Do not set these in the Production scope or reuse production values. Branch-specific Preview variables override the shared Preview values for the selected branch. Redeploy the feature branch after changing variables.
+Do not set these in the Production scope or reuse production values. Branch-specific Preview variables override the shared Preview values for the selected branch. Redeploy the feature branch after changing variables. Until `TEACHER_CMS_TEST_SUPABASE_PROJECT_ID` and the matching test URL are present, the feature branch fails closed and cannot connect to any Supabase project.
 
 In the test project's Auth redirect URL allow-list, add the Preview origin's `/auth/callback` and `/auth/confirm` paths. Do not change the production project's allow-list.
 

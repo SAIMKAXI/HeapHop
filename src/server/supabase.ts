@@ -4,12 +4,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE } from "./policy";
+import { isSafeSupabaseTarget, SESSION_COOKIE } from "./policy";
 
 export function supabaseEnv(): { url: string; key: string } {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Supabase is not configured (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY).");
+  if (!isSafeSupabaseTarget(url)) throw new Error("The teacher CMS Preview is blocked until its dedicated test Supabase project is configured.");
   return { url, key };
 }
 

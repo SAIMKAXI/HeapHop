@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import { isSafeSupabaseTarget } from "./policy";
 
 /**
  * Privileged Supabase client for server-side administrative operations only.
@@ -16,6 +17,7 @@ export function adminSupabase() {
   if (!url || !key) {
     throw new Error("Teacher invitations require SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY.");
   }
+  if (!isSafeSupabaseTarget(url)) throw new Error("The teacher CMS Preview must use its dedicated test Supabase project.");
 
   return createClient(url, key, {
     auth: {

@@ -7,6 +7,28 @@ export const SESSION_COOKIE = { httpOnly: true, secure: true, sameSite: "lax", p
 /** Where /auth/callback sends the visitor after a password-reset link (set only by requestReset). */
 export const AFTER_AUTH_COOKIE = "hh_after_auth";
 
+const TEACHER_CMS_BRANCH = "feat/teacher-cms-modules-1-8";
+const PRODUCTION_SUPABASE_PROJECT = "wjzixjsdgefadwbcntsr";
+
+/** The CMS Preview must never inherit shared credentials pointing at production. */
+export function isSafeSupabaseTarget(url: string | undefined): boolean {
+  const isTeacherCmsPreview =
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_GIT_COMMIT_REF === TEACHER_CMS_BRANCH;
+
+  if (!isTeacherCmsPreview) return true;
+
+  const testProjectRef = process.env.TEACHER_CMS_TEST_SUPABASE_PROJECT_ID ?? "";
+  if (!/^[a-z0-9]{20}$/.test(testProjectRef) || testProjectRef === PRODUCTION_SUPABASE_PROJECT) return false;
+
+  try {
+    const target = new URL(url ?? "");
+    return target.protocol === "https:" && target.hostname === `${testProjectRef}.supabase.co`;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The policy for one response. Scripts run only from this site, and an inline script only with
  * this response's nonce ('strict-dynamic' lets those scripts load their own chunks). The browser

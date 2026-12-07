@@ -6,7 +6,7 @@
 // Pages and the database check again; this is the first gate, not the only one.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { contentSecurityPolicy, DISABLED_COOKIE, DISABLED_HEADER, newNonce, SESSION_COOKIE } from "@/server/policy";
+import { contentSecurityPolicy, DISABLED_COOKIE, DISABLED_HEADER, isSafeSupabaseTarget, newNonce, SESSION_COOKIE } from "@/server/policy";
 import { isReference, referenceFor } from "@/server/reference";
 import { isProtected } from "@/server/validate";
 
@@ -58,6 +58,8 @@ export async function proxy(request: NextRequest) {
   // The route handler validates Origin and performs the actual sign-out itself. Refreshing
   // claims here first adds a redundant Auth request to every logout.
   if (path === "/auth/logout" && request.method === "POST") return finish(response);
+  // Fail closed on the CMS Preview if only shared/production Supabase values are present.
+  if (!isSafeSupabaseTarget(url)) return finish(isProtected(path) ? NextResponse.redirect(new URL("/login", request.url)) : response);
   if (!url || !key) return finish(isProtected(path) ? NextResponse.redirect(new URL("/login", request.url)) : response);
 
   const supabase = createServerClient(url, key, {
