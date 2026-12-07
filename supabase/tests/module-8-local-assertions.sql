@@ -19,13 +19,12 @@ $$;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-create temporary table test_invite_code(code text);
-insert into test_invite_code select public.teacher_classroom_invite_code();
+select public.teacher_classroom_invite_code() as invite_code \\gset
 commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
-select public.join_teacher_classroom((select code from test_invite_code));
+select public.join_teacher_classroom(:'invite_code');
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_classroom_memberships;
   if n <> 1 then raise exception 'Student should see their own membership'; end if;

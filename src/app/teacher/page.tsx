@@ -18,7 +18,7 @@ export default async function TeacherPage({
   const [{ data: workspace, error: workspaceError }, { data: lessons, error: lessonsError }] = await Promise.all([
     supabase.from("teacher_workspaces").select("created_at").eq("teacher_id", viewer.id).maybeSingle(),
     supabase.from("teacher_lessons")
-      .select("id, title, summary, topic, code, program_input, checkpoints, created_at, updated_at")
+      .select("id, title, summary, topic, code, program_input, checkpoints, shared_at, created_at, updated_at")
       .order("updated_at", { ascending: false }),
   ]);
 

@@ -69,7 +69,7 @@ export function TeacherView({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold">{lesson.title}</h3>
-                          <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Private draft</span>
+                          <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{lesson.shared_at ? "Shared with class" : "Private draft"}</span>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">{topicLabels.get(lesson.topic) ?? lesson.topic} · Updated {new Date(lesson.updated_at).toLocaleDateString()}</p>
                         {lesson.summary && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{lesson.summary}</p>}

@@ -42,7 +42,7 @@ export function TeacherClassroomView({ name, inviteCode, members, lessons, notic
         <p className="mt-2 text-sm text-muted-foreground">Only enrolled students can see shared lessons. Unsharing removes student access immediately; your private draft remains in My Lessons.</p>
         {lessons.length ? <div className="mt-4 divide-y divide-card-border">{lessons.map((lesson) =>
           <article key={lesson.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-share-lesson={lesson.id}>
-            <div><h3 className="font-semibold">{lesson.title}</h3><p className="mt-1 text-xs text-muted-foreground">{lesson.shared_at ? "Shared with your classroom" : "Private draft"}</p></div>
+            <div><h3 className="font-semibold">{lesson.title}</h3><p className="mt-1 text-xs text-muted-foreground">{lesson.shared_at ? "Shared with your classroom" : "Private draft"}</p><a href={"/teacher/lessons/" + lesson.id + "/preview"} className="mt-1 inline-block text-xs font-semibold text-accent hover:underline">Preview before sharing</a></div>
             <form action={shareTeacherLesson}><input type="hidden" name="lessonId" value={lesson.id} />
               <input type="hidden" name="shared" value={lesson.shared_at ? "0" : "1"} />
               <button type="submit" className={button} data-toggle-sharing>{lesson.shared_at ? "Stop sharing" : "Share with class"}</button></form>

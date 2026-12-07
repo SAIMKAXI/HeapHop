@@ -50,6 +50,7 @@ export interface TeacherLessonRecord {
   code: string;
   program_input: string;
   checkpoints: TeacherLessonCheckpoint[];
+  shared_at?: string | null;
   created_at: string;
   updated_at: string;
 }
