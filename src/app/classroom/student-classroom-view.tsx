@@ -15,7 +15,7 @@ export function StudentClassroomView({ classrooms, lessons, notice }: {
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
       <header className="mb-7"><p className="text-sm font-semibold tracking-wide text-accent">YOUR CLASSROOMS</p>
         <h1 className="mt-2 text-3xl font-bold">Classroom</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Join a teacher's classroom with their invite code. Only lessons that teacher explicitly shares will appear here.</p></header>
+        <p className="mt-2 text-sm text-muted-foreground">Join a teacher&apos;s classroom with their invite code. Only lessons that teacher explicitly shares will appear here.</p></header>
       {notice && <Banner kind={notice.startsWith("You joined") ? "ok" : "error"}>{notice}</Banner>}
       <section className="rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6">
         <h2 className="font-bold">Join a classroom</h2>

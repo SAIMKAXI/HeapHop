@@ -1,6 +1,4 @@
-import { resolveLesson, type Lesson, type LessonCheckpoint } from "./learn";
-import { TraceModel } from "./trace";
-import type { Trace } from "./types";
+import type { LessonCheckpoint } from "./learn";
 
 export const TEACHER_LESSON_TOPICS = [
   { value: "sorting", label: "Sorting & Big-O" },
