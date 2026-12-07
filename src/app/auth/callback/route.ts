@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
 
 async function finish(request: NextRequest) {
   const store = await cookies();
-  const next = safeNext(store.get(AFTER_AUTH_COOKIE)?.value);
+  const requestedNext = safeNext(request.nextUrl.searchParams.get("next"));
+  const next = safeNext(store.get(AFTER_AUTH_COOKIE)?.value, requestedNext);
   store.delete(AFTER_AUTH_COOKIE);
   return NextResponse.redirect(new URL(next, request.url));
 }
