@@ -1,12 +1,12 @@
 "use client";
 // The signed-in visitor's menu: a round profile icon (never their name, so nothing personal
 // shows on screen) that opens Account settings, Admin for admins, and Log out.
-import { CircleUserRound, GraduationCap, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { CircleUserRound, GraduationCap, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 const item = "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left lg:min-h-0 lg:py-2 text-sm text-foreground transition-colors hover:bg-card-border/50 focus-visible:bg-card-border/50 focus-visible:outline-none";
 
-export function ProfileMenu({ admin, teacher = false }: { admin: boolean; teacher?: boolean }) {
+export function ProfileMenu({ admin, teacher = false, student = false }: { admin: boolean; teacher?: boolean; student?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -50,6 +50,7 @@ export function ProfileMenu({ admin, teacher = false }: { admin: boolean; teache
         <div id={id} role="menu" aria-label="Your account" className="absolute right-0 top-11 z-50 w-52 rounded-xl border-2 border-card-border bg-card p-1.5 shadow-xl">
           <a role="menuitem" href="/account" className={item} data-account-link><Settings size={15} aria-hidden />Account settings</a>
           {teacher && <a role="menuitem" href="/teacher" className={item} data-teacher-portal-link><GraduationCap size={15} aria-hidden />Teacher workspace</a>}
+          {student && <a role="menuitem" href="/classroom" className={item} data-classroom-link><Users size={15} aria-hidden />Classroom</a>}
           {admin && <a role="menuitem" href="/admin" className={item} data-admin-link><ShieldCheck size={15} aria-hidden />Admin</a>}
           <div className="my-1 border-t border-card-border" role="separator" />
           {/* A plain form post: the server checks the Origin and the cookie is SameSite. */}

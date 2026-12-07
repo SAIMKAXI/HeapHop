@@ -10,6 +10,7 @@ import { NavHistory } from "./nav-history-client";
 export interface SessionInfo {
   admin: boolean;
   teacher: boolean;
+  student: boolean;
 }
 
 const OnWebsite = createContext(false);
