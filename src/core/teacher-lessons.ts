@@ -1,4 +1,6 @@
-import type { LessonCheckpoint } from "./learn";
+import { resolveLesson, type Lesson, type LessonCheckpoint } from "./learn";
+import { TraceModel } from "./trace";
+import type { Trace } from "./types";
 
 export const TEACHER_LESSON_TOPICS = [
   { value: "sorting", label: "Sorting & Big-O" },
@@ -197,5 +199,66 @@ export function validateTeacherLessonDraft(form: FormLike): {
     values,
     fields,
     input: { title, summary, topic: topic as TeacherLessonTopic, code, programInput, checkpoints },
+  };
+}
+
+
+export interface TeacherLessonPreviewInput {
+  id: string;
+  title: string;
+  summary: string;
+  code: string;
+  program_input: string;
+  checkpoints: TeacherLessonCheckpoint[];
+}
+
+export interface TeacherLessonPreviewReport {
+  ready: boolean;
+  traceStatus: Trace["status"];
+  steps: number;
+  totalCheckpoints: number;
+  placedCheckpoints: number;
+  problems: string[];
+  warnings: string[];
+}
+
+/**
+ * Validate a saved teacher draft against a real interpreter trace.
+ * This is derived at preview time, so no persisted validation flag can become stale
+ * when the program or its checkpoints change.
+ */
+export function inspectTeacherLessonPreview(
+  draft: TeacherLessonPreviewInput,
+  trace: Trace,
+): TeacherLessonPreviewReport {
+  const lesson: Lesson = {
+    id: draft.id,
+    title: draft.title,
+    summary: draft.summary,
+    code: draft.code,
+    input: draft.program_input,
+    checkpoints: draft.checkpoints,
+  };
+  const resolved = resolveLesson(lesson, new TraceModel(trace));
+  const problems = [...resolved.problems];
+
+  if (trace.status === "error") {
+    problems.unshift(trace.notice ? "The program stopped with a runtime error: " + trace.notice : "The program stopped with a runtime error.");
+  } else if (trace.status === "truncated") {
+    problems.unshift(trace.notice ? "The program did not finish: " + trace.notice : "The program did not finish within HeapHop's safety limits.");
+  }
+
+  const warnings = draft.checkpoints.length === 0
+    ? ["This draft has no guided checkpoints yet. The program can be previewed, but students will not see any guided stops."]
+    : [];
+
+  return {
+    ready: trace.status === "completed" && problems.length === 0,
+    traceStatus: trace.status,
+    steps: trace.steps.length,
+    totalCheckpoints: draft.checkpoints.length,
+    placedCheckpoints: resolved.checkpoints.length,
+    problems,
+    warnings,
   };
 }

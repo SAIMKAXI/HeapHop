@@ -80,6 +80,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
                 className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
                 {pending ? "Saving…" : "Save private draft"}
               </button>
+              {lesson && <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className="inline-flex min-h-11 items-center rounded-full border border-accent/40 px-5 py-2 text-sm font-semibold text-accent hover:border-accent">Preview draft</a>}
               <a href="/teacher" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
               <span className="text-xs text-muted-foreground">Only you can view, edit or delete this draft.</span>
             </div>

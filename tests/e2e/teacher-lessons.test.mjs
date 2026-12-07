@@ -51,6 +51,9 @@ test("a second teacher cannot list or open another teacher's draft", async () =>
   const denied = await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
   assert.equal(denied?.status(), 404);
   assert.equal(await page.$("[data-teacher-lesson-editor]"), null);
+  const previewDenied = await page.goto(env.origin() + "/teacher/lessons/" + lessonId + "/preview", { waitUntil: "load" });
+  assert.equal(previewDenied?.status(), 404);
+  assert.equal(await page.$("[data-teacher-preview-report]"), null);
   await context.close();
 });
 
@@ -76,6 +79,11 @@ test("the owner can edit and delete their private draft", async () => {
   assert.match(await page.$eval(`[data-teacher-lesson="${lessonId}"]`, (el) => el.textContent ?? ""), /Updated private summary/);
   await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
   assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Updated checkpoint explanation.");
+  await page.goto(env.origin() + "/teacher/lessons/" + lessonId + "/preview", { waitUntil: "load" });
+  await page.waitForSelector("[data-teacher-preview-report]", { timeout: 20000 });
+  await page.waitForSelector('[data-teacher-preview-status="ready"]', { timeout: 20000 });
+  assert.match(await page.$eval("[data-teacher-preview-report]", (el) => el.textContent ?? ""), /1\/1 checkpoints placed/);
+  await page.waitForSelector("[data-lesson-card]");
   await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
   await page.click(`[data-delete-lesson="${lessonId}"] summary`);
   await page.click(`[data-delete-lesson="${lessonId}"] button[type=submit]`);

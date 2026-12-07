@@ -130,6 +130,28 @@ Security and scope:
 - No new migration is required; Module 4 already created the private JSONB array with a 100-row database ceiling.
 - No production branch, production database, live teacher account, PR or merge was touched.
 
+## Module 6 — executable private lesson preview and checkpoint validation
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- src/core/teacher-lessons.ts — adds a trace-backed preview report. It requires a completed program run and every saved checkpoint to resolve; empty checkpoint lists are warnings, not a runtime failure.
+- src/ui/visualizer/visualizer.tsx — accepts an optional teacher status banner without changing existing Learn or Editor rendering.
+- src/app/teacher/lessons/teacher-lesson-form.tsx — adds a Preview draft link on saved lessons.
+
+Files introduced:
+- src/app/teacher/lessons/[id]/preview/page.tsx — owner-protected server route that loads the draft via the authenticated client and existing RLS.
+- src/app/teacher/lessons/teacher-lesson-preview.tsx — runs the saved program with HeapHop's existing Web Worker, displays the preview report, and opens the existing Visualizer/LessonCard for step-through review.
+- tests/core/teacher-preview.test.ts — tests completed runs, valid and unreachable checkpoints, runtime errors, truncated traces and empty-checkpoint warnings.
+- tests/e2e/teacher-lessons.test.mjs — verifies the valid preview and confirms another teacher cannot open the preview route.
+
+Security and scope:
+- Preview data is read through the teacher's authenticated Supabase session; no service-role access is used.
+- Preview results are computed from the current saved code/input/checkpoints at request time and are not persisted as a stale validation flag.
+- Runtime execution remains client-side in the existing isolated Web Worker. No C++ is uploaded to a new service.
+- No schema change or migration is needed. Preview is read-only and does not publish, share, or grant access to a draft.
+- No production branch, production database, live teacher account, PR or merge was touched.
+
 ## Rollback and comparison
 
 - Keep `main` untouched until Module 8 is complete.

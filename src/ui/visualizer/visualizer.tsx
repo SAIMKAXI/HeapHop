@@ -50,13 +50,15 @@ interface VisualizerProps {
   embedded?: EmbeddedOptions;
   /** When given, the lesson card guides the student through its checkpoints. */
   lesson?: Lesson;
+  /** Optional host status panel shown directly below the site header. */
+  banner?: ReactNode;
   /** The site page this run belongs to, and the words on the button that returns there. */
   current: SitePage;
   backLabel: string;
   onBack: () => void;
 }
 
-export function Visualizer({ trace, lesson, current: page, backLabel, onBack, embedded }: VisualizerProps) {
+export function Visualizer({ trace, lesson, banner, current: page, backLabel, onBack, embedded }: VisualizerProps) {
   // Derived once per trace: events, object names, and where each list node sits.
   const model = useMemo(() => new TraceModel(trace), [trace]);
   const plan = useMemo(() => planLists(trace), [trace]);
@@ -123,6 +125,7 @@ export function Visualizer({ trace, lesson, current: page, backLabel, onBack, em
     <InspectContext.Provider value={inspect}>
       <div data-embedded={embedded ? "" : undefined} className="flex min-h-dvh flex-col lg:h-dvh phone-tall:h-[max(100dvh,600px)] phone-land:h-[max(100dvh,330px)]">
         {embedded ? embedded.header : <AppHeader current={page} backLabel={backLabel} onBack={onBack} />}
+        {!embedded && banner}
 
         {!embedded && <div role="tablist" aria-label="Show" className="hidden shrink-0 gap-1 border-b-2 border-card-border bg-card p-1.5 phone-tall:flex">
           {(["code", "memory"] as const).map((t) => (
