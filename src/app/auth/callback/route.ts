@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = await serverSupabase();
 
-    if (code && /^[\\w-]{10,200}$/.test(code)) {
+    if (code && /^[\w-]{10,200}$/.test(code)) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) return finish(request);
     }
