@@ -19,7 +19,7 @@ $$;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-select public.teacher_classroom_invite_code() as invite_code \\gset
+select public.teacher_classroom_invite_code() as invite_code \gset
 commit;
 begin;
 set local role authenticated;
