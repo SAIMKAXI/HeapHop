@@ -62,7 +62,7 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
         <div>
           <h2 className="font-bold">Create teacher account</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Teachers cannot register themselves. Create an account here and HeapHop will send a secure invitation link and provision the teacher's private workspace.
+            Teachers cannot register themselves. Create an account here and HeapHop will send a secure invitation link and provision the teacher&apos;s private workspace.
           </p>
         </div>
         <span className="rounded-full border border-card-border px-3 py-1 text-xs font-semibold">Admin only</span>
