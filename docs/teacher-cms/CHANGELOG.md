@@ -77,6 +77,35 @@ Database note: Module 3 adds no new database migration. It reads the Module 1 wo
 
 Commit trail: `5b459e9` (workspace shell), `315f117` (mock REST owner-filter correction), `e4294f1` (fail-closed Preview Supabase target guard). Vercel Preview status is successful for `e4294f1`; application CI was still in progress when this ledger was updated. The hosted staging workflow succeeds by skipping its deployment until test-project secrets are configured.
 
+## Module 4 — private teacher lesson drafts
+
+**Status:** implementation committed; local Supabase RLS, application CI and Preview checks pending.
+
+Files changed:
+- `README.md`
+- `src/app/teacher/page.tsx`
+- `src/app/teacher/teacher-view.tsx`
+- `src/server/rate-limit.ts`
+- `tests/e2e/harness.mjs`
+- `tests/e2e/teacher-workspace.test.mjs`
+- `tests/e2e/fake-supabase.mjs`
+- `.github/workflows/teacher-cms-local-supabase.yml`
+
+Files introduced:
+- `src/core/teacher-lessons.ts`
+- `src/server/actions/teacher-lessons.ts`
+- `src/app/teacher/lessons/teacher-lesson-form.tsx`
+- `src/app/teacher/lessons/new/page.tsx`
+- `src/app/teacher/lessons/[id]/edit/page.tsx`
+- `supabase/migrations/20261207202000_teacher_lessons.sql`
+- `supabase/tests/module-4-local-assertions.sql`
+- `tests/server/teacher-lessons.test.ts`
+- `tests/e2e/teacher-lessons.test.mjs`
+
+Security boundary: drafts are visible only to the active owning teacher; students, admins, disabled teachers and other teachers have no read or write policy. Owner and timestamps are not client-updatable. Drafts remain unpublished and separate from the official Learn catalog.
+
+CI repair included: test-only teacher identities are now seeded only in suites that use them, and expected 404 authorization tests no longer fail on the browser's 404 console resource message.
+
 ## Rollback and comparison
 
 - Keep `main` untouched until Module 8 is complete.

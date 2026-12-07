@@ -51,6 +51,7 @@ export function startFakeSupabase() {
   const users = new Map(); // id -> user
   const profiles = new Map(); // id -> profile
   const workspaces = new Map(); // teacher id -> private workspace row
+  const teacherLessons = new Map(); // private teacher-owned lesson drafts
   const refresh = new Map(); // refresh token -> { id, aal }
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
@@ -253,6 +254,61 @@ export function startFakeSupabase() {
           : send(406, { code: "PGRST116", details: `The result contains ${selected.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
       }
       return send(200, selected);
+    }
+    if (p === "/rest/v1/teacher_lessons") {
+      if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });
+      const profile = profiles.get(me.id);
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled;
+      const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
+      const isObject = (req.headers.accept ?? "").includes("vnd.pgrst.object");
+      const selected = (rows) => rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]])));
+      const respond = (rows, status = 200) => {
+        const rowsOut = selected(rows);
+        if (isObject) {
+          return rowsOut.length === 1
+            ? send(status, rowsOut[0])
+            : send(406, { code: "PGRST116", details: `The result contains ${rowsOut.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
+        }
+        return send(status, rowsOut);
+      };
+
+      if (req.method === "GET") {
+        let rows = activeTeacher ? [...teacherLessons.values()].filter((row) => row.teacher_id === me.id) : [];
+        if (idEq) rows = rows.filter((row) => row.id === idEq);
+        if (url.searchParams.get("order") === "updated_at.desc") rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        return respond(rows);
+      }
+
+      if (req.method === "POST") {
+        if (!activeTeacher || json.teacher_id !== me.id) return send(403, { code: "42501", message: "not allowed" });
+        const now = new Date().toISOString();
+        const row = {
+          id: randomUUID(), teacher_id: me.id, title: json.title, summary: json.summary ?? "",
+          topic: json.topic, code: json.code, program_input: json.program_input ?? "",
+          checkpoints: json.checkpoints ?? [], created_at: now, updated_at: now,
+        };
+        teacherLessons.set(row.id, row);
+        return respond([row], 201);
+      }
+
+      if (req.method === "PATCH") {
+        if (!activeTeacher) return send(403, { code: "42501", message: "not allowed" });
+        const row = idEq ? teacherLessons.get(idEq) : null;
+        if (!row || row.teacher_id !== me.id) return respond([]);
+        const allowed = ["title", "summary", "topic", "code", "program_input", "checkpoints"];
+        if (Object.keys(json).some((key) => !allowed.includes(key))) return send(401, { code: "42501", message: "column update not allowed" });
+        Object.assign(row, json, { updated_at: new Date().toISOString() });
+        return respond([row]);
+      }
+
+      if (req.method === "DELETE") {
+        if (!activeTeacher) return send(403, { code: "42501", message: "not allowed" });
+        const row = idEq ? teacherLessons.get(idEq) : null;
+        if (!row || row.teacher_id !== me.id) return respond([]);
+        teacherLessons.delete(row.id);
+        return respond([row]);
+      }
     }
     if (p === "/rest/v1/universities" && req.method === "GET") {
       const cols = (url.searchParams.get("select") ?? "id,name,aliases").split(",").map((c) => c.trim());

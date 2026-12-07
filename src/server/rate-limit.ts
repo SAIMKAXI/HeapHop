@@ -15,6 +15,9 @@ export const RULES = {
   resetEmail: { max: 3, seconds: 3600 },
   adminDelete: { max: 10, seconds: 600 },
   adminCreateTeacher: { max: 5, seconds: 3600 },
+  teacherCreateLesson: { max: 20, seconds: 3600 },
+  teacherWriteLesson: { max: 60, seconds: 3600 },
+  teacherDeleteLesson: { max: 10, seconds: 3600 },
 } as const;
 
 export function bucketKey(secret: string, rule: string, who: string): string {

@@ -17,6 +17,7 @@ export const fixture = (name) => readFileSync(join(FIXTURES, name), "utf8");
 export const STUDENT = { email: "student@heaphop.test", password: "Student-Pass-42", fullName: "Test Student", university: "Air University" };
 export const ADMIN = { email: "admin@heaphop.test", password: "Admin-Pass-4242", fullName: "Dev Admin", university: "Air University", role: "admin" };
 export const TEACHER = { email: "teacher@heaphop.test", password: "Teacher-Pass-4242", fullName: "Test Teacher", university: "Air University", role: "teacher" };
+export const TEACHER_TWO = { email: "teacher-two@heaphop.test", password: "Teacher-Two-Pass-4242", fullName: "Second Teacher", university: "Air University", role: "teacher" };
 
 const freePort = () => new Promise((resolve) => {
   const s = createServer();
@@ -61,13 +62,13 @@ export async function logIn(browser, origin, who = STUDENT) {
  * Every page records page errors and console errors; `newPage` fails the test on any.
  * The browser is logged in as a student unless `loggedIn` is false.
  */
-export function setupBrowser({ loggedIn = true } = {}) {
+export function setupBrowser({ loggedIn = true, additionalUsers = [] } = {}) {
   const ctx = {};
   before(async () => {
     ctx.supabase = await startFakeSupabase();
     await ctx.supabase.addUser(STUDENT);
     await ctx.supabase.addUser(ADMIN);
-    await ctx.supabase.addUser(TEACHER);
+    for (const user of additionalUsers) await ctx.supabase.addUser(user);
     ctx.server = await startSite(ctx.supabase);
     ctx.browser = await launchBrowser();
     if (loggedIn) await logIn(ctx.browser, ctx.server.origin);

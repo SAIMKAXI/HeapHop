@@ -38,3 +38,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-3-local-assertions.sql
+
+      - name: Verify private teacher lesson isolation
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \\
+            --set ON_ERROR_STOP=1 \\
+            --file supabase/tests/module-4-local-assertions.sql
