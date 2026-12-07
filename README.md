@@ -43,7 +43,7 @@ To enable invitations in a deployment, configure one server-only Supabase key in
 - `SUPABASE_SECRET_KEY` (preferred), or
 - `SUPABASE_SERVICE_ROLE_KEY` (legacy compatibility).
 
-Also configure `SITE_URL` to the canonical application origin, for example `https://heaphop.vercel.app`, and ensure that origin's `/auth/callback` URL is allowed in Supabase Authentication's redirect URL settings. Never prefix the privileged key with `NEXT_PUBLIC_`, commit it, or expose it to browser code. It bypasses Row Level Security and must remain on the server.
+Also configure `SITE_URL` to the canonical application origin, for example `https://heaphop.vercel.app`, and ensure that origin's `/auth/callback` and `/auth/confirm` paths are allowed in Supabase Authentication's redirect URL settings. Never prefix the privileged key with `NEXT_PUBLIC_`, commit it, or expose it to browser code. It bypasses Row Level Security and must remain on the server.
 
 ## VS Code extension
 
