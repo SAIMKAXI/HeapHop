@@ -161,7 +161,7 @@ Security and scope:
 
 Files changed:
 - supabase/tests/module-4-local-assertions.sql — extends the disposable local database suite to assert student draft-creation denial, cross-teacher update/delete denial, and zero anonymous table privileges.
-- .github/workflows/teacher-cms-local-supabase.yml — uses the supported Supabase CLI v3 maintenance line instead of resolving `latest` through the rate-limited GitHub releases API.
+- .github/workflows/teacher-cms-local-supabase.yml — uses the pinned Supabase CLI v3.4.0 instead of resolving a moving version or an unavailable maintenance tag.
 - tests/e2e/teacher-lessons.test.mjs — checks that students and admins cannot open teacher workspace, create, edit, or preview routes; checks that guests are redirected to sign-in.
 
 Security review:
