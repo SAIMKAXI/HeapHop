@@ -1,7 +1,7 @@
 -- Module 4 isolation tests run only against a disposable local Supabase stack.
 -- The fixtures below are synthetic and do not use data from any hosted project.
 
-do $$
+do $$$
 declare rls_enabled boolean; rls_forced boolean;
 begin
   if to_regclass('public.teacher_lessons') is null then raise exception 'teacher_lessons is missing'; end if;
@@ -57,7 +57,7 @@ insert into public.teacher_lessons (teacher_id, title, topic, code) values
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 1 or not exists (select 1 from public.teacher_lessons where title = 'Teacher A private lesson') then
     raise exception 'Teacher A must see exactly their own lesson';
@@ -69,7 +69,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 1 or not exists (select 1 from public.teacher_lessons where title = 'Teacher B private lesson') then
     raise exception 'Teacher B must see exactly their own lesson';
@@ -81,7 +81,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Students must not see teacher drafts'; end if;
 end $$;
@@ -91,7 +91,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'f6666666-6666-4666-8666-666666666666', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Admins must not see private lesson contents'; end if;
 end $$;
@@ -101,7 +101,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd4444444-4444-4444-8444-444444444444', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Disabled teachers must not see drafts'; end if;
 end $$;
@@ -110,7 +110,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'e5555555-5555-4555-8555-555555555555', true);
-do $$ declare visible integer; begin
+do $$$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Demoted teachers must not see drafts'; end if;
 end $$;
@@ -120,7 +120,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-do $$
+do $$$
 declare blocked boolean := false;
 begin
   begin
@@ -137,7 +137,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
-do $
+do $$
 declare blocked boolean := false;
 begin
   begin
@@ -147,14 +147,14 @@ begin
   end;
   if not blocked then raise exception 'Students must not create teacher drafts'; end if;
 end;
-$;
+$$;
 rollback;
 
 -- A different teacher cannot update or delete another teacher's draft.
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
-do $
+do $$
 declare changed integer;
 begin
   update public.teacher_lessons set title = 'Cross-teacher edit'
@@ -166,11 +166,11 @@ begin
   get diagnostics changed = row_count;
   if changed <> 0 then raise exception 'Cross-teacher delete must affect zero rows'; end if;
 end;
-$;
+$$;
 rollback;
 
 -- Anonymous requests have no table privileges at all.
-do $
+do $$
 begin
   if has_table_privilege('anon', 'public.teacher_lessons', 'SELECT')
      or has_table_privilege('anon', 'public.teacher_lessons', 'INSERT')
@@ -179,6 +179,6 @@ begin
     raise exception 'Anonymous users must not access teacher lesson data';
   end if;
 end;
-$;
+$$;
 
 select 'Module 7 teacher CMS security assertions passed' as test_result;
