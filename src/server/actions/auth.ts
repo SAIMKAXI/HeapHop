@@ -104,13 +104,15 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
     }
     // The password was right. A disabled account is signed straight out and told why, with a way
     // to ask for a review; nobody without the password ever learns the account is disabled.
-    const { data: profile } = await supabase.from("profiles").select("disabled").eq("id", data.user.id).maybeSingle();
+    const [{ data: profile }, { data: aal }] = await Promise.all([
+      supabase.from("profiles").select("disabled").eq("id", data.user.id).maybeSingle(),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
     if (!profile || profile.disabled) {
       await supabase.auth.signOut();
       const reference = await referenceFor(data.user.email ?? email.value);
       return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewMailto(reference) } };
     }
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
   } catch (e) {
     console.warn(`[auth] login: ${(e as Error).name}`);
