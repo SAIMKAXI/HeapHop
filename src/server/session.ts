@@ -7,12 +7,14 @@ import { serverSupabase } from "./supabase";
 
 const VIEWER_CONTEXT_HEADER = "x-hh-viewer-context";
 
+export type AppRole = "student" | "teacher" | "admin";
+
 export interface Viewer {
   id: string;
   email: string;
   fullName: string;
   university: string;
-  role: "student" | "admin";
+  role: AppRole;
   /** True once the visitor has passed MFA in this session (or has no MFA set up). */
   mfaDone: boolean;
   hasMfa: boolean;
@@ -39,7 +41,7 @@ function viewerFromProxyContext(value: string | null): ProxyViewerContext | unde
         typeof viewer.email === "string" &&
         typeof viewer.fullName === "string" &&
         typeof viewer.university === "string" &&
-        (viewer.role === "student" || viewer.role === "admin") &&
+        (viewer.role === "student" || viewer.role === "teacher" || viewer.role === "admin") &&
         typeof viewer.mfaDone === "boolean" &&
         typeof viewer.hasMfa === "boolean"
       ) return { kind: "viewer", viewer: viewer as Viewer };
