@@ -30,7 +30,7 @@ export async function createTeacherLesson(
       topic: parsed.input.topic,
       code: parsed.input.code,
       program_input: parsed.input.programInput,
-      checkpoints: [],
+      checkpoints: parsed.input.checkpoints,
     });
     if (error) {
       console.warn(`[teacher] lesson-create: ${error.code ?? "error"}`);
@@ -67,6 +67,7 @@ export async function updateTeacherLesson(
         topic: parsed.input.topic,
         code: parsed.input.code,
         program_input: parsed.input.programInput,
+        checkpoints: parsed.input.checkpoints,
       })
       .eq("id", lessonId)
       .eq("teacher_id", viewer.id)

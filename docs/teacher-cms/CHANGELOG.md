@@ -106,6 +106,29 @@ Security boundary: drafts are visible only to the active owning teacher; student
 
 CI repair included: test-only teacher identities are now seeded only in suites that use them, and expected 404 authorization tests no longer fail on the browser's 404 console resource message.
 
+## Module 5 — guided checkpoint authoring for private drafts
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- \`src/core/learn/index.ts\` — exports the existing lesson checkpoint contract for reuse by the teacher editor.
+- \`src/core/teacher-lessons.ts\` — validates 1-based source lines, occurrence numbers, explanations, optional titles and pointer prediction variables; enforces order, uniqueness and a 30-checkpoint authoring limit.
+- \`src/server/actions/teacher-lessons.ts\` — persists validated checkpoint arrays on create and update using the authenticated teacher client.
+- \`src/app/teacher/lessons/teacher-lesson-form.tsx\` — includes the checkpoint editor in create/edit flows.
+- \`tests/server/teacher-lessons.test.ts\` — adds checkpoint validation tests.
+- \`tests/e2e/teacher-lessons.test.mjs\` — covers creation, persistence across edit, and continued owner-only access.
+- \`README.md\` — updates the private teacher workspace description.
+
+Files introduced:
+- \`src/app/teacher/lessons/teacher-checkpoint-editor.tsx\` — add/remove checkpoint rows without a new dependency.
+
+Security and scope:
+- Checkpoints are part of the existing owner-only \`teacher_lessons.checkpoints\` JSONB column and remain unpublished.
+- Correct pointer answers are not authored or stored: the existing Learn resolver derives them from the execution trace.
+- Source-line mapping and prediction viability are fully checked when a trace preview is introduced; this module validates the draft structure and line bounds only.
+- No new migration is required; Module 4 already created the private JSONB array with a 100-row database ceiling.
+- No production branch, production database, live teacher account, PR or merge was touched.
+
 ## Rollback and comparison
 
 - Keep `main` untouched until Module 8 is complete.

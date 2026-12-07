@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { validateTeacherLessonDraft, TEACHER_LESSON_TOPICS } from "../../src/core/teacher-lessons";
 import { RULES } from "../../src/server/rate-limit";
 
-const form = (values: Record<string, string>) => ({ get: (key: string) => values[key] ?? null });
+const form = (values: Record<string, string | string[]>) => ({
+  get: (key: string) => Array.isArray(values[key]) ? values[key][0] ?? null : values[key] ?? null,
+  getAll: (key: string) => {
+    const value = values[key];
+    return Array.isArray(value) ? value : value === undefined ? [] : [value];
+  },
+});
 const valid = {
   title: "  Insert   at the front ",
   summary: "Link the new node before moving head.",
@@ -48,4 +54,53 @@ test("teacher lesson write operations have separate per-teacher rate limits", ()
   assert.deepEqual(RULES.teacherCreateLesson, { max: 20, seconds: 3600 });
   assert.deepEqual(RULES.teacherWriteLesson, { max: 60, seconds: 3600 });
   assert.deepEqual(RULES.teacherDeleteLesson, { max: 10, seconds: 3600 });
+});
+
+
+test("teacher checkpoint validation accepts ordered line stops and trace-derived pointer predictions", () => {
+  const result = validateTeacherLessonDraft(form({
+    ...valid,
+    code: "int main() {\n  Node* head = nullptr;\n  return 0;\n}",
+    checkpointLine: ["2", "3"],
+    checkpointOccurrence: ["1", "2"],
+    checkpointTitle: ["Create the head", "Loop revisits"],
+    checkpointText: ["Notice the initial pointer.", "Check the pointer again."],
+    checkpointPredict: ["head", ""],
+  }));
+  assert.deepEqual(result.fields, {});
+  assert.deepEqual(result.input?.checkpoints, [
+    { line: 2, title: "Create the head", text: "Notice the initial pointer.", predict: "head" },
+    { line: 3, occurrence: 2, title: "Loop revisits", text: "Check the pointer again." },
+  ]);
+});
+
+test("teacher checkpoint validation rejects missing explanations, invalid lines and invalid prediction names", () => {
+  const missing = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["1"], checkpointOccurrence: ["1"], checkpointTitle: [""], checkpointText: [""], checkpointPredict: [""],
+  }));
+  assert.match(missing.fields.checkpoints ?? "", /source line and student-facing explanation/);
+
+  const badLine = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["999"], checkpointOccurrence: ["1"], checkpointTitle: [""], checkpointText: ["Explain it."], checkpointPredict: [""],
+  }));
+  assert.match(badLine.fields.checkpoints ?? "", /valid 1-based line/);
+
+  const badPredict = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["1"], checkpointOccurrence: ["1"], checkpointTitle: [""], checkpointText: ["Explain it."], checkpointPredict: ["head;drop"],
+  }));
+  assert.match(badPredict.fields.checkpoints ?? "", /pointer variable name/);
+});
+
+test("teacher checkpoints must be unique and ordered by line and occurrence", () => {
+  const duplicate = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["1", "1"], checkpointOccurrence: ["1", "1"],
+    checkpointTitle: ["", ""], checkpointText: ["First.", "Second."], checkpointPredict: ["", ""],
+  }));
+  assert.match(duplicate.fields.checkpoints ?? "", /only be used once/);
+
+  const reversed = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["2", "1"], checkpointOccurrence: ["1", "1"],
+    checkpointTitle: ["", ""], checkpointText: ["First.", "Second."], checkpointPredict: ["", ""],
+  }));
+  assert.match(reversed.fields.checkpoints ?? "", /order the program reaches them/);
 });

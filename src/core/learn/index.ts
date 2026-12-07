@@ -9,7 +9,7 @@
 import type { MemoryItem, Step } from "../types";
 import { heapRootOf, type TraceModel } from "../trace";
 
-interface LessonCheckpoint {
+export interface LessonCheckpoint {
   /** The text of the source line (surrounding spaces ignored). Use this or `line`. */
   at?: string;
   /** 1-based source line number, as an alternative to `at`. */

@@ -23,6 +23,11 @@ test("a teacher can create a private draft from My Lessons", async () => {
   await page.type("#lesson-summary", "A draft visible only to its author.");
   await page.select("#lesson-topic", "lists");
   await page.type("#lesson-code", "#include <iostream>\nint main() { return 0; }\n");
+  await page.click("[data-add-checkpoint]");
+  await page.type('input[name="checkpointLine"]', "2");
+  await page.type('input[name="checkpointTitle"]', "First execution");
+  await page.type('textarea[name="checkpointText"]', "Notice the start of main.");
+  await page.type('input[name="checkpointPredict"]', "head");
   await Promise.all([
     page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }),
     page.click("[data-save-lesson]"),
@@ -54,6 +59,11 @@ test("the owner can edit and delete their private draft", async () => {
   const { context, page } = await signedInPage(TEACHER);
   await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
   await page.waitForSelector("[data-teacher-lesson-editor]");
+  assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Notice the start of main.");
+  await page.$eval('textarea[name="checkpointText"]', (el) => {
+    el.value = "Updated checkpoint explanation.";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await page.$eval("#lesson-summary", (el) => {
     el.value = "Updated private summary.";
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -64,6 +74,9 @@ test("the owner can edit and delete their private draft", async () => {
   ]);
   await page.waitForSelector(`[data-teacher-lesson="${lessonId}"]`);
   assert.match(await page.$eval(`[data-teacher-lesson="${lessonId}"]`, (el) => el.textContent ?? ""), /Updated private summary/);
+  await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
+  assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Updated checkpoint explanation.");
+  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
   await page.click(`[data-delete-lesson="${lessonId}"] summary`);
   await page.click(`[data-delete-lesson="${lessonId}"] button[type=submit]`);
   await page.waitForFunction(() => location.search.includes("deleted=1"), { timeout: 15000 });

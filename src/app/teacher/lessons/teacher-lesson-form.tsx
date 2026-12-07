@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import { TEACHER_LESSON_TOPICS, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
 
 const fieldClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
@@ -13,6 +14,13 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
   const actionFn = lesson ? updateTeacherLesson : createTeacherLesson;
   const [state, action, pending] = useActionState<TeacherLessonFormState, FormData>(actionFn, {});
   const values = state.values;
+  const checkpointValues: TeacherLessonCheckpointDraft[] = values?.checkpoints ?? (lesson?.checkpoints ?? []).map((checkpoint) => ({
+    line: String(checkpoint.line ?? ""),
+    occurrence: String(checkpoint.occurrence ?? 1),
+    title: checkpoint.title ?? "",
+    text: checkpoint.text,
+    predict: checkpoint.predict ?? "",
+  }));
 
   return (
     <div className="flex min-h-dvh flex-col bg-background" data-teacher-lesson-editor>
@@ -56,9 +64,10 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
               <textarea id="lesson-code" name="code" required rows={15} maxLength={20000} spellCheck={false} autoCapitalize="off" autoCorrect="off"
                 defaultValue={values?.code ?? lesson?.code ?? "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your lesson program here\n    return 0;\n}\n"}
                 aria-invalid={Boolean(state.fields?.code)} className={`${fieldClass} min-h-72 resize-y font-mono text-xs leading-6`} />
-              <p className="mt-1 text-xs text-muted-foreground">Up to 20,000 characters. Checkpoints and guided playback are authored in a later module.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Up to 20,000 characters. Checkpoint lines use 1-based line numbers from this program.</p>
               {state.fields?.code && <p className="mt-1 text-xs text-danger">{state.fields.code}</p>}
             </div>
+            <TeacherCheckpointEditor key={JSON.stringify(checkpointValues)} initial={checkpointValues} error={state.fields?.checkpoints} />
             <div>
               <label htmlFor="lesson-input" className={labelClass}>Program input <span className="font-normal text-muted-foreground">(optional)</span></label>
               <textarea id="lesson-input" name="programInput" rows={3} maxLength={5000} spellCheck={false}
