@@ -110,7 +110,7 @@ export function TeacherView({
 
         <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground" data-teacher-next-stage>
           <Sparkles size={14} aria-hidden />
-          Lesson playback, checkpoint authoring and explicit sharing remain separate later modules.
+          Lesson playback and explicit sharing remain separate later modules.
         </div>
       </main>
     </div>

@@ -50,9 +50,9 @@ export function TeacherCheckpointEditor({
 
       {rows.map((row, index) => (
         <fieldset key={index} className="rounded-xl border border-card-border p-4 sm:p-5" data-checkpoint-row={index}>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <legend className="text-sm font-semibold">Checkpoint {index + 1}</legend>
-            <button type="button" onClick={() => remove(index)} className="text-xs font-semibold text-danger hover:underline">
+          <legend className="mb-4 text-sm font-semibold">Checkpoint {index + 1}</legend>
+          <div className="mb-4 flex justify-end">
+            <button type="button" aria-label={"Remove checkpoint " + (index + 1)} onClick={() => remove(index)} className="text-xs font-semibold text-danger hover:underline">
               Remove
             </button>
           </div>

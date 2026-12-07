@@ -1,4 +1,4 @@
-// Module 4: teacher lesson drafts are private and only the owning teacher can manage them.
+// Module 5: guided checkpoint authoring is persisted inside the owner's private lesson draft.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setupBrowser, logIn, TEACHER, TEACHER_TWO } from "./harness.mjs";
@@ -22,9 +22,9 @@ test("a teacher can create a private draft from My Lessons", async () => {
   await page.type("#lesson-title", "My private linked-list lesson");
   await page.type("#lesson-summary", "A draft visible only to its author.");
   await page.select("#lesson-topic", "lists");
-  await page.type("#lesson-code", "#include <iostream>\nint main() { return 0; }\n");
+  await page.type("#lesson-code", "#include <iostream>\nstruct Node {\n  int data;\n  Node* next;\n};\nint main() {\n  Node* head = nullptr;\n  return 0;\n}\n");
   await page.click("[data-add-checkpoint]");
-  await page.type('input[name="checkpointLine"]', "2");
+  await page.type('input[name="checkpointLine"]', "7");
   await page.type('input[name="checkpointTitle"]', "First execution");
   await page.type('textarea[name="checkpointText"]', "Notice the start of main.");
   await page.type('input[name="checkpointPredict"]', "head");
