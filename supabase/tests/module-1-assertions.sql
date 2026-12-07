@@ -65,11 +65,13 @@ select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 do $$
 declare
   visible_count integer;
-  visible_owner uuid;
+  matching_owner_count integer;
 begin
-  select count(*), min(teacher_id) into visible_count, visible_owner
-  from public.teacher_workspaces;
-  if visible_count <> 1 or visible_owner <> '11111111-1111-4111-8111-111111111111'::uuid then
+  select count(*),
+         count(*) filter (where teacher_id = '11111111-1111-4111-8111-111111111111'::uuid)
+    into visible_count, matching_owner_count
+    from public.teacher_workspaces;
+  if visible_count <> 1 or matching_owner_count <> 1 then
     raise exception 'Teacher One must see only their own workspace';
   end if;
 end;
