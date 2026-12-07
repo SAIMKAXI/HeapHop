@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Trace } from "@/core/types";
 import type { Lesson } from "@/core/learn";
-import { inspectTeacherLessonPreview, type TeacherLessonPreviewReport, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { inspectTeacherLessonPreview, type TeacherLessonPreviewReport } from "@/core/teacher-lesson-preview";
 import { runProgram } from "@/runtime";
 import { PageFrame } from "@/ui/site/page-frame";
 import { Visualizer } from "@/ui/visualizer/visualizer";
@@ -31,10 +32,13 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
   }), [record.id, record.title, record.summary, record.code, record.program_input, record.checkpoints]);
 
   const editHref = "/teacher/lessons/" + record.id + "/edit";
+  const rerun = () => {
+    setState({ kind: "running" });
+    setRetry((n) => n + 1);
+  };
 
   useEffect(() => {
     let active = true;
-    setState({ kind: "running" });
 
     runProgram(record.code, { input: record.program_input, fresh: retry > 0 })
       .then((result) => {
@@ -77,7 +81,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
           <h1 className="mt-2 text-2xl font-bold">The program could not be previewed</h1>
           <p className="mt-3 rounded-xl border border-danger/30 bg-danger-dim p-4 text-sm leading-6 text-danger" role="alert" data-preview-run-error>{state.message}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" className={button} onClick={() => setRetry((n) => n + 1)}>Run again</button>
+            <button type="button" className={button} onClick={rerun}>Run again</button>
             <a href={editHref} className={secondary} data-preview-edit>Back to editing</a>
           </div>
         </section>
@@ -124,7 +128,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={button} onClick={() => setRetry((n) => n + 1)}>Run preview again</button>
+          <button type="button" className={button} onClick={rerun}>Run preview again</button>
           <a href={editHref} className={secondary} data-preview-edit>Back to editing</a>
         </div>
       </div>

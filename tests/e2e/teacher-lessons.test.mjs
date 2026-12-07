@@ -1,4 +1,4 @@
-// Module 5: guided checkpoint authoring is persisted inside the owner's private lesson draft.
+// Module 6: a teacher can execute a private draft and check each checkpoint against its trace.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setupBrowser, logIn, TEACHER, TEACHER_TWO } from "./harness.mjs";
@@ -62,6 +62,7 @@ test("the owner can edit and delete their private draft", async () => {
   const { context, page } = await signedInPage(TEACHER);
   await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
   await page.waitForSelector("[data-teacher-lesson-editor]");
+  await page.waitForSelector("a[data-preview-lesson]");
   assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Notice the start of main.");
   await page.$eval('textarea[name="checkpointText"]', (el) => {
     el.value = "Updated checkpoint explanation.";

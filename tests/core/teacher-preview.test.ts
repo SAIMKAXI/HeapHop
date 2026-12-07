@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { run } from "../../src/core/interpreter";
-import { inspectTeacherLessonPreview, type TeacherLessonPreviewInput } from "../../src/core/teacher-lessons";
+import type { TeacherLessonPreviewInput } from "../../src/core/teacher-lessons";
+import { inspectTeacherLessonPreview } from "../../src/core/teacher-lesson-preview";
 
 const code = [
   "struct Node { int data; Node* next; };",

@@ -135,13 +135,15 @@ Security and scope:
 **Status:** implementation committed on the isolated feature branch; CI verification pending.
 
 Files changed:
-- src/core/teacher-lessons.ts — adds a trace-backed preview report. It requires a completed program run and every saved checkpoint to resolve; empty checkpoint lists are warnings, not a runtime failure.
+- src/core/teacher-lessons.ts — keeps the form validator and saved draft contracts separate from execution.
+- src/core/teacher-lesson-preview.ts — adds a trace-backed preview report. It requires a completed program run and every saved checkpoint to resolve; empty checkpoint lists are warnings, not a runtime failure.
 - src/ui/visualizer/visualizer.tsx — accepts an optional teacher status banner without changing existing Learn or Editor rendering.
 - src/app/teacher/lessons/teacher-lesson-form.tsx — adds a Preview draft link on saved lessons.
 
 Files introduced:
 - src/app/teacher/lessons/[id]/preview/page.tsx — owner-protected server route that loads the draft via the authenticated client and existing RLS.
 - src/app/teacher/lessons/teacher-lesson-preview.tsx — runs the saved program with HeapHop's existing Web Worker, displays the preview report, and opens the existing Visualizer/LessonCard for step-through review.
+- src/core/teacher-lesson-preview.ts — keeps trace-based validation out of the editor's general field-validation module.
 - tests/core/teacher-preview.test.ts — tests completed runs, valid and unreachable checkpoints, runtime errors, truncated traces and empty-checkpoint warnings.
 - tests/e2e/teacher-lessons.test.mjs — verifies the valid preview and confirms another teacher cannot open the preview route.
 
