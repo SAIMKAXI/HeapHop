@@ -113,7 +113,7 @@ Only after the database migration and post-migration verification pass:
 2. Accept or explicitly defer the Learn-home teacher-attribution UX note and hosted user-journey limitation documented in the PR.
 3. Convert PR #6 from draft to ready for review.
 4. Merge with a **merge commit** to preserve the feature-branch/module history. Do not force-push or delete the feature branch before the merge is verified.
-5. Let the existing Vercel Git integration deploy `main) to Production. Confirm the deployment points to the expected merge commit before live testing.
+5. Let the existing Vercel Git integration deploy `main` to Production. Confirm the deployment points to the expected merge commit before live testing.
 
 Do not add production credentials to `teacher-cms-staging.yml`. That workflow is feature-branch-only and intentionally rejects the production project.
 
