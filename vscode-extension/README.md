@@ -7,7 +7,7 @@ running is highlighted in your editor.
 
 Made for data-structures courses: linked lists (singly, doubly, circular), stacks and queues,
 binary trees and AVL trees, heaps, adjacency lists and graphs, and the standard containers
-(`vector`, `list`, `stack`, `queue`, `priority_queue`, `map`, `set`, `pair`).
+(`vector`, `list`, `stack`, `queue`, `priority_queue`, `map`, `set`, `unordered_map`, `unordered_set`, `pair`).
 
 ![A std::list drawn as nodes with prev and next arrows](media/readme/std-list.png)
 
@@ -41,6 +41,10 @@ Every time you save the file, HeapHop runs it again and keeps your place.
   grid, and an adjacency list (`vector<int> adj[V]`, `list<int> adj[V]`) is drawn as a graph
   too. A `stack` stands upright, a `priority_queue` shows its heap as a tree, a `map` shows
   `key: value` cells.
+- **Unordered-container compatibility.** The default forms `unordered_map<Key, Value>` and
+  `unordered_set<Key>` are accepted. HeapHop visualizes them using its existing sorted `map` /
+  `set` model; it does not draw hash buckets, and iteration order is not the C++ unordered order.
+  Custom hash, equality and allocator template arguments are not supported.
 - **Prints what g++ prints.** `sort` compares in the same order as g++'s library, a
   `priority_queue` keeps the same heap, `rand()` gives the same numbers as on Linux, and
   `fixed` / `setprecision` round the same way.
@@ -51,8 +55,9 @@ Every time you save the file, HeapHop runs it again and keeps your place.
 
 HeapHop does not compile your code. It runs the C++ a data-structures course uses — structs
 and classes, pointers and `new` / `delete`, recursion, templates, inheritance, exceptions, and
-the standard containers (`vector`, `list`, `stack`, `queue`, `priority_queue`, `map`, `set`,
-`pair`) with `<algorithm>`. Code it cannot run stops with a message that names the line, and
+the standard containers (`vector`, `list`, `stack`, `queue`, `priority_queue`, `map`, `set`, `unordered_map`, `unordered_set`,
+`pair`) with `<algorithm>`. The unordered spellings are limited to their default template arguments
+and use the sorted map/set visualization rather than a hash-table visualization. Code it cannot run stops with a message that names the line, and
 that line is underlined in the editor.
 
 **[See the full list of supported C++ →](https://heaphop.vercel.app/supported)**

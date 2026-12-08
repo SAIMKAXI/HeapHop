@@ -10,6 +10,158 @@ export function isCppDocument(languageId: string, fileName: string): boolean {
   return CPP_LANGUAGES.has(languageId) || CPP_FILE.test(fileName);
 }
 
+/**
+ * Skip a C++ comment beginning at index, or return null when there is none.
+ * The returned offset is the first character after the comment.
+ */
+function skipCppComment(source: string, index: number): number | null {
+  if (source[index] !== "/") return null;
+  if (source[index + 1] === "/") {
+    const end = source.indexOf("\n", index + 2);
+    return end < 0 ? source.length : end + 1;
+  }
+  if (source[index + 1] === "*") {
+    const end = source.indexOf("*/", index + 2);
+    return end < 0 ? source.length : end + 2;
+  }
+  return null;
+}
+
+/** Skip an ordinary or raw C++ string/character literal beginning at index. */
+function skipCppLiteral(source: string, index: number): number | null {
+  const rawPrefixes = ["u8R\"", "uR\"", "UR\"", "LR\"", "R\""];
+  const rawPrefix = rawPrefixes.find((prefix) => source.startsWith(prefix, index));
+  if (rawPrefix) {
+    const delimiterStart = index + rawPrefix.length;
+    const open = source.indexOf("(", delimiterStart);
+    if (open < 0) return source.length;
+    const delimiter = source.slice(delimiterStart, open);
+    if (delimiter.length > 16 || /[\s\\()]/.test(delimiter)) return source.length;
+    const marker = ")" + delimiter + "\"";
+    const close = source.indexOf(marker, open + 1);
+    return close < 0 ? source.length : close + marker.length;
+  }
+
+  const quote = source[index];
+  if (quote !== "\"" && quote !== "'") return null;
+  let cursor = index + 1;
+  while (cursor < source.length) {
+    if (source[cursor] === "\\") {
+      cursor += 2;
+      continue;
+    }
+    if (source[cursor] === quote) return cursor + 1;
+    cursor++;
+  }
+  return source.length;
+}
+
+/**
+ * Count top-level template arguments after an opening '<'. Nested templates,
+ * comments and literals are skipped, so commas inside them do not count.
+ * Null means the template-id is malformed or incomplete.
+ */
+function templateArgumentCount(source: string, open: number): number | null {
+  let depth = 1;
+  let count = 1;
+  let hasValue = false;
+
+  for (let cursor = open + 1; cursor < source.length;) {
+    const commentEnd = skipCppComment(source, cursor);
+    if (commentEnd !== null) {
+      cursor = commentEnd;
+      continue;
+    }
+    const literalEnd = skipCppLiteral(source, cursor);
+    if (literalEnd !== null) {
+      hasValue = true;
+      cursor = literalEnd;
+      continue;
+    }
+
+    const ch = source[cursor];
+    if (ch === "<") {
+      depth++;
+      hasValue = true;
+    } else if (ch === ">") {
+      depth--;
+      if (depth === 0) return hasValue ? count : 0;
+      if (depth < 0) return null;
+      hasValue = true;
+    } else if (ch === "," && depth === 1) {
+      count++;
+      hasValue = true;
+    } else if (!/\s/.test(ch)) {
+      hasValue = true;
+    }
+    cursor++;
+  }
+  return null;
+}
+
+/**
+ * The C++ interpreter models ordered map/set containers. For the common default
+ * unordered-container spellings, rewrite only the type name so the same operations
+ * can be visualized. This intentionally does not emulate hash buckets or hash order.
+ *
+ * Replacements are limited to unordered_map<Key, Value> and unordered_set<Key>;
+ * custom hash/equality/allocator template arguments are left untouched. Comments,
+ * ordinary literals and raw string literals are preserved, and line numbers do not move.
+ */
+export function normalizeUnorderedTypes(source: string): string {
+  let out = "";
+  let cursor = 0;
+
+  while (cursor < source.length) {
+    const commentEnd = skipCppComment(source, cursor);
+    if (commentEnd !== null) {
+      out += source.slice(cursor, commentEnd);
+      cursor = commentEnd;
+      continue;
+    }
+    const literalEnd = skipCppLiteral(source, cursor);
+    if (literalEnd !== null) {
+      out += source.slice(cursor, literalEnd);
+      cursor = literalEnd;
+      continue;
+    }
+
+    const ch = source[cursor];
+    if (/[A-Za-z_]/.test(ch)) {
+      const start = cursor++;
+      while (cursor < source.length && /[A-Za-z0-9_]/.test(source[cursor])) cursor++;
+      const word = source.slice(start, cursor);
+      let lookahead = cursor;
+
+      // C++ comments and whitespace may separate a template name from '<'.
+      while (lookahead < source.length) {
+        if (/\s/.test(source[lookahead])) {
+          lookahead++;
+          continue;
+        }
+        const end = skipCppComment(source, lookahead);
+        if (end !== null) {
+          lookahead = end;
+          continue;
+        }
+        break;
+      }
+
+      const expectedArgs = word === "unordered_map" ? 2 : word === "unordered_set" ? 1 : 0;
+      const count = expectedArgs && source[lookahead] === "<"
+        ? templateArgumentCount(source, lookahead)
+        : null;
+      out += count === expectedArgs ? (word === "unordered_map" ? "map" : "set") : word;
+      continue;
+    }
+
+    out += ch;
+    cursor++;
+  }
+
+  return out;
+}
+
 /** One entry for the Problems panel. Lines are 1-based, as HeapHop reports them. */
 export interface Problem {
   line: number;

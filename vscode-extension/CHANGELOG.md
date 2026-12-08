@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.5
+
+- Accepts the default `unordered_map<Key, Value>` and `unordered_set<Key>` type spellings in the
+  VS Code extension by mapping them to HeapHop's existing sorted `map` / `set` model.
+- This is compatibility support, not hash-table visualization: there are no hash buckets and
+  iteration order is sorted rather than the implementation's unordered order.
+- Custom hash, equality and allocator template arguments are not supported.
+
 ## 1.1.4
 
 - The support email has an "Open it in Gmail" link, because the email-app link opens nothing on

@@ -5,7 +5,7 @@
 // The program itself is run inside the panel (in a Web Worker), never here.
 import * as vscode from "vscode";
 import { isFromPanel, type FromPanel, type RunSummary, type ToPanel } from "./protocol";
-import { isCppDocument, makeNonce, panelHtml, problemsFor } from "./logic";
+import { isCppDocument, makeNonce, normalizeUnorderedTypes, panelHtml, problemsFor } from "./logic";
 
 const VIEW_TYPE = "heaphop.visualizer";
 const INPUT_KEY = (uri: vscode.Uri) => `heaphop.input:${uri.toString()}`;
@@ -167,7 +167,7 @@ class HeapHop implements vscode.Disposable {
     this.step = null;
     this.decorate();
     const input = this.context.workspaceState.get<string>(INPUT_KEY(doc.uri), "");
-    this.post({ type: "run", runId: this.runId, code: doc.getText(), input, fileName: basename(doc.uri), fileUri: doc.uri.toString() });
+    this.post({ type: "run", runId: this.runId, code: normalizeUnorderedTypes(doc.getText()), input, fileName: basename(doc.uri), fileUri: doc.uri.toString() });
   }
 
   private async document(): Promise<vscode.TextDocument | null> {
