@@ -20,7 +20,11 @@ Both templates must include `{{ .Token }}` and `{{ .RedirectTo }}`. Do not use `
 - Teacher invitation: `https://heaphop.vercel.app/accept-teacher-invitation`
 - Password recovery: `https://heaphop.vercel.app/reset-password`
 
-The redirect URLs must remain allowed in **Authentication → URL Configuration**. The existing application callback is still used by other email-confirmation flows.
+Add these exact URLs under **Authentication → URL Configuration → Redirect URLs** if they are not already covered by an existing wildcard:
+- `https://heaphop.vercel.app/accept-teacher-invitation`
+- `https://heaphop.vercel.app/reset-password`
+
+The existing application callback is still used by other email-confirmation flows.
 
 ## Local Supabase
 
