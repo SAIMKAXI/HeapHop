@@ -65,6 +65,30 @@ test("teacher preview blocks runtime errors and truncated runs", () => {
   assert.match(truncatedReport.problems.join("\n"), /did not finish/);
 });
 
+test("teacher preview accepts checkpoints whose source-line numbers move backwards in loop execution order", () => {
+  const loopCode = [
+    "int main() {",
+    "  int count = 0;",
+    "  while (count < 2) {",
+    "    count = count + 1;",
+    "  }",
+    "  return 0;",
+    "}",
+  ].join("\n");
+  const r = run(loopCode);
+  assert.ok(r.ok);
+  const report = inspectTeacherLessonPreview(draft({
+    code: loopCode,
+    checkpoints: [
+      { line: 4, occurrence: 1, text: "The first loop body has run." },
+      { line: 3, occurrence: 2, text: "The condition is checked again." },
+    ],
+  }), r.trace);
+  assert.equal(report.ready, true);
+  assert.equal(report.placedCheckpoints, 2);
+  assert.deepEqual(report.problems, []);
+});
+
 test("teacher preview warns when a draft has no guided checkpoints", () => {
   const simple = "int main() { return 0; }";
   const r = run(simple);
