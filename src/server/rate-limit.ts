@@ -23,6 +23,7 @@ export const RULES = {
   teacherUploadMaterial: { max: 20, seconds: 3600 },
   teacherDeleteMaterial: { max: 10, seconds: 3600 },
   teacherShareMaterial: { max: 30, seconds: 3600 },
+  teacherRemoveClassroomMember: { max: 20, seconds: 3600 },
 } as const;
 
 export function bucketKey(secret: string, rule: string, who: string): string {
