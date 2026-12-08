@@ -16,7 +16,7 @@ export function ForgotForm({ captchaSiteKey }: { captchaSiteKey?: string }) {
           <p className="mb-4 text-sm text-muted-foreground">Enter the email you signed up with. We&apos;ll send a link to choose a new password.</p>
           <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={254} defaultValue={state.values?.email} error={state.fields?.email} />
           <Captcha siteKey={captchaSiteKey} resetSignal={state} />
-          <Submit pending={pending}>Send the link</Submit>
+          <Submit pending={pending}>Send the code</Submit>
         </form>
       )}
     </AuthCard>
