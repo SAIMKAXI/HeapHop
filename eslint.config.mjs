@@ -36,6 +36,8 @@ const eslintConfig = defineConfig([
     ".next/**", "out/**", "build/**", "dist/**", "next-env.d.ts",
     // The VS Code extension builds into these; its own sources are linted with the rest.
     "vscode-extension/dist/**", "vscode-extension/media/webview/**", "vscode-extension/node_modules/**",
+    // This Deno Edge Function is type-checked and bundled by Supabase, not Next.js ESLint.
+    "supabase/functions/admin-create-teacher/index.ts",
   ]),
 ]);
 
