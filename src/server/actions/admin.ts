@@ -36,7 +36,7 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
     if (site.protocol !== "https:" || site.origin !== "https://heaphop.vercel.app") {
       throw new Error("SITE_URL is not the approved production origin.");
     }
-    const redirectTo = new URL("/auth/callback?next=%2Freset-password", site.origin).toString();
+    const redirectTo = new URL("/accept-teacher-invitation", site.origin).toString();
 
     const supabase = await serverSupabase();
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
