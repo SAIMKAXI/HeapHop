@@ -334,3 +334,17 @@ Post-migration verification:
 - Existing Auth users and profiles remain at five each; no teacher profiles or CMS content exist yet.
 
 Backup note: no local CLI export or off-site logical backup was created because the owner asked not to require local commands. The project is on Supabase Free, which does not include scheduled daily backups. The applied changes are additive and did not delete or rewrite existing account/profile rows. See `PRODUCTION-ROLLOUT.md` for the remaining deployment and rollback boundary.
+
+
+## Production teacher-invitation repair
+
+**Status:** implementation prepared on `fix/teacher-invitation-edge-function`; Supabase Edge Function is deployed to the existing production project. The Vercel app change is pending the reviewed hotfix merge and Production deployment.
+
+Files changed:
+- `supabase/functions/admin-create-teacher/index.ts` — JWT-verified invite endpoint; checks the caller's active admin profile, enforces an endpoint-level rate limit, provisions the teacher role/workspace, and cleans up a partial account if provisioning fails.
+- `supabase/functions/admin-create-teacher/validation.ts` — shared input and redirect validation.
+- `src/server/actions/admin.ts` — sends the authenticated admin session to the Edge Function; no privileged Supabase key is required in Vercel.
+- `supabase/config.toml` — records `verify_jwt = true` for the new function.
+- `tests/server/teacher-invite-input.test.ts` — input and redirect allow-list tests.
+
+Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The function independently validates the JWT, admin role and disabled status before using the privileged client.
