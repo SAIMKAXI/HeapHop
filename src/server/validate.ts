@@ -86,3 +86,4 @@ export function safeNext(raw: unknown, fallback = "/learn"): string {
 export const isProtected = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 export const isTotpCode = (v: unknown): v is string => typeof v === "string" && /^\d{6}$/.test(v.trim());
+export const isEmailOtpCode = (v: unknown): v is string => typeof v === "string" && /^\d{6}$/.test(v.trim());
