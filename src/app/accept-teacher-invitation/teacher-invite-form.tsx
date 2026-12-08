@@ -12,6 +12,7 @@ export function TeacherInviteForm() {
       title="Activate your teacher account"
       intro="You've been invited to teach on HeapHop. Enter the six-digit invitation code from the email and choose your password."
       showSessionControls={false}
+      showNavigation={false}
     >
       {state.ok ? (
         <>
@@ -23,9 +24,9 @@ export function TeacherInviteForm() {
           <Link href="/login?next=%2Fteacher" className="font-semibold text-accent hover:underline" data-continue>
             Go to teacher login →
           </Link>
-          <form action="/auth/logout" method="post" className="mt-4">
+          <form action="/auth/logout?next=teacher" method="post" className="mt-4">
             <button type="submit" className="rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent">
-              Sign out of the current browser account
+              Sign out of this account and continue to teacher login
             </button>
           </form>
         </>
