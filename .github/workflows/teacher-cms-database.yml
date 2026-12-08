@@ -53,10 +53,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/module-1-bootstrap.sql
 
       - name: Apply teacher role migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261207194500_add_teacher_role.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208162428_add_teacher_role.sql
 
       - name: Apply teacher workspace migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261207194600_teacher_workspaces.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208162437_teacher_workspaces.sql
 
       - name: Verify provisioning and access isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/module-1-assertions.sql
