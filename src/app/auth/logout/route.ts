@@ -12,5 +12,7 @@ export async function POST(request: NextRequest) {
   } catch {
     // Already signed out.
   }
-  return NextResponse.redirect(new URL("/", request.url), 303);
+  const next = request.nextUrl.searchParams.get("next");
+  const destination = next === "teacher" ? "/login?next=%2Fteacher" : next === "login" ? "/login" : "/";
+  return NextResponse.redirect(new URL(destination, request.url), 303);
 }
