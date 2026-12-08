@@ -342,6 +342,7 @@ Backup note: no local CLI export or off-site logical backup was created because 
 
 Files changed:
 - `supabase/functions/admin-create-teacher/index.ts` — invite endpoint with in-function JWT validation; checks the caller's active admin profile, enforces an endpoint-level rate limit, provisions the teacher role/workspace, and cleans up a partial account if provisioning fails.
+  - Supabase JS is pinned to `2.119.2` for repeatable Edge Function builds.
 - `supabase/functions/admin-create-teacher/validation.ts` — shared input and redirect validation.
 - `src/server/actions/admin.ts` — sends the authenticated admin session to the Edge Function; no privileged Supabase key is required in Vercel.
 - `supabase/config.toml` — disables gateway-level JWT validation for this function because the project issues ES256 session tokens; the function validates each bearer token with Supabase Auth `getUser()` before checking the admin profile or using privileged access.
