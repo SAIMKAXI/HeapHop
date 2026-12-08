@@ -1,0 +1,25 @@
+project_id = "heaphop-teacher-cms-test"
+
+# Keep the disposable CMS stack away from Supabase's default ports and other
+# local development services running on a shared CI runner.
+[api]
+port = 55421
+
+[db]
+port = 55422
+shadow_port = 55420
+major_version = 17
+
+[studio]
+port = 55423
+
+[local_smtp]
+port = 55424
+smtp_port = 55425
+pop3_port = 55426
+
+[analytics]
+port = 55427
+
+[db.pooler]
+port = 55429

@@ -1,0 +1,60 @@
+name: teacher-cms-staging
+
+# Migrations for the CMS go only to the dedicated test Supabase project.
+on:
+  push:
+    branches:
+      - feat/teacher-cms-modules-1-8
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-test-migrations:
+    if: github.ref == 'refs/heads/feat/teacher-cms-modules-1-8'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.TEACHER_CMS_SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.TEACHER_CMS_SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.TEACHER_CMS_SUPABASE_PROJECT_ID }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the isolated test project is configured
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_ACCESS_TOKEN}" || -z "${SUPABASE_DB_PASSWORD}" || -z "${SUPABASE_PROJECT_ID}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Staging deploy skipped. Add the three TEACHER_CMS Supabase secrets after the test project is created."
+            exit 0
+          fi
+          if [[ "${SUPABASE_PROJECT_ID}" == "wjzixjsdgefadwbcntsr" ]]; then
+            echo "::error::Refusing to deploy CMS migrations to the production HeapHop Supabase project."
+            exit 1
+          fi
+          if [[ ! "${SUPABASE_PROJECT_ID}" =~ ^[a-z0-9]{20}$ ]]; then
+            echo "::error::The staging Supabase project ref is not valid."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.guard.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Link only the isolated test project
+        if: steps.guard.outputs.ready == 'true'
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Preview pending migrations on the isolated test project
+        if: steps.guard.outputs.ready == 'true'
+        run: supabase db push --remote --dry-run
+
+      - name: Apply pending migrations to the isolated test project
+        if: steps.guard.outputs.ready == 'true'
+        run: supabase db push --remote --yes

@@ -34,6 +34,23 @@ HeapHop runs the part of C++ used in a first data-structures course: structs and
 
 See the full list in [content/supported-cpp.md](content/supported-cpp.md) or at [heaphop.vercel.app/supported](https://heaphop.vercel.app/supported).
 
+## Admin-managed teacher accounts
+
+Teacher accounts are created by a HeapHop admin from the Admin Dashboard. The teacher receives an email invitation and chooses their own password; no password is generated or displayed by the dashboard.
+
+To enable invitations in a deployment, configure one server-only Supabase key in the hosting provider's environment variables:
+
+- `SUPABASE_SECRET_KEY` (preferred), or
+- `SUPABASE_SERVICE_ROLE_KEY` (legacy compatibility).
+
+Also configure `SITE_URL` to the canonical application origin, for example `https://heaphop.vercel.app`, and ensure that origin's `/auth/callback` and `/auth/confirm` paths are allowed in Supabase Authentication's redirect URL settings. Never prefix the privileged key with `NEXT_PUBLIC_`, commit it, or expose it to browser code. It bypasses Row Level Security and must remain on the server.
+
+## Teacher workspace
+
+Teacher accounts have a private workspace at `/teacher`. Only an active teacher account can open it; students and admins receive a not-found response. Its **My Lessons** area is separate from HeapHop's official **Learn** library. Teachers can create, edit and delete private lesson drafts, add ordered guided checkpoints and optional pointer-prediction prompts, then run a private preview to verify the program and checkpoint placement. Drafts remain private by default. Module 8 adds one teacher-owned classroom with invite-code enrollment and explicit per-lesson sharing; enrolled students can open only lessons their teacher has shared. Module 9 adds a private file library for PDF, DOCX, C++ source/header and TXT handouts. Files are stored in a private Supabase Storage bucket (maximum 4 MiB each), checked on the server, and stay private until explicitly shared. Shared files appear automatically in the enrolled student's Classroom and Learn home; PDF files open inline and other formats download. Unsharing immediately revokes student access. Module 7 adds security and regression checks for guest, student, admin and cross-teacher access.
+
+The teacher CMS is being developed on the isolated branch `feat/teacher-cms-modules-1-8`, with its own Vercel Preview deployment. A hosted test Supabase project is currently blocked by the Free-plan active-project limit. Until one is available, migrations are validated in a fresh, disposable local Supabase stack in CI; the Vercel Preview fails closed and refuses all Supabase access. See [the environment guide](docs/teacher-cms/ENVIRONMENTS.md) and [the change log](docs/teacher-cms/CHANGELOG.md).
+
 ## VS Code extension
 
 The extension shows the same visualization in a panel beside any `.cpp` file.

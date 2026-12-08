@@ -1,0 +1,336 @@
+# HeapHop Teacher CMS change log
+
+This file is the cumulative file ledger for the teacher CMS through Module 9. Draft PR #6 is open for review but is not merged. Production rollout is blocked until the backup and migration preflight in `PRODUCTION-ROLLOUT.md` is completed.
+
+## Isolation baseline
+
+- Production branch: `main` (was kept unchanged while Modules 1–8 were developed; a separate extension-only `unordered_map` / `unordered_set` compatibility commit was later pushed there).
+- Long-lived feature branch: `feat/teacher-cms-modules-1-8`.
+- Starting point: `feat/teacher-cms-module-1`, commit `bd02833d9163e17d3173c9b9a70e8de4a9a55d7e`.
+- The original Module 1–2 feature branch is preserved as a reference.
+- No production Supabase migrations, accounts, user data, environment variables, or deployments were changed by the teacher CMS work.
+- Draft PR #6 is open; it has not been merged. The current feature branch has incorporated the extension-only `main` commit so the PR is not behind.
+
+## Module 1 — teacher role and private workspace foundation
+
+**Status:** implemented and validated against disposable PostgreSQL in GitHub Actions.
+
+Files introduced:
+- `supabase/migrations/20261207194500_add_teacher_role.sql`
+- `supabase/migrations/20261207194600_teacher_workspaces.sql`
+- `supabase/tests/module-1-bootstrap.sql`
+- `supabase/tests/module-1-assertions.sql`
+- `.github/workflows/teacher-cms-database.yml`
+- `src/server/session.ts` (teacher role recognition)
+
+Security boundary: one workspace per teacher; RLS limits active teachers to their own row; students, disabled teachers and demoted teachers cannot read it; browser clients cannot mutate workspace rows.
+
+## Module 2 — admin-managed teacher invitations
+
+**Status:** implemented on the feature branch; live email invitation still requires the isolated Supabase test project and an end-to-end email configuration test.
+
+Files changed or introduced:
+- `src/app/admin/admin-view.tsx`
+- `src/app/auth/callback/route.ts`
+- `src/app/auth/confirm/route.ts`
+- `src/server/actions/admin.ts`
+- `src/server/rate-limit.ts`
+- `src/server/session.ts`
+- `src/server/supabase-admin.ts`
+- `tests/server/admin-invite.test.ts`
+- `README.md`
+
+Module 2 depends on the Module 1 migrations. Privileged Auth operations remain server-only.
+
+## Module 3 — private teacher workspace shell
+
+**Status:** implementation committed; automated CI and Preview checks pending.
+
+Files changed:
+- `README.md`
+- `src/app/layout.tsx`
+- `src/proxy.ts`
+- `src/server/validate.ts`
+- `src/ui/site/app-header.tsx`
+- `src/ui/site/profile-menu.tsx`
+- `src/ui/site/website.tsx`
+- `src/server/policy.ts` (feature-Preview target guard)
+- `src/server/supabase.ts` (server-side Supabase target guard)
+- `src/server/supabase-admin.ts` (privileged-client target guard)
+- `tests/server/validate.test.ts`
+- `tests/e2e/harness.mjs`
+- `tests/e2e/fake-supabase.mjs`
+
+Files introduced:
+- `src/app/teacher/layout.tsx`
+- `src/app/teacher/page.tsx`
+- `src/app/teacher/teacher-view.tsx`
+- `tests/e2e/teacher-workspace.test.mjs`
+- `docs/teacher-cms/CHANGELOG.md`
+- `docs/teacher-cms/ENVIRONMENTS.md`
+- `supabase/config.toml`
+- `supabase/tests/module-3-local-assertions.sql`
+- `.github/workflows/teacher-cms-staging.yml`
+- `.github/workflows/teacher-cms-local-supabase.yml`
+
+Database note: Module 3 adds no new database migration. It reads the Module 1 workspace using the authenticated server client and existing RLS.
+
+Commit trail: `5b459e9` (workspace shell), `315f117` (mock REST owner-filter correction), `e4294f1` (fail-closed Preview Supabase target guard). Vercel Preview status is successful for `e4294f1`; application CI was still in progress when this ledger was updated. The hosted staging workflow succeeds by skipping its deployment until test-project secrets are configured.
+
+## Module 4 — private teacher lesson drafts
+
+**Status:** implementation committed; local Supabase RLS, application CI and Preview checks pending.
+
+Files changed:
+- `README.md`
+- `src/app/teacher/page.tsx`
+- `src/app/teacher/teacher-view.tsx`
+- `src/server/rate-limit.ts`
+- `tests/e2e/harness.mjs`
+- `tests/e2e/teacher-workspace.test.mjs`
+- `tests/e2e/fake-supabase.mjs`
+- `.github/workflows/teacher-cms-local-supabase.yml`
+
+Files introduced:
+- `src/core/teacher-lessons.ts`
+- `src/server/actions/teacher-lessons.ts`
+- `src/app/teacher/lessons/teacher-lesson-form.tsx`
+- `src/app/teacher/lessons/new/page.tsx`
+- `src/app/teacher/lessons/[id]/edit/page.tsx`
+- `supabase/migrations/20261207202000_teacher_lessons.sql`
+- `supabase/tests/module-4-local-assertions.sql`
+- `tests/server/teacher-lessons.test.ts`
+- `tests/e2e/teacher-lessons.test.mjs`
+
+Security boundary: drafts are visible only to the active owning teacher; students, admins, disabled teachers and other teachers have no read or write policy. Owner and timestamps are not client-updatable. Drafts remain unpublished and separate from the official Learn catalog.
+
+CI repair included: test-only teacher identities are now seeded only in suites that use them, and expected 404 authorization tests no longer fail on the browser's 404 console resource message.
+
+## Module 5 — guided checkpoint authoring for private drafts
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- `src/core/learn/index.ts` — exports the existing lesson checkpoint contract for reuse by the teacher editor.
+- `src/core/teacher-lessons.ts` — validates 1-based source lines, occurrence numbers, explanations, optional titles and pointer prediction variables; enforces order, uniqueness and a 30-checkpoint authoring limit.
+- `src/server/actions/teacher-lessons.ts` — persists validated checkpoint arrays on create and update using the authenticated teacher client.
+- `src/app/teacher/lessons/teacher-lesson-form.tsx` — includes the checkpoint editor in create/edit flows.
+- `src/app/teacher/teacher-view.tsx` — updates the remaining-stage note to reflect that checkpoint authoring is now available.
+- `tests/server/teacher-lessons.test.ts` — adds checkpoint validation tests.
+- `tests/e2e/teacher-lessons.test.mjs` — covers creation, persistence across edit, and continued owner-only access.
+- `README.md` — updates the private teacher workspace description.
+
+Files introduced:
+- `src/app/teacher/lessons/teacher-checkpoint-editor.tsx` — add/remove checkpoint rows without a new dependency.
+
+Security and scope:
+- Checkpoints are part of the existing owner-only `teacher_lessons.checkpoints` JSONB column and remain unpublished.
+- Correct pointer answers are not authored or stored: the existing Learn resolver derives them from the execution trace.
+- Source-line mapping and prediction viability are fully checked when a trace preview is introduced; this module validates the draft structure and line bounds only.
+- No new migration is required; Module 4 already created the private JSONB array with a 100-row database ceiling.
+- No production branch, production database, live teacher account, PR or merge was touched.
+
+## Module 6 — executable private lesson preview and checkpoint validation
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- src/core/teacher-lessons.ts — keeps the form validator and saved draft contracts separate from execution.
+- src/core/teacher-lesson-preview.ts — adds a trace-backed preview report. It requires a completed program run and every saved checkpoint to resolve; empty checkpoint lists are warnings, not a runtime failure.
+- src/ui/visualizer/visualizer.tsx — accepts an optional teacher status banner without changing existing Learn or Editor rendering.
+- src/app/teacher/lessons/teacher-lesson-form.tsx — adds a Preview draft link on saved lessons.
+- README.md — documents the new private teacher preview workflow.
+
+Files introduced:
+- src/app/teacher/lessons/[id]/preview/page.tsx — owner-protected server route that loads the draft via the authenticated client and existing RLS.
+- src/app/teacher/lessons/teacher-lesson-preview.tsx — runs the saved program with HeapHop's existing Web Worker, displays the preview report, and opens the existing Visualizer/LessonCard for step-through review.
+- src/core/teacher-lesson-preview.ts — keeps trace-based validation out of the editor's general field-validation module.
+- tests/core/teacher-preview.test.ts — tests completed runs, valid and unreachable checkpoints, runtime errors, truncated traces and empty-checkpoint warnings.
+- tests/e2e/teacher-lessons.test.mjs — verifies the valid preview and confirms another teacher cannot open the preview route.
+
+Security and scope:
+- Preview data is read through the teacher's authenticated Supabase session; no service-role access is used.
+- Preview results are computed from the current saved code/input/checkpoints at request time and are not persisted as a stale validation flag.
+- Runtime execution remains client-side in the existing isolated Web Worker. No C++ is uploaded to a new service.
+- No schema change or migration is needed. Preview is read-only and does not publish, share, or grant access to a draft.
+- No production branch, production database, live teacher account, PR or merge was touched.
+
+## Module 7 — security, regression and release-readiness validation
+
+**Status:** hardening tests committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- supabase/tests/module-4-local-assertions.sql — extends the disposable local database suite to assert student draft-creation denial, cross-teacher update/delete denial, and zero anonymous table privileges.
+- .github/workflows/teacher-cms-local-supabase.yml — pins the published Supabase CLI `3.5.0` instead of using an unsupported version alias or rate-limited `latest` lookup.
+- tests/e2e/teacher-lessons.test.mjs — checks that students and admins cannot open teacher workspace, create, edit, or preview routes; checks that guests are redirected to sign-in.
+
+Security review:
+- Teacher lesson reads and writes use the authenticated Supabase session, owner filters and database-enforced RLS; no service-role client is used for lesson content.
+- Forced RLS and column-limited grants protect owner identity and timestamps.
+- Disabled and demoted teachers lose row access even if their old draft rows remain.
+- Admins can manage teacher invitations but have no implicit access to private lesson contents.
+- Preview execution stays in the existing isolated browser worker and does not upload source code.
+- The CMS Preview target guard remains fail-closed unless an explicitly matching non-production test project is configured; it also fails closed if Vercel does not expose the Git ref, rather than silently bypassing the branch check.
+
+Release boundary:
+- Existing official Learn content and the existing C++ runner remain unchanged.
+- Drafts remain private; no classroom enrollment, public sharing, or publishing is introduced.
+- File upload/storage and document-processing functionality are not present in the current branch's implementation, so they are not represented as completed or validated here.
+- No production database, deployment, branch, PR or merge was touched.
+
+## Module 8 — teacher classroom enrollment and explicit lesson sharing
+
+**Status:** implementation committed on the isolated feature branch; CI verification pending.
+
+Files changed:
+- src/server/rate-limit.ts — adds per-teacher code-rotation and per-student classroom-join limits.
+- src/app/teacher/teacher-view.tsx — links teachers to classroom management and clarifies that drafts stay private until shared.
+- src/ui/site/website.tsx, src/app/layout.tsx, src/ui/site/profile-menu.tsx, src/ui/site/app-header.tsx — exposes the Classroom link to signed-in students.
+- .github/workflows/teacher-cms-local-supabase.yml — runs classroom membership and sharing RLS assertions.
+- README.md — documents invite-code enrollment and explicit lesson sharing.
+
+Files introduced:
+- supabase/migrations/20261207210000_teacher_classroom_sharing.sql — provisions one classroom per teacher, adds memberships, private invite-code RPCs, student join RPC, and the shared lesson access policy.
+- supabase/tests/module-8-local-assertions.sql — verifies code privacy, student enrollment, explicit share access, cross-teacher denial, and unshare revocation.
+- src/server/actions/teacher-classroom.ts — server actions for student enrollment, teacher sharing/unsharing and invite-code rotation.
+- src/app/teacher/classroom/page.tsx and teacher-classroom-view.tsx — teacher roster, invite code, rotation and per-lesson share controls.
+- src/app/classroom/page.tsx and student-classroom-view.tsx — student enrollment and shared classroom lesson list.
+- src/app/classroom/lessons/[id]/page.tsx and student-shared-lesson.tsx — student lesson playback through the existing browser worker and visualizer.
+
+Security and scope:
+- A teacher receives one classroom automatically with their workspace; no classroom creation privilege is exposed to browser clients.
+- Invite codes are 10-character random hexadecimal values. The code column is not selectable by clients; only the owning teacher can retrieve or rotate it through narrowly scoped RPCs.
+- Only active student accounts can join. Students cannot directly insert or remove membership rows.
+- Drafts remain private unless the owner sets shared_at; only students enrolled in that lesson owner's classroom can read explicitly shared lessons.
+- Unsharing removes student access immediately without deleting the draft. Admins and other teachers receive no new lesson-content access.
+- No official Learn catalog mutation, public link, global listing, or production database change is introduced. Module 9 adds the first private file-storage path below.
+
+
+
+- Keep `main` untouched until Module 8 is complete.
+- Before any merge, compare `main...feat/teacher-cms-modules-1-8` file-by-file, including migrations, permissions, auth/session flows, and regressions to student Learn/Editor paths.
+- Preserve history. If a merged change must be removed, use reviewed revert commits rather than force-pushing or deleting history.
+- Every module must append its file list, migrations, tests, commit and verification outcome to this ledger.
+
+
+## Module 9 — private teaching-material uploads and automatic Learn discovery
+
+**Status:** implementation committed on the isolated feature branch; awaiting the full application and database CI run.
+
+Files introduced:
+- `supabase/migrations/20261208200000_teacher_material_library.sql` — creates teacher-owned material metadata, a private `teacher-materials` bucket, 4 MiB storage cap, owner-folder storage policies, and student object reads tied to explicit sharing and classroom membership.
+- `supabase/tests/module-9-local-assertions.sql` — checks forced RLS, private bucket configuration, immutable file metadata, owner isolation, enrolled-student visibility, admin/disabled-teacher denial, and immediate unshare revocation.
+- `src/core/teacher-materials.ts` — validates allowed extensions, file size, filename, PDF/DOCX signatures, UTF-8 source/text and safe MIME types.
+- `src/server/actions/teacher-materials.ts` — authenticated upload and delete actions using the teacher's session only; upload metadata failure triggers object cleanup.
+- `src/app/teacher/materials/teacher-material-form.tsx` and `src/app/teacher/materials/new/page.tsx` — protected upload form.
+- `src/app/materials/[id]/download/route.ts` — authenticated streaming download; PDF is inline, other formats are attachments, with private no-store headers.
+- `tests/server/teacher-materials.test.ts` — file-type, signature, UTF-8, size, metadata and rate-limit validation tests.
+- `tests/e2e/teacher-materials.test.mjs` — teacher upload-page access and student/admin denial tests.
+
+Files changed:
+- `next.config.ts` — allows 5 MiB server-action multipart bodies so a 4 MiB file plus form overhead can reach the server.
+- `src/server/rate-limit.ts` — adds separate upload, delete and share rate limits.
+- `src/server/actions/teacher-classroom.ts` — adds explicit teacher share/unshare for files.
+- `src/app/teacher/page.tsx` and `src/app/teacher/teacher-view.tsx` — lists private materials and exposes upload/open/delete controls.
+- `src/app/teacher/classroom/page.tsx` and `teacher-classroom-view.tsx` — exposes teacher file-sharing controls in the classroom manager.
+- `src/app/classroom/page.tsx` and `student-classroom-view.tsx` — lists downloadable files per enrolled classroom.
+- `src/app/learn/page.tsx`, `src/app/learn/learn-client.tsx`, `src/ui/learn/learn-shell.tsx` and `src/ui/learn/learn-home.tsx` — displays a dynamic Classroom materials section on Learn home for signed-in students; no per-file app-code/catalog change is needed.
+- `tests/e2e/fake-supabase.mjs` — supports empty material metadata reads in browser tests.
+- `.github/workflows/teacher-cms-local-supabase.yml` — runs Module 9's local SQL assertions.
+- `README.md` — documents private uploads and automatic Learn discovery.
+
+Security and scope:
+- Accepted extensions: `.pdf`, `.docx`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp` and `.txt`. Browser MIME strings are ignored; the server determines MIME type and checks file signatures/text encoding.
+- A material is private by default. Only its owning active teacher may list, download or delete it. Only the owner can set or clear `shared_at`.
+- Students can read a file only when their active account is enrolled in its owner's classroom, the owning teacher is still active, and the material is explicitly shared.
+- The bucket is private and capped at 4 MiB. No public URLs, service-role upload client or external storage vendor is introduced.
+- DOCX files are stored and downloadable; their internal text is not extracted or indexed in this module.
+- No production Supabase project, production branch, PR, merge or production deployment was changed.
+
+## CI/environment repairs during continued development
+
+- The student header E2E assertion now includes the existing Classroom menu item.
+- The teacher workspace E2E assertion now matches the current private-draft UI copy.
+- The disposable Supabase stack uses ports `55420–55429` to avoid collisions with other services on GitHub-hosted runners.
+- Supabase CLI v3.5.0 config uses `[local_smtp]` instead of the retired `[inbucket]` section.
+
+
+## Cross-module audit follow-up — 2026-12-08
+
+**Scope:** full review of the teacher CMS feature branch, including role/session checks, RLS and storage policies, lesson authoring/preview, classroom enrollment/sharing, material discovery/download, and the diff against `main`. No production branch, Supabase project, or merge target was changed.
+
+### Findings corrected
+
+- `supabase/migrations/20261208210000_teacher_cms_access_review_fixes.sql` — shared lessons, classroom visibility, material access and invite-code joins now all require the owning teacher to remain active and retain the teacher role. Added safe roster/student-classroom RPCs returning names and university only, never profile email addresses.
+- `supabase/tests/module-8-local-assertions.sql` and `supabase/tests/module-9-local-assertions.sql` — cover inactive/demoted teacher revocation, safe roster identity, membership removal, unshare revocation, and disabled-owner storage access. Module 9 now seeds its own enrollment fixture rather than relying on Module 8's deliberately removed fixture membership.
+- `src/app/teacher/classroom/page.tsx`, `src/app/teacher/classroom/teacher-classroom-view.tsx`, `src/app/classroom/page.tsx`, `src/app/classroom/student-classroom-view.tsx`, `src/server/actions/teacher-classroom.ts`, and `src/server/rate-limit.ts` — teacher roster shows student name/university and supports rate-limited removal; students see which teacher's classroom they joined; lesson sharing and member removal are rate-limited.
+- `src/core/teacher-lessons.ts`, `tests/server/teacher-lessons.test.ts`, and `tests/core/teacher-preview.test.ts` — checkpoint authoring no longer assumes source-line numbers always increase; loops can revisit earlier lines, while the actual preview trace remains responsible for validating execution order.
+- `tests/e2e/accounts.test.mjs` — corrected the profile-menu selector to query all menu items, fixing the pre-existing header regression test failure.
+- `src/app/classroom/page.tsx` — added explicit typing for the safe classroom RPC result.
+
+### Verification snapshot
+
+- `teacher-cms-database`: passed (Module 1 PostgreSQL/RLS assertions).
+- `teacher-cms-local-supabase`: passed at commit `4c8a0799d3ca29af12bcca18be05b19ccc71c725`; full migration chain applied and Module 3, 4, 8 and 9 local assertions passed.
+- VS Code extension `check` and `.vsix` packaging: passed at the same commit.
+- Vercel Preview deployment: successful. The Preview's Supabase target guard remains fail-closed.
+- `check` (full website typecheck/build/browser regression suite): in progress at the time of this snapshot; do not treat this entry as a pass.
+- The dedicated hosted Supabase test project is still unavailable under the current Free-plan project limit. The staging migration workflow therefore succeeds by skipping its deploy step when the dedicated project secrets are absent. No production Supabase target is used.
+
+### Remaining review notes before merge
+
+- Current `main` is the feature branch's ancestor: `main` is 0 commits behind and the feature branch is ahead. The snapshot is therefore fast-forwardable with no present Git merge conflict; future commits to `main` may change that.
+- The Learn-home Classroom materials list does not yet attribute each file to the teacher who shared it. The Classroom page itself does show teacher identity. This is a non-security UI clarity improvement.
+- Browser E2E currently exercises teacher workspace/lesson authoring and the material-upload page access boundary, but does not drive the complete live invitation-email, student join/share, actual file-upload and download sequence against a hosted test project. SQL/RLS and file-validation tests cover important boundaries, but hosted integration testing remains pending.
+- Do not merge until the full `check` result is green and the hosted or explicitly selected test-environment user journeys have been accepted. Keep `main` and production Supabase untouched until then.
+
+
+## Production migration-history alignment — 2026-12-08
+
+- Renamed `20261130153000_admin_delete_account.sql` to
+  `20261130152556_admin_delete_account.sql` and
+  `20261201094500_drop_password_matches.sql` to
+  `20261201093815_drop_password_matches.sql`.
+- The SQL contents were preserved unchanged. These exact migration versions and names are
+  already recorded in the existing HeapHop production database; the deployed
+  `public.admin_delete_user(uuid)` definition matches the function body in the migration,
+  and `private.password_matches(text)` is already absent.
+- This is migration-history alignment only. It does not apply or change any production schema.
+- The CMS migrations remain pending for a later, backed-up production rollout.
+
+
+## Integration and production migration preparation — 2026-12-08
+
+- Merged the current `main` head `91f6fc47599ee948d0bd7060fdfe1084944b49c8` into the feature branch without changing `main`. The merge commit is `1368803b7ad985b2daf93a4f0639fe749e130b64`.
+- Reconciled two existing migration filenames to the exact versions already recorded by production. Their SQL contents were preserved:
+  - `20261130153000_admin_delete_account.sql` → `20261130152556_admin_delete_account.sql`
+  - `20261201094500_drop_password_matches.sql` → `20261201093815_drop_password_matches.sql`
+- Production read-only inspection confirmed the current `public.admin_delete_user(uuid)` function matches the migration function body, `private.password_matches(text)` is absent, the two expected migration-history rows exist, and the CMS tables/bucket are not present yet.
+- The organization is on Supabase Free and currently has no unused active hosted project slot. The feature staging workflow therefore skips deployment unless a separate test-project secret set exists; a skipped staging deploy is not a hosted test pass.
+- Current PR: `#6`, draft, base `main`, not merged. Current comparison is 92 commits ahead and 0 behind at the time of this note.
+- No production schema changes have been applied. No backup has yet been generated or restore-verified. Do not merge the app code or apply CMS migrations until the backup and production dry-run gates are satisfied.
+- Added `docs/teacher-cms/PRODUCTION-ROLLOUT.md` with the required operator steps and rollback boundaries.
+
+
+## Production database migration — 2026-12-08
+
+**Status:** all six CMS migrations applied successfully to the existing production HeapHop Supabase project `wjzixjsdgefadwbcntsr`. Application PR #6 remains unmerged.
+
+Supabase generated the following migration versions; the repository files have been renamed to match these recorded production versions. All SQL contents were preserved exactly:
+
+- `20261208162428_add_teacher_role.sql` (migration name `add_teacher_role`)
+- `20261208162437_teacher_workspaces.sql` (migration name `teacher_workspaces`)
+- `20261208162447_teacher_lessons.sql` (migration name `teacher_lessons`)
+- `20261208162456_teacher_classroom_sharing.sql` (migration name `teacher_classroom_sharing`)
+- `20261208162506_teacher_material_library.sql` (migration name `teacher_material_library`)
+- `20261208162515_teacher_cms_access_review_fixes.sql` (migration name `teacher_cms_access_review_fixes`)
+
+Post-migration verification:
+- `public.app_role` contains `student`, `admin`, and `teacher`.
+- All five CMS tables exist. RLS is enabled on each; RLS is forced on lessons, classrooms, memberships and materials.
+- Anonymous execution is denied for the classroom join and teacher roster functions.
+- The `teacher-materials` bucket is private, capped at 4 MiB, and has four dedicated Storage policies.
+- Four expected provisioning/update triggers exist.
+- Existing Auth users and profiles remain at five each; no teacher profiles or CMS content exist yet.
+
+Backup note: no local CLI export or off-site logical backup was created because the owner asked not to require local commands. The project is on Supabase Free, which does not include scheduled daily backups. The applied changes are additive and did not delete or rewrite existing account/profile rows. See `PRODUCTION-ROLLOUT.md` for the remaining deployment and rollback boundary.

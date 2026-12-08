@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanEmail, cleanName, cleanUniversity, isProtected, isTotpCode, isUuid, passwordProblem, safeNext, validateSignup } from "../../src/server/validate";
-import { contentSecurityPolicy, newNonce, SESSION_COOKIE } from "../../src/server/policy";
+import { contentSecurityPolicy, isSafeSupabaseTarget, newNonce, SESSION_COOKIE } from "../../src/server/policy";
 
 const form = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
 
@@ -49,7 +49,7 @@ test("after login only paths on this site are allowed (no open redirect)", () =>
 });
 
 test("which pages need an account, and the small format checks", () => {
-  for (const p of ["/learn", "/learn/x", "/editor", "/account", "/admin"]) assert.ok(isProtected(p), p);
+  for (const p of ["/learn", "/learn/x", "/editor", "/account", "/admin", "/teacher", "/teacher/lessons"]) assert.ok(isProtected(p), p);
   for (const p of ["/", "/faq", "/about", "/privacy", "/supported", "/login", "/signup", "/learning"]) assert.ok(!isProtected(p), p);
   assert.ok(isUuid("00000000-0000-0000-0000-00000000000a") && !isUuid("1 or 1=1"));
   assert.ok(isTotpCode("123456") && !isTotpCode("12345a") && !isTotpCode("1234567"));
@@ -73,4 +73,29 @@ test("session cookies are httpOnly, Secure and SameSite; the CSP allows only thi
   assert.match(withCaptcha, /connect-src 'self' https:\/\/hcaptcha\.com https:\/\/\*\.hcaptcha\.com/);
   assert.match(withCaptcha, /style-src 'self' 'unsafe-inline' https:\/\/hcaptcha\.com https:\/\/\*\.hcaptcha\.com/);
   assert.doesNotMatch(withCaptcha.split(";").find((d) => d.includes("script-src"))!, /unsafe|hcaptcha/);
+});
+
+test("the teacher CMS Preview refuses missing, mismatched, or production Supabase targets", () => {
+  const names = ["VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "TEACHER_CMS_TEST_SUPABASE_PROJECT_ID"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    process.env.VERCEL_ENV = "preview";
+    process.env.VERCEL_GIT_COMMIT_REF = "feat/teacher-cms-modules-1-8";
+    delete process.env.TEACHER_CMS_TEST_SUPABASE_PROJECT_ID;
+
+    assert.equal(isSafeSupabaseTarget("https://wjzixjsdgefadwbcntsr.supabase.co"), false);
+    process.env.TEACHER_CMS_TEST_SUPABASE_PROJECT_ID = "wjzixjsdgefadwbcntsr";
+    assert.equal(isSafeSupabaseTarget("https://wjzixjsdgefadwbcntsr.supabase.co"), false);
+    process.env.TEACHER_CMS_TEST_SUPABASE_PROJECT_ID = "abcdefghijklmnopqrst";
+    assert.equal(isSafeSupabaseTarget("https://wjzixjsdgefadwbcntsr.supabase.co"), false);
+    assert.equal(isSafeSupabaseTarget("https://abcdefghijklmnopqrst.supabase.co"), true);
+
+    process.env.VERCEL_GIT_COMMIT_REF = "main";
+    assert.equal(isSafeSupabaseTarget("https://wjzixjsdgefadwbcntsr.supabase.co"), true);
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name]!;
+    }
+  }
 });

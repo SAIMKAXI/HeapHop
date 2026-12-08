@@ -5,12 +5,13 @@ import { EXAMPLES } from "@content/examples";
 import { LESSONS } from "@content/lessons";
 import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf } from "./topics";
+import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 
 export const learnCard = "group relative flex flex-col overflow-hidden rounded-2xl border-2 border-card-border bg-card p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-[0_0_28px_-8px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export function LearnHome() {
+export function LearnHome({ materials = [] }: { materials?: TeacherMaterialRecord[] }) {
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:py-12">
       <section data-learn-hero className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
@@ -59,6 +60,27 @@ export function LearnHome() {
           );
         })}
       </ul>
+
+      {materials.length > 0 && (
+        <section className="mt-8 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-classroom-materials>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-xs font-semibold tracking-wide text-accent">YOUR CLASSROOM</p>
+              <h2 className="mt-1 text-xl font-bold">Classroom materials</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Files your enrolled teachers have chosen to share with you.</p></div>
+            <a href="/classroom" className="text-sm font-semibold text-accent hover:underline">Open classroom →</a>
+          </div>
+          <ul className="mt-4 divide-y divide-card-border">
+            {materials.map((material) => (
+              <li key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0"><h3 className="font-semibold">{material.title}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
+                  {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}</div>
+                <a href={"/materials/" + material.id + "/download"} className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open file</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div data-reveal-children className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className={`${learnCard} sm:flex-row sm:items-center sm:gap-5 hover:translate-y-0`} data-learn-practice>
