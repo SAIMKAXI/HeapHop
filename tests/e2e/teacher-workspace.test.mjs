@@ -22,7 +22,7 @@ test("an active teacher can open the private workspace and sees a separate My Le
   await page.waitForSelector("[data-teacher-workspace]");
   assert.match(await page.$eval("h1", (el) => el.textContent ?? ""), /Teacher workspace/);
   assert.equal(await page.$eval("[data-my-lessons] h2", (el) => el.textContent), "My Lessons");
-  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /separate from HeapHop's official Learn library/);
+  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /will not appear in HeapHop's official Learn library/);
 
   await page.click("[data-profile-button]");
   await page.waitForSelector("[data-teacher-portal-link]");
