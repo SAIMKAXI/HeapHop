@@ -5,6 +5,9 @@ import { StudentClassroomView } from "./student-classroom-view";
 
 export const dynamic = "force-dynamic";
 
+type StudentTeacherClassroomRow = { classroom_id: string; classroom_name: string; teacher_id: string; teacher_name: string; teacher_university: string };
+type StudentTeacherClassroom = { id: string; name: string; teacher_id: string; teacher_name: string; teacher_university: string };
+
 export default async function StudentClassroomPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -13,7 +16,7 @@ export default async function StudentClassroomPage({ searchParams }: {
   const supabase = await serverSupabase();
   const { data: classroomRows, error: classroomError } = await supabase.rpc("student_teacher_classrooms");
   if (classroomError) notFound();
-  const classrooms = (classroomRows ?? []).map((row) => ({
+  const classrooms: StudentTeacherClassroom[] = ((classroomRows ?? []) as StudentTeacherClassroomRow[]).map((row) => ({
     id: row.classroom_id,
     name: row.classroom_name,
     teacher_id: row.teacher_id,
@@ -31,7 +34,7 @@ export default async function StudentClassroomPage({ searchParams }: {
       supabase.from("teacher_materials").select("id, teacher_id, title, description, file_name, size_bytes, shared_at").not("shared_at", "is", null).order("shared_at", { ascending: false }),
     ]);
     if (lessonError || materialError) notFound();
-    const teachers = new Set(classrooms.map((c) => c.teacher_id));
+    const teachers = new Set<string>(classrooms.map((classroom) => classroom.teacher_id));
     visible = (lessonRows ?? []).filter((lesson) => teachers.has(lesson.teacher_id));
     visibleMaterials = (materialRows ?? []).filter((material) => teachers.has(material.teacher_id));
   }
