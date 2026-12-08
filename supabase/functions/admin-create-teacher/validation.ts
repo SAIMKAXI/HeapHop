@@ -1,9 +1,9 @@
-const UNSAFE = /[<>{}[\]\x60$\\\u0000-\u001f\u007f]/;
-const EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;
-const EMAIL_UNSAFE = /[<>"'\x60\\\\\u0000-\u0020\u007f]/;
+const UNSAFE = /[<>{}\[\]\x60$\\\u0000-\u001f\u007f]/;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_UNSAFE = /[<>"'\x60\\\u0000-\u0020\u007f]/;
 
 function squash(value: string): string {
-  return value.normalize("NFC").replace(/\\s+/g, " ").trim();
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
 function cleanText(raw: unknown, min: number, max: number): string | null {
