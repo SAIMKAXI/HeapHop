@@ -25,4 +25,4 @@ port = 55427
 port = 55429
 
 [functions.admin-create-teacher]
-verify_jwt = true
+verify_jwt = false # The function verifies the user JWT with Auth getUser() to support asymmetric signing keys.
