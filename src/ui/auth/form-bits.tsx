@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AppHeader } from "@/ui/site/app-header";
 
 /** The account pages' frame. With `aside`, wide screens show it beside the form (Byte, a 3D scene). */
-export function AuthCard({ title, intro, children, wide = false, aside }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; aside?: ReactNode }) {
+export function AuthCard({ title, intro, children, wide = false, aside, showSessionControls = true }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; aside?: ReactNode; showSessionControls?: boolean }) {
   const card = (
     <div className={`w-full ${wide ? "max-w-3xl" : "max-w-md"} rounded-2xl border-2 border-card-border bg-card p-6 sm:p-8`}>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
@@ -13,7 +13,7 @@ export function AuthCard({ title, intro, children, wide = false, aside }: { titl
   );
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <AppHeader />
+      <AppHeader showSessionControls={showSessionControls} />
       <main className="flex flex-1 items-start justify-center px-5 py-10 sm:py-16">
         {aside ? (
           <div className="grid w-full max-w-6xl items-center gap-8 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
