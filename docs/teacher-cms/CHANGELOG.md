@@ -283,3 +283,17 @@ Security and scope:
 - The Learn-home Classroom materials list does not yet attribute each file to the teacher who shared it. The Classroom page itself does show teacher identity. This is a non-security UI clarity improvement.
 - Browser E2E currently exercises teacher workspace/lesson authoring and the material-upload page access boundary, but does not drive the complete live invitation-email, student join/share, actual file-upload and download sequence against a hosted test project. SQL/RLS and file-validation tests cover important boundaries, but hosted integration testing remains pending.
 - Do not merge until the full `check` result is green and the hosted or explicitly selected test-environment user journeys have been accepted. Keep `main` and production Supabase untouched until then.
+
+
+## Production migration-history alignment — 2026-12-08
+
+- Renamed `20261130153000_admin_delete_account.sql` to
+  `20261130152556_admin_delete_account.sql` and
+  `20261201094500_drop_password_matches.sql` to
+  `20261201093815_drop_password_matches.sql`.
+- The SQL contents were preserved unchanged. These exact migration versions and names are
+  already recorded in the existing HeapHop production database; the deployed
+  `public.admin_delete_user(uuid)` definition matches the function body in the migration,
+  and `private.password_matches(text)` is already absent.
+- This is migration-history alignment only. It does not apply or change any production schema.
+- The CMS migrations remain pending for a later, backed-up production rollout.
