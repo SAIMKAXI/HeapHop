@@ -351,3 +351,19 @@ Files changed:
 - `eslint.config.mjs` — excludes the Deno entrypoint from the Next.js ESLint scope.
 
 Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The Edge gateway's `verify_jwt` check is disabled to avoid rejecting the project's asymmetric ES256 session tokens. The function itself extracts the bearer token and validates it with `auth.getUser()`; only then does it check the active admin role and disabled status before using the privileged client. The function rejects missing/invalid tokens and is not an unauthenticated invite endpoint.
+
+## 2026-12-09 — OTP-based teacher invitation and password setup
+
+**Status:** implementation on `fix/teacher-invite-otp-session-isolation`; Production release held until the hosted Supabase Invite user and Reset Password email templates are updated.
+
+- `src/app/accept-teacher-invitation/**` — public teacher activation page with email, six-digit invitation code, and new password fields. It is outside the protected `/teacher/**` route tree.
+- `src/server/actions/auth.ts` — validates the OTP and active teacher profile, then sets the password through a throwaway Supabase client. The visitor's existing browser session cookies are not read, replaced, or cleared.
+- `src/app/reset-password/**`, `src/app/forgot-password/**` — move password recovery to the same code-entry model, so a teacher whose first invite was already accepted can request a password recovery code.
+- `src/server/rate-limit.ts` — adds separate IP and email limits for OTP verification.
+- `src/server/validate.ts` — makes reset-password code entry public and adds six-digit email-code validation.
+- `src/ui/auth/form-bits.tsx`, `src/ui/site/app-header.tsx` — permit session controls to be hidden on activation/recovery pages, avoiding confusion from an account already open in that browser.
+- `src/server/actions/admin.ts`, `supabase/functions/admin-create-teacher/validation.ts` — new invitations target `/accept-teacher-invitation`; the exact legacy callback redirect remains temporarily allowlisted for rollback compatibility.
+- `supabase/templates/invite.html`, `supabase/templates/recovery.html`, `supabase/config.toml` — provide scanner-safe email templates using `{{ .Token }}` and `{{ .RedirectTo }}`, never `{{ .ConfirmationURL }}`.
+- `docs/teacher-cms/AUTH-EMAIL-TEMPLATES.md` — production Dashboard steps and rollout gate.
+
+Security boundary: neither OTP acceptance nor password recovery adopts an existing administrator session. A successful teacher setup only updates the teacher's password; the teacher must sign in explicitly afterwards. No user/profile/workspace is deleted or recreated by this change.
