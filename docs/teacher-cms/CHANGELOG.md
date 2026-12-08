@@ -346,5 +346,7 @@ Files changed:
 - `src/server/actions/admin.ts` — sends the authenticated admin session to the Edge Function; no privileged Supabase key is required in Vercel.
 - `supabase/config.toml` — records `verify_jwt = true` for the new function.
 - `tests/server/teacher-invite-input.test.ts` — input and redirect allow-list tests.
+- `tsconfig.json` — excludes the Deno entrypoint from the Next.js TypeScript project.
+- `eslint.config.mjs` — excludes the Deno entrypoint from the Next.js ESLint scope.
 
 Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The function independently validates the JWT, admin role and disabled status before using the privileged client.
