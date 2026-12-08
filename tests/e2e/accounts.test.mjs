@@ -263,6 +263,11 @@ test("teacher invitation OTP sets the teacher password without replacing an exis
   const password = "Teacher-New-Pass-92";
   await admin.type("#f-email", teacher.email);
   await admin.type("#f-token", code);
+  await admin.type("#f-password", "weak");
+  await admin.type("#f-confirm", "weak");
+  await admin.click("[data-teacher-invite-accept-form] button[type=submit]");
+  await admin.waitForSelector("[data-field-error='password']");
+  assert.equal(await admin.$eval("#f-token", (i) => i.value), code, "the unconsumed invitation OTP remains populated after local password validation");
   await admin.type("#f-password", password);
   await admin.type("#f-confirm", password);
   await admin.click("[data-teacher-invite-accept-form] button[type=submit]");
@@ -354,6 +359,7 @@ test("forgot password: an email OTP sets a new password without signing in the b
   await page.type("#f-confirm", "weak");
   await page.click("[data-reset-form] button[type=submit]");
   await page.waitForSelector("[data-field-error='password']");
+  assert.equal(await page.$eval("#f-token", (i) => i.value), code, "the unconsumed OTP remains populated after local password validation");
   const fresh = "New-Heap-Pass-2";
   await page.$eval("#f-password", (i) => (i.value = ""));
   await page.$eval("#f-confirm", (i) => (i.value = ""));
