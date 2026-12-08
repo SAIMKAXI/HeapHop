@@ -54,6 +54,7 @@ test("teacher lesson write operations have separate per-teacher rate limits", ()
   assert.deepEqual(RULES.teacherCreateLesson, { max: 20, seconds: 3600 });
   assert.deepEqual(RULES.teacherWriteLesson, { max: 60, seconds: 3600 });
   assert.deepEqual(RULES.teacherDeleteLesson, { max: 10, seconds: 3600 });
+  assert.deepEqual(RULES.teacherRemoveClassroomMember, { max: 20, seconds: 3600 });
 });
 
 
