@@ -13,7 +13,7 @@ major_version = 17
 [studio]
 port = 55423
 
-[inbucket]
+[local_smtp]
 port = 55424
 smtp_port = 55425
 pop3_port = 55426
