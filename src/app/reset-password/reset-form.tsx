@@ -20,7 +20,7 @@ export function ResetForm() {
         <form action={action} noValidate data-reset-form>
           {state.error && <Banner kind="error">{state.error}</Banner>}
           <Field label="Account email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={254} defaultValue={state.values?.email} error={state.fields?.email} />
-          <Field label="Six-digit reset code" name="token" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={state.fields?.code} />
+          <Field label="Six-digit reset code" name="token" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} defaultValue={state.values?.token} error={state.fields?.code} />
           <PasswordField label="New password" name="password" autoComplete="new-password" maxLength={72} error={state.fields?.password}
             hint="At least 10 characters, mixing three of: lowercase, uppercase, numbers, symbols." />
           <PasswordField label="Confirm new password" name="confirm" autoComplete="new-password" maxLength={72} error={state.fields?.confirm} />
