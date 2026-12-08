@@ -2,7 +2,7 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { joinTeacherClassroom } from "@/server/actions/teacher-classroom";
 
-type Classroom = { id: string; name: string; teacher_id: string };
+type Classroom = { id: string; name: string; teacher_id: string; teacher_name: string; teacher_university: string };
 type Lesson = { id: string; teacher_id: string; title: string; summary: string; topic: string; shared_at: string | null };
 type Material = { id: string; teacher_id: string; title: string; description: string; file_name: string; size_bytes: number; shared_at: string | null };
 const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 font-mono text-sm uppercase tracking-widest outline-none focus:border-accent";
@@ -30,7 +30,8 @@ export function StudentClassroomView({ classrooms, lessons, materials, notice }:
         const own = lessons.filter((lesson) => lesson.teacher_id === classroom.teacher_id);
         const ownMaterials = materials.filter((material) => material.teacher_id === classroom.teacher_id);
         return <section key={classroom.id} className="mt-5 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-enrolled-classroom={classroom.id}>
-          <h2 className="text-lg font-bold">{classroom.name}</h2><p className="mt-1 text-sm text-muted-foreground">{own.length} shared lesson{own.length === 1 ? "" : "s"}</p>
+          <h2 className="text-lg font-bold">{classroom.teacher_name}&apos;s classroom</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{classroom.teacher_university} · {own.length} shared lesson{own.length === 1 ? "" : "s"}</p>
           {own.length ? <ul className="mt-4 divide-y divide-card-border">{own.map((lesson) => <li key={lesson.id} className="py-3">
             <a href={"/classroom/lessons/" + lesson.id} className="font-semibold text-accent hover:underline" data-shared-lesson={lesson.id}>{lesson.title}</a>
             {lesson.summary && <p className="mt-1 text-sm text-muted-foreground">{lesson.summary}</p>}</li>)}</ul>
