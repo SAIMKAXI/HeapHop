@@ -23,3 +23,6 @@ port = 55427
 
 [db.pooler]
 port = 55429
+
+[functions.admin-create-teacher]
+verify_jwt = true
