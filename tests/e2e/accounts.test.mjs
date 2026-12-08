@@ -244,6 +244,44 @@ test("the admin sees users and counts and can disable an account; the disabled u
   await admin.close();
 });
 
+test("teacher invitation OTP sets the teacher password without replacing an existing admin session", async () => {
+  const teacher = { email: "new.teacher@heaphop.test", password: "Invite-Old-Pass-1", fullName: "New Teacher", university: "Air University", role: "teacher" };
+  await env.supabase().addUser(teacher);
+  const code = await env.supabase().inviteCode(teacher.email);
+  assert.match(code, /^\d{6}$/);
+
+  const admin = await freshPage();
+  await submitLogin(admin, ADMIN, "/admin");
+  assert.equal(new URL(admin.url()).pathname, "/admin");
+  const beforeCookies = await admin.browserContext().cookies();
+
+  await admin.goto(origin() + "/accept-teacher-invitation", { waitUntil: "load" });
+  assert.equal(new URL(admin.url()).pathname, "/accept-teacher-invitation");
+  assert.ok(await admin.$("[data-teacher-invite-accept-form]"));
+  assert.equal(await admin.$("[data-profile-button]"), null, "the existing administrator identity is not shown on the invite page");
+
+  const password = "Teacher-New-Pass-92";
+  await admin.type("#f-email", teacher.email);
+  await admin.type("#f-token", code);
+  await admin.type("#f-password", password);
+  await admin.type("#f-confirm", password);
+  await admin.click("[data-teacher-invite-accept-form] button[type=submit]");
+  await admin.waitForSelector("[data-banner='ok']");
+  assert.match(await admin.$eval("[data-banner='ok']", (e) => e.textContent), /current browser session was not changed/i);
+
+  const afterCookies = await admin.browserContext().cookies();
+  assert.deepEqual(afterCookies.filter((c) => c.name.startsWith("sb-")), beforeCookies.filter((c) => c.name.startsWith("sb-")), "the existing admin auth cookies are unchanged");
+  const adminResponse = await admin.goto(origin() + "/admin", { waitUntil: "load" });
+  assert.equal(adminResponse.status(), 200, "the original administrator session remains the same account");
+  assert.equal(new URL(admin.url()).pathname, "/admin");
+
+  const teacherBrowser = await freshPage();
+  await submitLogin(teacherBrowser, { ...teacher, password }, "/teacher");
+  assert.equal(new URL(teacherBrowser.url()).pathname, "/teacher", "teacher can explicitly sign in with the password they chose");
+  await teacherBrowser.close();
+  await admin.close();
+});
+
 test("the server logs never contain a password, an email or a token", async () => {
   const out = env.serverOutput();
   for (const secret of [STUDENT.password, ADMIN.password, STUDENT.email, "access_token", "refresh_token", "eyJ"]) {
@@ -285,13 +323,11 @@ test("the header: Learn, Editor, About, FAQ, then the profile icon with Account 
   await page.close();
 });
 
-test("forgot password: one plain answer for any email, then the emailed link lets you choose a new password", async () => {
+test("forgot password: an email OTP sets a new password without signing in the browser", async () => {
   const who = { email: "forgetful@heaphop.test", password: "Old-Heap-Pass-1", fullName: "Forgetful Student", university: "UET" };
   await env.supabase().addUser(who);
   const page = await freshPage("/login");
   await page.click("[data-forgot-link]");
-  // Wait for the route to actually change rather than racing a single navigation event,
-  // which on a slow CI runner can resolve before the forgot-password page is in place.
   for (let i = 0; i < 150 && new URL(page.url()).pathname !== "/forgot-password"; i++) await new Promise((r) => setTimeout(r, 100));
   assert.equal(new URL(page.url()).pathname, "/forgot-password");
   const ask = async (email) => {
@@ -304,13 +340,16 @@ test("forgot password: one plain answer for any email, then the emailed link let
   const unknown = await ask("nobody.here@heaphop.test");
   const known = await ask(who.email);
   assert.equal(known, unknown, "the answer doesn't reveal who has an account");
-  assert.match(known, /sent it a link/);
+  assert.match(known, /sent a six-digit password reset code/);
   assert.equal(await env.supabase().linkCode("nobody.here@heaphop.test"), null);
 
   const code = await env.supabase().linkCode(who.email);
-  assert.ok(code, "a reset link was sent to the real account");
-  await page.goto(`${origin()}/auth/callback?code=${code}`, { waitUntil: "load" });
-  assert.equal(new URL(page.url()).pathname, "/reset-password");
+  assert.match(code, /^\d{6}$/, "a reset OTP was sent to the real account");
+  const beforeCookies = await page.browserContext().cookies();
+  await page.goto(origin() + "/reset-password", { waitUntil: "load" });
+  assert.equal(new URL(page.url()).pathname, "/reset-password", "password setup is a public code-entry page");
+  await page.type("#f-email", who.email);
+  await page.type("#f-token", code);
   await page.type("#f-password", "weak");
   await page.type("#f-confirm", "weak");
   await page.click("[data-reset-form] button[type=submit]");
@@ -322,19 +361,26 @@ test("forgot password: one plain answer for any email, then the emailed link let
   await page.type("#f-confirm", fresh);
   await page.click("[data-reset-form] button[type=submit]");
   await page.waitForSelector("[data-banner='ok']");
+  const afterCookies = await page.browserContext().cookies();
+  assert.deepEqual(afterCookies.filter((c) => c.name.startsWith("sb-")), beforeCookies.filter((c) => c.name.startsWith("sb-")), "reset flow does not alter browser auth cookies");
 
-  await logOut(page);
   await submitLogin(page, who);
   assert.equal(await page.$eval("[data-banner='error']", (e) => e.textContent), "Email or password is wrong.", "the old password no longer works");
   await submitLogin(page, { ...who, password: fresh });
   assert.equal(new URL(page.url()).pathname, "/learn");
 
-  const reused = await fetch(`${origin()}/auth/callback?code=${code}`, { redirect: "manual" });
-  assert.match(reused.headers.get("location") ?? "", /\/login\?confirmed=1/, "a used link can't sign anyone in again");
+  await page.goto(origin() + "/reset-password", { waitUntil: "load" });
+  await page.type("#f-email", who.email);
+  await page.type("#f-token", code);
+  await page.type("#f-password", "Another-New-Pass-3");
+  await page.type("#f-confirm", "Another-New-Pass-3");
+  await page.click("[data-reset-form] button[type=submit]");
+  await page.waitForSelector("[data-banner='error']");
+  assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /invalid or expired/, "a used OTP cannot be reused");
   await page.close();
 });
 
-test("a reset link opened in another browser does not sign that browser in (PKCE)", async () => {
+test("opening a password reset email destination in another browser does not sign that browser in (OTP)", async () => {
   const who = { email: "pkce.check@heaphop.test", password: "Pkce-Heap-Pass-3", fullName: "Pkce Check", university: "UET" };
   await env.supabase().addUser(who);
   const asker = await freshPage("/forgot-password");
@@ -342,11 +388,12 @@ test("a reset link opened in another browser does not sign that browser in (PKCE
   await asker.click("[data-forgot-form] button[type=submit]");
   await asker.waitForSelector("[data-banner='ok']");
   const code = await env.supabase().linkCode(who.email);
+  assert.match(code, /^\d{6}$/);
   const stranger = await freshPage();
-  await stranger.goto(`${origin()}/auth/callback?code=${code}`, { waitUntil: "load" });
-  assert.equal(new URL(stranger.url()).pathname, "/login");
   await stranger.goto(origin() + "/reset-password", { waitUntil: "load" });
-  assert.equal(new URL(stranger.url()).pathname, "/login");
+  assert.equal(new URL(stranger.url()).pathname, "/reset-password");
+  assert.equal(await stranger.$("[data-profile-button]"), null, "opening the email destination doesn't sign the visitor in");
+  assert.deepEqual((await stranger.browserContext().cookies()).filter((c) => c.name.startsWith("sb-")), [], "no auth cookies are created by opening the email destination");
   await asker.close();
   await stranger.close();
 });
