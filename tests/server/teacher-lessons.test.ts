@@ -91,18 +91,22 @@ test("teacher checkpoint validation rejects missing explanations, invalid lines 
   assert.match(badPredict.fields.checkpoints ?? "", /pointer variable name/);
 });
 
-test("teacher checkpoints must be unique and ordered by line and occurrence", () => {
+test("teacher checkpoints must be unique but may follow backward source-line jumps in loops", () => {
   const duplicate = validateTeacherLessonDraft(form({
     ...valid, checkpointLine: ["1", "1"], checkpointOccurrence: ["1", "1"],
     checkpointTitle: ["", ""], checkpointText: ["First.", "Second."], checkpointPredict: ["", ""],
   }));
   assert.match(duplicate.fields.checkpoints ?? "", /only be used once/);
 
-  const reversed = validateTeacherLessonDraft(form({
-    ...valid, checkpointLine: ["2", "1"], checkpointOccurrence: ["1", "1"],
-    checkpointTitle: ["", ""], checkpointText: ["First.", "Second."], checkpointPredict: ["", ""],
+  const loopOrder = validateTeacherLessonDraft(form({
+    ...valid, checkpointLine: ["4", "3"], checkpointOccurrence: ["1", "2"],
+    checkpointTitle: ["First loop body", "Second loop condition"],
+    checkpointText: ["The loop body has run once.", "The loop condition is checked again."],
+    checkpointPredict: ["", ""],
   }));
-  assert.match(reversed.fields.checkpoints ?? "", /order the program reaches them/);
+  assert.deepEqual(loopOrder.fields, {});
+  assert.deepEqual(loopOrder.input?.checkpoints.map((checkpoint) => [checkpoint.line, checkpoint.occurrence ?? 1]), [[4, 1], [3, 2]]);
+  // The preview engine, which has the actual execution trace, is responsible for confirming this order.
 });
 
 
