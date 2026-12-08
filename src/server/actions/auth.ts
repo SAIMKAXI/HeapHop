@@ -8,7 +8,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { referenceFor, reviewMailto } from "../reference";
 import { allow, clientIp } from "../rate-limit";
 import { bareSupabase, serverSupabase } from "../supabase";
-import { cleanEmail, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
+import { cleanEmail, isEmailOtpCode, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
 import { requireViewer } from "../session";
 
 export interface FormState {
@@ -197,7 +197,7 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
   const values = { email: email.value };
   const fields: NonNullable<FormState["fields"]> = {};
   if (email.error) fields.email = email.error;
-  if (!/^\d{6}$/.test(token)) fields.code = "Enter the six-digit code from your email.";
+  if (!isEmailOtpCode(token)) fields.code = "Enter the six-digit code from your email.";
   const problem = passwordProblem(password, email.value);
   if (problem) fields.password = problem;
   if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
@@ -241,7 +241,7 @@ export async function acceptTeacherInvitation(_prev: FormState, form: FormData):
   const values = { email: email.value };
   const fields: NonNullable<FormState["fields"]> = {};
   if (email.error) fields.email = email.error;
-  if (!/^\d{6}$/.test(token)) fields.code = "Enter the six-digit invitation code from your email.";
+  if (!isEmailOtpCode(token)) fields.code = "Enter the six-digit invitation code from your email.";
   const problem = passwordProblem(password, email.value);
   if (problem) fields.password = problem;
   if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
