@@ -18,11 +18,13 @@ interface AppHeaderProps {
   onBack?: () => void;
   /** Where the back button goes, in words. */
   backLabel?: string;
+  /** Hide account controls on flows that must not reuse the current browser session. */
+  showSessionControls?: boolean;
 }
 
 const pill = "inline-flex items-center rounded-full px-3.5 py-2.5 lg:py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card-border/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent";
 
-export function AppHeader({ current, onBack, backLabel = "Back" }: AppHeaderProps) {
+export function AppHeader({ current, onBack, backLabel = "Back", showSessionControls = true }: AppHeaderProps) {
   const onWebsite = useOnWebsite();
   const session = useSession();
   // With a back button beside it, the name gives way to the logo alone on narrow phones.
@@ -61,7 +63,7 @@ export function AppHeader({ current, onBack, backLabel = "Back" }: AppHeaderProp
             ))}
           </nav>
         )}
-        {onWebsite && (session ? (
+        {onWebsite && showSessionControls && (session ? (
           <ProfileMenu admin={session.admin} teacher={session.teacher} student={session.student} />
         ) : (
           <div className="hidden items-center gap-1 sm:flex">
@@ -70,7 +72,7 @@ export function AppHeader({ current, onBack, backLabel = "Back" }: AppHeaderProp
           </div>
         ))}
         <ThemeToggle />
-        {onWebsite && <MobileMenu current={current} signedIn={!!session} />}
+        {onWebsite && showSessionControls && <MobileMenu current={current} signedIn={!!session} />}
       </div>
     </header>
   );
