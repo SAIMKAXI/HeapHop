@@ -201,7 +201,9 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
   const problem = passwordProblem(password, email.value);
   if (problem) fields.password = problem;
   if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
-  if (Object.keys(fields).length) return { fields, values };
+  // Keep the unconsumed OTP when local password validation fails, so the user can correct
+  // their password without having to request another email.
+  if (Object.keys(fields).length) return { fields, values: { ...values, token } };
   try {
     if (!(await allow("resetCodeIp", await clientIp())) || !(await allow("resetCodeEmail", email.value))) return { error: TOO_MANY, values };
     const supabase = bareSupabase();
@@ -245,7 +247,8 @@ export async function acceptTeacherInvitation(_prev: FormState, form: FormData):
   const problem = passwordProblem(password, email.value);
   if (problem) fields.password = problem;
   if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
-  if (Object.keys(fields).length) return { fields, values };
+  // Password validation happens before OTP verification; preserve the still-unused code.
+  if (Object.keys(fields).length) return { fields, values: { ...values, token } };
 
   try {
     if (!(await allow("teacherInviteCodeIp", await clientIp())) ||
