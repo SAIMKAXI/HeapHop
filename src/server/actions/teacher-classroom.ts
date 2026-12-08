@@ -53,6 +53,33 @@ export async function shareTeacherLesson(form: FormData): Promise<void> {
   redirect("/teacher/classroom?updated=1");
 }
 
+export async function shareTeacherMaterial(form: FormData): Promise<void> {
+  const viewer = await requireViewer("/teacher/classroom");
+  if (viewer.role !== "teacher") redirect("/teacher");
+  const materialId = form.get("materialId");
+  const shared = form.get("shared") === "1";
+  if (!isUuid(materialId)) redirect("/teacher/classroom?error=1");
+  try {
+    if (!(await allow("teacherShareMaterial", viewer.id))) redirect("/teacher/classroom?error=rate");
+    const { data, error } = await (await serverSupabase()).from("teacher_materials")
+      .update({ shared_at: shared ? new Date().toISOString() : null })
+      .eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
+    if (error || !data) {
+      if (error) console.warn("[classroom] material-share: " + error.code);
+      redirect("/teacher/classroom?error=1");
+    }
+  } catch (error) {
+    if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
+    console.warn("[classroom] material-share: " + (error as Error).name);
+    redirect("/teacher/classroom?error=1");
+  }
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/classroom");
+  revalidatePath("/classroom");
+  revalidatePath("/learn");
+  redirect("/teacher/classroom?updated=1");
+}
+
 export async function rotateClassroomCode(): Promise<void> {
   const viewer = await requireViewer("/teacher/classroom");
   if (viewer.role !== "teacher") redirect("/teacher");

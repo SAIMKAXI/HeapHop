@@ -12,6 +12,7 @@ import { PageFrame } from "@/ui/site/page-frame";
 import { Visualizer } from "@/ui/visualizer/visualizer";
 import { backToList, hrefOf, usePick, type Pick } from "./address";
 import { LearnHome } from "./learn-home";
+import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import { TopicPage } from "./topic-page";
 import { topicBySlug } from "./topics";
 
@@ -29,7 +30,7 @@ async function programOf(pick: Pick): Promise<{ code: string; input: string; les
 
 type Shown = { href: string } & ({ trace: Trace; lesson?: Lesson } | { error: string });
 
-export function LearnShell({ run, topic: slug }: { run: RunFn; topic?: string }) {
+export function LearnShell({ run, topic: slug, materials = [] }: { run: RunFn; topic?: string; materials?: TeacherMaterialRecord[] }) {
   const pick = usePick();
   const topic = slug ? topicBySlug(slug) : undefined;
   const [shown, setShown] = useState<Shown | null>(null);
@@ -51,7 +52,7 @@ export function LearnShell({ run, topic: slug }: { run: RunFn; topic?: string })
     return () => { current = false; };
   }, [pick, run]);
 
-  if (!pick) return <PageFrame current="learn">{topic ? <TopicPage topic={topic} /> : <LearnHome />}</PageFrame>;
+  if (!pick) return <PageFrame current="learn">{topic ? <TopicPage topic={topic} /> : <LearnHome materials={materials} />}</PageFrame>;
   if (shown?.href === hrefOf(pick) && "trace" in shown) {
     return <Visualizer key={shown.href} trace={shown.trace} lesson={shown.lesson} current="learn" backLabel={topic?.title ?? "Learn"} onBack={backToList} />;
   }

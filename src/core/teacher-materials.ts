@@ -1,0 +1,137 @@
+export const TEACHER_MATERIAL_BUCKET = "teacher-materials";
+export const TEACHER_MATERIAL_MAX_BYTES = 4 * 1024 * 1024;
+
+export const TEACHER_MATERIAL_TYPES = {
+  pdf: { extension: "pdf", mimeType: "application/pdf", label: "PDF" },
+  docx: { extension: "docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", label: "Word document" },
+  cpp: { extension: "cpp", mimeType: "text/plain", label: "C++ source" },
+  cc: { extension: "cc", mimeType: "text/plain", label: "C++ source" },
+  cxx: { extension: "cxx", mimeType: "text/plain", label: "C++ source" },
+  h: { extension: "h", mimeType: "text/plain", label: "C++ header" },
+  hpp: { extension: "hpp", mimeType: "text/plain", label: "C++ header" },
+  txt: { extension: "txt", mimeType: "text/plain", label: "Text file" },
+} as const;
+
+export type TeacherMaterialExtension = keyof typeof TEACHER_MATERIAL_TYPES;
+export type TeacherMaterialMime = typeof TEACHER_MATERIAL_TYPES[TeacherMaterialExtension]["mimeType"];
+
+export interface TeacherMaterialInput {
+  title: string;
+  description: string;
+  fileName: string;
+  extension: TeacherMaterialExtension;
+  mimeType: TeacherMaterialMime;
+  sizeBytes: number;
+  bytes: Uint8Array;
+}
+
+export interface TeacherMaterialFieldErrors {
+  title?: string;
+  description?: string;
+  file?: string;
+}
+
+export interface TeacherMaterialValidation {
+  values: { title: string; description: string };
+  errors: TeacherMaterialFieldErrors;
+  input?: TeacherMaterialInput;
+}
+
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+function safeFileName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const leaf = value.replace(/\\/g, "/").split("/").pop() ?? "";
+  return leaf.trim();
+}
+
+function hasPrefix(bytes: Uint8Array, prefix: number[]): boolean {
+  return prefix.every((byte, index) => bytes[index] === byte);
+}
+
+function validateFileBytes(extension: TeacherMaterialExtension, bytes: Uint8Array): boolean {
+  if (extension === "pdf") {
+    return bytes.length >= 5 && new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
+  }
+  if (extension === "docx") {
+    if (!hasPrefix(bytes, [0x50, 0x4b, 0x03, 0x04])) return false;
+    const directory = new TextDecoder("latin1").decode(bytes);
+    return directory.includes("word/document.xml") && directory.includes("[Content_Types].xml");
+  }
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return !CONTROL.test(text);
+  } catch {
+    return false;
+  }
+}
+
+/** Validates file content and metadata; browser-supplied MIME types are never trusted. */
+export function validateTeacherMaterial(input: {
+  title: unknown;
+  description: unknown;
+  fileName: unknown;
+  fileSize: unknown;
+  bytes: Uint8Array;
+}): TeacherMaterialValidation {
+  const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const fileName = safeFileName(input.fileName);
+  const values = { title, description };
+  const errors: TeacherMaterialFieldErrors = {};
+
+  if (title.length < 2) errors.title = "Enter a material title.";
+  else if (title.length > 120) errors.title = "Keep the title under 120 characters.";
+  else if (CONTROL.test(title)) errors.title = "The title contains unsupported characters.";
+
+  if (description.length > 500) errors.description = "Keep the description under 500 characters.";
+  else if (CONTROL.test(description)) errors.description = "The description contains unsupported characters.";
+
+  if (!fileName || fileName.length > 255 || CONTROL.test(fileName) || /[<>:"|?*]/.test(fileName)) {
+    errors.file = "Choose a file with a valid file name.";
+  }
+
+  const extensionRaw = fileName.includes(".") ? fileName.split(".").pop()?.toLowerCase() : "";
+  const extension = extensionRaw && Object.hasOwn(TEACHER_MATERIAL_TYPES, extensionRaw)
+    ? extensionRaw as TeacherMaterialExtension
+    : undefined;
+
+  if (!errors.file && !extension) errors.file = "Only PDF, DOCX, C++, header and TXT files are supported.";
+  if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
+    || input.fileSize < 1 || input.fileSize > TEACHER_MATERIAL_MAX_BYTES)) {
+    errors.file = "Files must be between 1 byte and 4 MiB.";
+  }
+  if (!errors.file && input.bytes.byteLength !== input.fileSize) {
+    errors.file = "The uploaded file size did not match its contents.";
+  }
+  if (!errors.file && extension && !validateFileBytes(extension, input.bytes)) {
+    errors.file = extension === "pdf" ? "That file does not appear to be a valid PDF."
+      : extension === "docx" ? "That file does not appear to be a valid DOCX document."
+      : "The source or text file must contain valid UTF-8 text without binary control characters.";
+  }
+
+  if (Object.keys(errors).length || !extension) return { values, errors };
+  const spec = TEACHER_MATERIAL_TYPES[extension];
+  return {
+    values,
+    errors,
+    input: {
+      title, description, fileName, extension,
+      mimeType: spec.mimeType,
+      sizeBytes: input.fileSize as number,
+      bytes: input.bytes,
+    },
+  };
+}
+
+export interface TeacherMaterialRecord {
+  id: string;
+  title: string;
+  description: string;
+  file_name: string;
+  file_extension: TeacherMaterialExtension;
+  mime_type: TeacherMaterialMime;
+  size_bytes: number;
+  shared_at: string | null;
+  created_at: string;
+}

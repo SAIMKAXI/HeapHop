@@ -52,6 +52,7 @@ export function startFakeSupabase() {
   const profiles = new Map(); // id -> profile
   const workspaces = new Map(); // teacher id -> private workspace row
   const teacherLessons = new Map(); // private teacher-owned lesson drafts
+  const teacherMaterials = new Map(); // private teacher-owned files; storage operations are covered by disposable DB tests
   const refresh = new Map(); // refresh token -> { id, aal }
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
@@ -254,6 +255,15 @@ export function startFakeSupabase() {
           : send(406, { code: "PGRST116", details: `The result contains ${selected.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
       }
       return send(200, selected);
+    }
+    if (p === "/rest/v1/teacher_materials" && req.method === "GET") {
+      if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_materials" });
+      const profile = profiles.get(me.id);
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled;
+      let rows = activeTeacher ? [...teacherMaterials.values()].filter((row) => row.teacher_id === me.id) : [];
+      if (url.searchParams.get("order") === "created_at.desc") rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
+      return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
     }
     if (p === "/rest/v1/teacher_lessons") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });

@@ -1,18 +1,21 @@
-import { BookOpen, FileCode2, LockKeyhole, Plus, Sparkles } from "lucide-react";
+import { BookOpen, FileCode2, LockKeyhole, Plus, Sparkles, FileText } from "lucide-react";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { TEACHER_LESSON_TOPICS, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import { deleteTeacherLesson } from "@/server/actions/teacher-lessons";
+import { deleteTeacherMaterial } from "@/server/actions/teacher-materials";
 
 const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
 const topicLabels = new Map(TEACHER_LESSON_TOPICS.map((topic) => [topic.value, topic.label]));
 
 export function TeacherView({
-  fullName, workspaceCreatedAt, lessons, notice,
+  fullName, workspaceCreatedAt, lessons, materials, notice,
 }: {
   fullName: string;
   workspaceCreatedAt: string;
   lessons: TeacherLessonRecord[];
+  materials: TeacherMaterialRecord[];
   notice?: string;
 }) {
   const firstName = fullName.trim().split(/\s+/)[0] || "Teacher";
@@ -31,7 +34,10 @@ export function TeacherView({
 
         {notice && <Banner kind="ok">{notice}</Banner>}
 
-        <a href="/teacher/classroom" className="mb-5 inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-manage-classroom>Manage classroom and sharing →</a>
+        <div className="mb-5 flex flex-wrap gap-2">
+          <a href="/teacher/classroom" className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-manage-classroom>Manage classroom and sharing →</a>
+          <a href="/teacher/materials/new" className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90" data-upload-material>Upload material</a>
+        </div>
 
         <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           <div className={card} data-my-lessons>
@@ -102,12 +108,47 @@ export function TeacherView({
               <h2 className="text-lg font-bold">Private workspace</h2>
             </div>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Students, admins and other teachers cannot browse your private drafts. You choose exactly which lessons become visible to students enrolled in your classroom.
+              Students, admins and other teachers cannot browse your private drafts or files. You choose exactly which lessons and files become visible to students enrolled in your classroom.
             </p>
             <p className="mt-5 border-t border-card-border pt-4 text-xs text-muted-foreground">
               Workspace created <span className="font-medium text-foreground">{createdLabel}</span>
             </p>
           </aside>
+        </section>
+
+        <section className={card + " mt-4"} data-my-materials>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent"><FileText size={21} aria-hidden /></span>
+              <div><h2 className="text-lg font-bold">My Materials</h2><p className="text-sm text-muted-foreground">Private files, handouts and source code</p></div>
+            </div>
+            <a href="/teacher/materials/new" className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent">Add a file</a>
+          </div>
+          {materials.length === 0 ? (
+            <p className="mt-5 rounded-xl border border-dashed border-card-border px-4 py-7 text-center text-sm text-muted-foreground">No files uploaded yet. Your files remain private unless you share them with your classroom.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-card-border">
+              {materials.map((material) => (
+                <article key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-teacher-material={material.id}>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{material.title}</h3>
+                      <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] text-muted-foreground">{material.shared_at ? "Shared with class" : "Private"}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
+                    {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a href={"/materials/" + material.id + "/download"} className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open file</a>
+                    <form action={deleteTeacherMaterial}>
+                      <input type="hidden" name="materialId" value={material.id} />
+                      <button type="submit" className="inline-flex min-h-9 items-center rounded-full border border-danger/50 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger" data-delete-material>Delete</button>
+                    </form>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground" data-teacher-next-stage>

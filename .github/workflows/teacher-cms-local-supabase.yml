@@ -50,3 +50,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-8-local-assertions.sql
+
+      - name: Verify private file storage and classroom material access
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-9-local-assertions.sql

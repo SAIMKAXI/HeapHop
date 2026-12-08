@@ -1,6 +1,6 @@
 # HeapHop Teacher CMS change log
 
-This file is the cumulative file ledger for the teacher CMS through Module 8. The feature is not approved for production until the final comparison and integration review are complete.
+This file is the cumulative file ledger for the teacher CMS through Module 9. The feature is not approved for production until the final comparison and integration review are complete.
 
 ## Isolation baseline
 
@@ -203,7 +203,7 @@ Security and scope:
 - Only active student accounts can join. Students cannot directly insert or remove membership rows.
 - Drafts remain private unless the owner sets shared_at; only students enrolled in that lesson owner's classroom can read explicitly shared lessons.
 - Unsharing removes student access immediately without deleting the draft. Admins and other teachers receive no new lesson-content access.
-- No official Learn catalog mutation, public link, global listing, file storage, or production database change is introduced.
+- No official Learn catalog mutation, public link, global listing, or production database change is introduced. Module 9 adds the first private file-storage path below.
 
 
 
@@ -211,3 +211,45 @@ Security and scope:
 - Before any merge, compare `main...feat/teacher-cms-modules-1-8` file-by-file, including migrations, permissions, auth/session flows, and regressions to student Learn/Editor paths.
 - Preserve history. If a merged change must be removed, use reviewed revert commits rather than force-pushing or deleting history.
 - Every module must append its file list, migrations, tests, commit and verification outcome to this ledger.
+
+
+## Module 9 — private teaching-material uploads and automatic Learn discovery
+
+**Status:** implementation committed on the isolated feature branch; awaiting the full application and database CI run.
+
+Files introduced:
+- `supabase/migrations/20261208200000_teacher_material_library.sql` — creates teacher-owned material metadata, a private `teacher-materials` bucket, 4 MiB storage cap, owner-folder storage policies, and student object reads tied to explicit sharing and classroom membership.
+- `supabase/tests/module-9-local-assertions.sql` — checks forced RLS, private bucket configuration, immutable file metadata, owner isolation, enrolled-student visibility, admin/disabled-teacher denial, and immediate unshare revocation.
+- `src/core/teacher-materials.ts` — validates allowed extensions, file size, filename, PDF/DOCX signatures, UTF-8 source/text and safe MIME types.
+- `src/server/actions/teacher-materials.ts` — authenticated upload and delete actions using the teacher's session only; upload metadata failure triggers object cleanup.
+- `src/app/teacher/materials/teacher-material-form.tsx` and `src/app/teacher/materials/new/page.tsx` — protected upload form.
+- `src/app/materials/[id]/download/route.ts` — authenticated streaming download; PDF is inline, other formats are attachments, with private no-store headers.
+- `tests/server/teacher-materials.test.ts` — file-type, signature, UTF-8, size, metadata and rate-limit validation tests.
+- `tests/e2e/teacher-materials.test.mjs` — teacher upload-page access and student/admin denial tests.
+
+Files changed:
+- `next.config.ts` — allows 5 MiB server-action multipart bodies so a 4 MiB file plus form overhead can reach the server.
+- `src/server/rate-limit.ts` — adds separate upload, delete and share rate limits.
+- `src/server/actions/teacher-classroom.ts` — adds explicit teacher share/unshare for files.
+- `src/app/teacher/page.tsx` and `src/app/teacher/teacher-view.tsx` — lists private materials and exposes upload/open/delete controls.
+- `src/app/teacher/classroom/page.tsx` and `teacher-classroom-view.tsx` — exposes teacher file-sharing controls in the classroom manager.
+- `src/app/classroom/page.tsx` and `student-classroom-view.tsx` — lists downloadable files per enrolled classroom.
+- `src/app/learn/page.tsx`, `src/app/learn/learn-client.tsx`, `src/ui/learn/learn-shell.tsx` and `src/ui/learn/learn-home.tsx` — displays a dynamic Classroom materials section on Learn home for signed-in students; no per-file app-code/catalog change is needed.
+- `tests/e2e/fake-supabase.mjs` — supports empty material metadata reads in browser tests.
+- `.github/workflows/teacher-cms-local-supabase.yml` — runs Module 9's local SQL assertions.
+- `README.md` — documents private uploads and automatic Learn discovery.
+
+Security and scope:
+- Accepted extensions: `.pdf`, `.docx`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp` and `.txt`. Browser MIME strings are ignored; the server determines MIME type and checks file signatures/text encoding.
+- A material is private by default. Only its owning active teacher may list, download or delete it. Only the owner can set or clear `shared_at`.
+- Students can read a file only when their active account is enrolled in its owner's classroom, the owning teacher is still active, and the material is explicitly shared.
+- The bucket is private and capped at 4 MiB. No public URLs, service-role upload client or external storage vendor is introduced.
+- DOCX files are stored and downloadable; their internal text is not extracted or indexed in this module.
+- No production Supabase project, production branch, PR, merge or production deployment was changed.
+
+## CI/environment repairs during continued development
+
+- The student header E2E assertion now includes the existing Classroom menu item.
+- The teacher workspace E2E assertion now matches the current private-draft UI copy.
+- The disposable Supabase stack uses ports `55420–55429` to avoid collisions with other services on GitHub-hosted runners.
+- Supabase CLI v3.5.0 config uses `[local_smtp]` instead of the retired `[inbucket]` section.

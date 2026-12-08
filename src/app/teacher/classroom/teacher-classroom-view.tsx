@@ -1,14 +1,15 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import { rotateClassroomCode, shareTeacherLesson } from "@/server/actions/teacher-classroom";
+import { rotateClassroomCode, shareTeacherLesson, shareTeacherMaterial } from "@/server/actions/teacher-classroom";
 
 type Lesson = { id: string; title: string; shared_at: string | null };
 type Member = { student_id: string; joined_at: string };
+type Material = { id: string; title: string; file_name: string; shared_at: string | null; size_bytes: number };
 const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
 const button = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent";
 
-export function TeacherClassroomView({ name, inviteCode, members, lessons, notice }: {
-  name: string; inviteCode: string; members: Member[]; lessons: Lesson[]; notice?: string;
+export function TeacherClassroomView({ name, inviteCode, members, lessons, materials, notice }: {
+  name: string; inviteCode: string; members: Member[]; lessons: Lesson[]; materials: Material[]; notice?: string;
 }) {
   return <div className="flex min-h-dvh flex-col bg-background" data-teacher-classroom>
     <AppHeader />
@@ -17,7 +18,7 @@ export function TeacherClassroomView({ name, inviteCode, members, lessons, notic
       <header className="mb-7 mt-5">
         <p className="text-sm font-semibold tracking-wide text-accent">CLASSROOM MANAGEMENT</p>
         <h1 className="mt-2 text-3xl font-bold">{name}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Students can join with your invite code. Your lessons stay private until you explicitly share them below.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Students can join with your invite code. Your lessons and files stay private until you explicitly share them below.</p>
       </header>
       {notice && <Banner kind="ok">{notice}</Banner>}
       <section className="grid gap-4 md:grid-cols-2">
@@ -47,6 +48,20 @@ export function TeacherClassroomView({ name, inviteCode, members, lessons, notic
               <input type="hidden" name="shared" value={lesson.shared_at ? "0" : "1"} />
               <button type="submit" className={button} data-toggle-sharing>{lesson.shared_at ? "Stop sharing" : "Share with class"}</button></form>
           </article>)}</div> : <p className="mt-4 text-sm text-muted-foreground">Create a lesson draft first, then you can share it here.</p>}
+      </section>
+      <section className={card + " mt-4"} data-classroom-material-sharing>
+        <h2 className="font-bold">Share files with this classroom</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Files are private by default. Sharing makes a file downloadable only by students enrolled in this classroom; unsharing revokes that access.</p>
+        {materials.length ? <div className="mt-4 divide-y divide-card-border">{materials.map((material) =>
+          <article key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-share-material={material.id}>
+            <div><h3 className="font-semibold">{material.title}</h3><p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB · {material.shared_at ? "Shared with your classroom" : "Private"}</p></div>
+            <div className="flex items-center gap-2">
+              <a href={"/materials/" + material.id + "/download"} className={button}>Open file</a>
+              <form action={shareTeacherMaterial}><input type="hidden" name="materialId" value={material.id} />
+                <input type="hidden" name="shared" value={material.shared_at ? "0" : "1"} />
+                <button type="submit" className={button} data-toggle-material-sharing>{material.shared_at ? "Stop sharing" : "Share with class"}</button></form>
+            </div>
+          </article>)}</div> : <p className="mt-4 text-sm text-muted-foreground">Upload a material in your teacher workspace before sharing it here.</p>}
       </section>
     </main>
   </div>;
