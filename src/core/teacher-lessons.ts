@@ -131,8 +131,6 @@ export function validateTeacherLessonDraft(form: FormLike): {
   if (rowCount > MAX_CHECKPOINTS) fields.checkpoints = "A lesson can have up to 30 guided checkpoints.";
 
   const codeLineCount = code.length ? code.split("\n").length : 0;
-  let previousLine = 0;
-  let previousOccurrence = 0;
   const seen = new Set<string>();
 
   for (let index = 0; index < Math.min(rowCount, MAX_CHECKPOINTS); index++) {
@@ -179,14 +177,9 @@ export function validateTeacherLessonDraft(form: FormLike): {
       fields.checkpoints ??= "A source line and occurrence can only be used once.";
       continue;
     }
-    if (lineNumber < previousLine || (lineNumber === previousLine && occurrenceNumber < previousOccurrence)) {
-      fields.checkpoints ??= "Put checkpoints in the order the program reaches them.";
-      continue;
-    }
-
+    // Keep the teacher's chosen order. Source-line numbers can move backwards in loops;
+    // the trace-backed preview validates the actual execution order and rejects bad sequences.
     seen.add(key);
-    previousLine = lineNumber;
-    previousOccurrence = occurrenceNumber;
     const checkpoint: TeacherLessonCheckpoint = { line: lineNumber, text };
     if (occurrenceNumber !== 1) checkpoint.occurrence = occurrenceNumber;
     if (checkpointTitle) checkpoint.title = checkpointTitle;
