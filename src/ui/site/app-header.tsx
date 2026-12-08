@@ -20,11 +20,13 @@ interface AppHeaderProps {
   backLabel?: string;
   /** Hide account controls on flows that must not reuse the current browser session. */
   showSessionControls?: boolean;
+  /** Hide site navigation on dedicated activation and recovery screens. */
+  showNavigation?: boolean;
 }
 
 const pill = "inline-flex items-center rounded-full px-3.5 py-2.5 lg:py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card-border/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent";
 
-export function AppHeader({ current, onBack, backLabel = "Back", showSessionControls = true }: AppHeaderProps) {
+export function AppHeader({ current, onBack, backLabel = "Back", showSessionControls = true, showNavigation = true }: AppHeaderProps) {
   const onWebsite = useOnWebsite();
   const session = useSession();
   // With a back button beside it, the name gives way to the logo alone on narrow phones.
@@ -46,7 +48,7 @@ export function AppHeader({ current, onBack, backLabel = "Back", showSessionCont
         {onWebsite ? <a href="/" data-home-link className="flex min-h-10 min-w-10 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-accent" aria-label={onBack ? "HeapHop home" : undefined}>{name}</a> : name}
       </div>
       <div className="flex items-center gap-1.5">
-        {onWebsite && (
+        {onWebsite && showNavigation && (
           <nav aria-label="Site" className="hidden items-center gap-1 sm:flex">
             {NAV_LINKS.map((l) => (
               <a
