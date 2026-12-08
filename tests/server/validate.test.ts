@@ -1,7 +1,7 @@
 // The account forms' input checks and the security policy, as the server applies them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanEmail, cleanName, cleanUniversity, isProtected, isTotpCode, isUuid, passwordProblem, safeNext, validateSignup } from "../../src/server/validate";
+import { cleanEmail, cleanName, cleanUniversity, isEmailOtpCode, isProtected, isTotpCode, isUuid, passwordProblem, safeNext, validateSignup } from "../../src/server/validate";
 import { contentSecurityPolicy, isSafeSupabaseTarget, newNonce, SESSION_COOKIE } from "../../src/server/policy";
 
 const form = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
@@ -50,9 +50,10 @@ test("after login only paths on this site are allowed (no open redirect)", () =>
 
 test("which pages need an account, and the small format checks", () => {
   for (const p of ["/learn", "/learn/x", "/editor", "/account", "/admin", "/teacher", "/teacher/lessons"]) assert.ok(isProtected(p), p);
-  for (const p of ["/", "/faq", "/about", "/privacy", "/supported", "/login", "/signup", "/learning"]) assert.ok(!isProtected(p), p);
+  for (const p of ["/", "/faq", "/about", "/privacy", "/supported", "/login", "/signup", "/learning", "/reset-password", "/accept-teacher-invitation"]) assert.ok(!isProtected(p), p);
   assert.ok(isUuid("00000000-0000-0000-0000-00000000000a") && !isUuid("1 or 1=1"));
   assert.ok(isTotpCode("123456") && !isTotpCode("12345a") && !isTotpCode("1234567"));
+  assert.ok(isEmailOtpCode("123456") && !isEmailOtpCode("12345a") && !isEmailOtpCode("1234567"));
 });
 
 test("session cookies are httpOnly, Secure and SameSite; the CSP allows only this site and this response's nonce", () => {
