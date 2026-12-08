@@ -55,7 +55,8 @@ export function startFakeSupabase() {
   const teacherMaterials = new Map(); // private teacher-owned files; storage operations are covered by disposable DB tests
   const refresh = new Map(); // refresh token -> { id, aal }
   const limits = new Map();
-  const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
+  const codes = new Map(); // PKCE authorization codes -> { id, challenge, email }
+  const otpCodes = new Map(); // manual email OTPs -> { id, email, type }
   const log = [];
   const universities = HEC.map((u, i) => ({ id: i + 1, name: u.name, aliases: u.aliases }));
   const adminKeys = new Map(); // key -> university id (spellings the admin merged or added)
@@ -138,16 +139,35 @@ export function startFakeSupabase() {
     }
 
     if (p === "/__test/link") {
-      const hit = [...codes.entries()].reverse().find(([, v]) => v.email === url.searchParams.get("email"));
+      const hit = [...otpCodes.entries()].reverse().find(([, v]) => v.email === url.searchParams.get("email"));
       return send(200, { code: hit?.[0] ?? null });
+    }
+    if (p === "/__test/invite" && req.method === "POST") {
+      const u = [...users.values()].find((x) => x.email === String(json.email).toLowerCase());
+      if (!u || profiles.get(u.id)?.role !== "teacher") return fail(404, "user_not_found", "Teacher not found");
+      const token = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+      otpCodes.set(token, { id: u.id, email: u.email, type: "invite" });
+      return send(200, { token });
     }
 
     // ---- auth
     if (p === "/auth/v1/.well-known/jwks.json") return send(200, { keys: [] });
     if (p === "/auth/v1/recover" && req.method === "POST") {
       const u = [...users.values()].find((x) => x.email === String(json.email).toLowerCase());
-      if (u) codes.set(randomBytes(12).toString("hex"), { id: u.id, challenge: json.code_challenge, email: u.email });
+      if (u) {
+        const token = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+        otpCodes.set(token, { id: u.id, email: u.email, type: "recovery" });
+      }
       return send(200, {}); // same answer either way
+    }
+    if (p === "/auth/v1/verify" && req.method === "POST") {
+      const token = String(json.token ?? "");
+      const otp = otpCodes.get(token);
+      if (!otp || otp.email !== String(json.email).toLowerCase() || otp.type !== json.type) {
+        return fail(403, "otp_expired", "One-time token not found");
+      }
+      otpCodes.delete(token);
+      return send(200, session(users.get(otp.id)));
     }
     if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
       const c = codes.get(json.auth_code);
@@ -410,6 +430,7 @@ export function startFakeSupabase() {
         state: () => fetch(`${origin}/__test/state`).then((r) => r.json()),
         confirm: (email) => fetch(`${origin}/__test/confirm`, { method: "POST", body: JSON.stringify({ email }) }),
         linkCode: (email) => fetch(`${origin}/__test/link?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((j) => j.code),
+        inviteCode: (email) => fetch(`${origin}/__test/invite`, { method: "POST", body: JSON.stringify({ email }) }).then((r) => r.json()).then((j) => j.token),
         resetLimits: () => fetch(`${origin}/__test/reset`, { method: "POST" }),
         close: () => new Promise((r) => server.close(r)),
       });
