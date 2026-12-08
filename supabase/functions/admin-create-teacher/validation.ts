@@ -34,13 +34,17 @@ export function validateTeacherInvitePayload(raw: unknown): TeacherInviteValues 
 }
 
 export function isSafeTeacherInviteRedirect(raw: unknown): raw is string {
-  if (typeof raw !== "string" || raw.length > 300) return false;
+  if (typeof raw !== "string" || raw.length > 600) return false;
   try {
     const redirect = new URL(raw);
-    return redirect.origin === "https://heaphop.vercel.app" &&
-      redirect.pathname === "/accept-teacher-invitation" &&
-      redirect.search === "" &&
-      redirect.hash === "";
+    if (redirect.origin !== "https://heaphop.vercel.app" || redirect.hash !== "") return false;
+    const newInviteRoute =
+      redirect.pathname === "/accept-teacher-invitation" && redirect.search === "";
+    const legacyRoute =
+      redirect.pathname === "/auth/callback" &&
+      redirect.searchParams.size === 1 &&
+      redirect.searchParams.get("next") === "/reset-password";
+    return newInviteRoute || legacyRoute;
   } catch {
     return false;
   }
