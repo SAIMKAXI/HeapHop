@@ -6,7 +6,7 @@ The teacher CMS must use a separate Supabase project and an isolated Preview con
 
 The connected organization `SAIMKAXI's Org` is on the Free plan. Its visible projects include two active projects (`heaphop` and `HumSukhan`) and one inactive project (`film-ki-mehfil`). Supabase's Free allowance is two active projects across Free organizations for an Owner/Administrator; paused projects do not count. The cost tool quoted **$0/month**, but that price quote does not override the active-project limit. A third hosted test project cannot currently be created within the available Free allowance.
 
-No existing project will be paused, repurposed, upgraded, or modified for this work. The dedicated hosted test database remains pending. The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is explicitly blocked and is never a target.
+No existing project will be paused, repurposed, upgraded, or modified for this work. The dedicated hosted test database remains pending. The production project `heaphop` (ref `wjzixjsdgefadwbcntsr`) is explicitly blocked from feature-branch Preview/staging workflows. A separate, operator-invoked production rollout is governed by `PRODUCTION-ROLLOUT.md`.
 
 ### Interim isolated Supabase environment
 
@@ -47,3 +47,10 @@ In the test project's Auth redirect URL allow-list, add the Preview origin's `/a
 - `teacher-cms-staging.yml` can deploy migrations only to the dedicated hosted test project and skips while its secrets are absent.
 - Vercel Preview is the isolated application deployment. No additional paid Vercel environment is required.
 - Never commit database passwords, access tokens, secret keys, or `.env` files.
+
+
+## Production rollout boundary
+
+The production rollout is a separate, manually approved operation. The feature-branch staging workflow must never target the production project. Do not add production credentials to the `TEACHER_CMS_*` staging secrets.
+
+See [PRODUCTION-ROLLOUT.md](./PRODUCTION-ROLLOUT.md) for the required logical-backup, migration-history, dry-run, apply, verification, and merge order. The CMS app code must not be merged to `main` until the production schema migrations have been applied and verified. The schema changes are additive; on an application rollback, leave the new tables and bucket in place rather than deleting any teacher content.

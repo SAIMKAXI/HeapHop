@@ -1,15 +1,15 @@
 # HeapHop Teacher CMS change log
 
-This file is the cumulative file ledger for the teacher CMS through Module 9. The feature is not approved for production until the final comparison and integration review are complete.
+This file is the cumulative file ledger for the teacher CMS through Module 9. Draft PR #6 is open for review but is not merged. Production rollout is blocked until the backup and migration preflight in `PRODUCTION-ROLLOUT.md` is completed.
 
 ## Isolation baseline
 
-- Production branch: `main` (must remain unchanged during Modules 1–8).
+- Production branch: `main` (was kept unchanged while Modules 1–8 were developed; a separate extension-only `unordered_map` / `unordered_set` compatibility commit was later pushed there).
 - Long-lived feature branch: `feat/teacher-cms-modules-1-8`.
 - Starting point: `feat/teacher-cms-module-1`, commit `bd02833d9163e17d3173c9b9a70e8de4a9a55d7e`.
 - The original Module 1–2 feature branch is preserved as a reference.
-- No production Supabase migrations, accounts, user data, environment variables, or deployments were changed.
-- No pull request or merge has been created.
+- No production Supabase migrations, accounts, user data, environment variables, or deployments were changed by the teacher CMS work.
+- Draft PR #6 is open; it has not been merged. The current feature branch has incorporated the extension-only `main` commit so the PR is not behind.
 
 ## Module 1 — teacher role and private workspace foundation
 
@@ -297,3 +297,16 @@ Security and scope:
   and `private.password_matches(text)` is already absent.
 - This is migration-history alignment only. It does not apply or change any production schema.
 - The CMS migrations remain pending for a later, backed-up production rollout.
+
+
+## Integration and production migration preparation — 2026-12-08
+
+- Merged the current `main` head `91f6fc47599ee948d0bd7060fdfe1084944b49c8` into the feature branch without changing `main`. The merge commit is `1368803b7ad985b2daf93a4f0639fe749e130b64`.
+- Reconciled two existing migration filenames to the exact versions already recorded by production. Their SQL contents were preserved:
+  - `20261130153000_admin_delete_account.sql` → `20261130152556_admin_delete_account.sql`
+  - `20261201094500_drop_password_matches.sql` → `20261201093815_drop_password_matches.sql`
+- Production read-only inspection confirmed the current `public.admin_delete_user(uuid)` function matches the migration function body, `private.password_matches(text)` is absent, the two expected migration-history rows exist, and the CMS tables/bucket are not present yet.
+- The organization is on Supabase Free and currently has no unused active hosted project slot. The feature staging workflow therefore skips deployment unless a separate test-project secret set exists; a skipped staging deploy is not a hosted test pass.
+- Current PR: `#6`, draft, base `main`, not merged. Current comparison is 92 commits ahead and 0 behind at the time of this note.
+- No production schema changes have been applied. No backup has yet been generated or restore-verified. Do not merge the app code or apply CMS migrations until the backup and production dry-run gates are satisfied.
+- Added `docs/teacher-cms/PRODUCTION-ROLLOUT.md` with the required operator steps and rollback boundaries.

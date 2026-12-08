@@ -51,6 +51,10 @@ jobs:
         if: steps.guard.outputs.ready == 'true'
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
+      - name: Preview pending migrations on the isolated test project
+        if: steps.guard.outputs.ready == 'true'
+        run: supabase db push --remote --dry-run
+
       - name: Apply pending migrations to the isolated test project
         if: steps.guard.outputs.ready == 'true'
-        run: supabase db push --linked --yes
+        run: supabase db push --remote --yes
