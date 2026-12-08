@@ -275,7 +275,7 @@ test("the header: Learn, Editor, About, FAQ, then the profile icon with Account 
   assert.ok((await heights()).every((h) => h >= 40), "on touch screens both are big enough to tap");
   assert.equal(await page.$("[role=menu]"), null, "the menu starts closed");
   await openMenu(page);
-  assert.deepEqual(await page.$eval("[role=menuitem]", (m) => m.map((i) => i.textContent)), ["Account settings", "Classroom", "Log out"]);
+  assert.deepEqual(await page.$eval("[role=menuitem]", (items) => items.map((i) => i.textContent)), ["Account settings", "Classroom", "Log out"]);
   await page.keyboard.press("Escape");
   assert.equal(await page.$("[role=menu]"), null, "Escape closes it");
   await openMenu(page);

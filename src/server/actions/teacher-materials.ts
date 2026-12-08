@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { validateTeacherMaterial, TEACHER_MATERIAL_BUCKET } from "@/core/teacher-materials";
+import { validateTeacherMaterial } from "@/core/teacher-materials";
 import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
@@ -37,7 +37,7 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
     const supabase = await serverSupabase();
     const id = randomUUID();
     const storagePath = viewer.id + "/" + id + "." + parsed.input.extension;
-    const { error: uploadError } = await supabase.storage.from(TEACHER_MATERIAL_BUCKET).upload(
+    const { error: uploadError } = await supabase.storage.from("teacher-materials").upload(
       storagePath, file, { contentType: parsed.input.mimeType, upsert: false },
     );
     if (uploadError) {
@@ -57,7 +57,7 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
       size_bytes: parsed.input.sizeBytes,
     });
     if (insertError) {
-      await supabase.storage.from(TEACHER_MATERIAL_BUCKET).remove([storagePath]);
+      await supabase.storage.from("teacher-materials").remove([storagePath]);
       console.warn("[teacher] material-metadata: " + insertError.code);
       redirect(UPLOAD_ERROR);
     }
@@ -91,7 +91,7 @@ export async function deleteTeacherMaterial(form: FormData): Promise<void> {
       .delete().eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
     if (deleteError || !deleted) redirect("/teacher?error=1");
 
-    const { error: storageError } = await supabase.storage.from(TEACHER_MATERIAL_BUCKET).remove([material.storage_path]);
+    const { error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
     if (storageError) console.warn("[teacher] material-object-cleanup: " + storageError.name);
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;

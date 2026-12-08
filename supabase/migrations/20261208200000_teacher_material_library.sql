@@ -48,14 +48,28 @@ create policy "active teachers read own materials"
       where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled)
   );
 
+create or replace function private.student_can_read_teacher_materials(p_teacher_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (
+    select 1
+    from public.teacher_classroom_memberships membership
+    join public.teacher_classrooms classroom on classroom.id = membership.classroom_id
+    join public.profiles student on student.id = membership.student_id
+    join public.profiles teacher on teacher.id = classroom.teacher_id
+    where classroom.teacher_id = p_teacher_id
+      and membership.student_id = (select auth.uid())
+      and student.role = 'student'::public.app_role and not student.disabled
+      and teacher.role = 'teacher'::public.app_role and not teacher.disabled
+  );
+$;
+revoke all on function private.student_can_read_teacher_materials(uuid) from public, anon;
+grant execute on function private.student_can_read_teacher_materials(uuid) to authenticated;
+
 create policy "enrolled students read shared teacher materials"
   on public.teacher_materials for select to authenticated
   using (
     shared_at is not null
-    and exists (select 1 from public.profiles owner
-      where owner.id = teacher_materials.teacher_id
-        and owner.role = 'teacher'::public.app_role and not owner.disabled)
-    and (select private.student_in_teacher_classroom(teacher_materials.teacher_id))
+    and (select private.student_can_read_teacher_materials(teacher_materials.teacher_id))
   );
 
 create policy "active teachers upload own materials"
@@ -135,11 +149,9 @@ create policy "students read shared classroom material objects"
     bucket_id = 'teacher-materials'
     and exists (
       select 1 from public.teacher_materials m
-      join public.profiles owner on owner.id = m.teacher_id
       where m.storage_path = storage.objects.name
         and m.shared_at is not null
-        and owner.role = 'teacher'::public.app_role and not owner.disabled
-        and (select private.student_in_teacher_classroom(m.teacher_id))
+        and (select private.student_can_read_teacher_materials(m.teacher_id))
     )
   );
 

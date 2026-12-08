@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { TEACHER_MATERIAL_BUCKET } from "@/core/teacher-materials";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
 
@@ -24,7 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (error || !material) notFound();
 
   const { data: file, error: downloadError } = await supabase.storage
-    .from(TEACHER_MATERIAL_BUCKET).download(material.storage_path);
+    .from("teacher-materials").download(material.storage_path);
   if (downloadError || !file) notFound();
 
   return new Response(file.stream(), {
