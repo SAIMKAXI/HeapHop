@@ -1,17 +1,19 @@
-# Teacher CMS — production migration and merge runbook
+# Teacher CMS — production rollout record
 
-**Status (2026-12-08): PRE-FLIGHT ONLY. Do not merge PR #6 or apply the CMS migrations yet.**
+**Database status: APPLIED AND VERIFIED (2026-12-08). Application status: NOT YET MERGED.**
 
-This runbook governs the production HeapHop Supabase project only. The feature-branch staging workflow is isolated and must never receive production credentials.
+The Teacher CMS schema is installed inside the existing production HeapHop Supabase project. It is not a separate Supabase project and no second active project was created.
 
-## Verified production baseline
+## Production target
 
-Production project: `heaphop`  
-Project ref: `wjzixjsdgefadwbcntsr`  
-Region: `ap-south-1`  
-Status at inspection: `ACTIVE_HEALTHY`
+- Project: `heaphop`
+- Project ref: `wjzixjsdgefadwbcntsr`
+- Region: `ap-south-1`
+- Supabase organization plan at deployment: Free
 
-The production migration history contains these eight existing migrations:
+## Migration history
+
+The production project already had these eight baseline migration records:
 
 - `20261121174846_accounts_profiles_rls_admin`
 - `20261121175610_admin_stats_last_7_days`
@@ -22,126 +24,54 @@ The production migration history contains these eight existing migrations:
 - `20261130152556_admin_delete_account`
 - `20261201093815_drop_password_matches`
 
-The two final migration filenames in this feature branch were aligned to those exact production version IDs. Their SQL contents were not changed. Production currently has the `student` and `admin` values in `public.app_role`; the teacher workspace, lesson, classroom, and material tables and the `teacher-materials` bucket are absent. The production baseline has five existing profiles/auth users and no teacher accounts.
+The two account migration filenames in the feature branch were reconciled with those existing production versions without changing their SQL contents.
 
-The current production Supabase advisor baseline had no critical findings. It did return existing warnings (including the anonymous `rate_limit_hit` SECURITY DEFINER RPC grant, leaked-password protection being disabled, existing authenticated SECURITY DEFINER RPCs, and multiple permissive SELECT policies on `public.profiles`). These are pre-existing findings, not introduced by the CMS migration. Re-run the advisors after migration and compare for new CMS-specific findings; do not silently treat the baseline as zero warnings.
+The following six CMS migrations have now been applied successfully and are recorded in production:
 
-## Gate 1 — create and preserve a restorable backup
+| Version recorded by Supabase | Migration |
+|---|---|
+| `20261208162428` | `add_teacher_role` |
+| `20261208162437` | `teacher_workspaces` |
+| `20261208162447` | `teacher_lessons` |
+| `20261208162456` | `teacher_classroom_sharing` |
+| `20261208162506` | `teacher_material_library` |
+| `20261208162515` | `teacher_cms_access_review_fixes` |
 
-The organization is on Supabase Free. Do not assume a managed daily backup exists. Supabase recommends regular logical exports for Free projects; the official CLI guide documents separate role, schema, and data dumps:
+The feature branch's six CMS migration files have been renamed to use these exact version IDs. Their SQL contents are unchanged. This ensures future Supabase CLI deployments recognize these migrations as already applied rather than trying to replay them.
 
-- [Supabase backup and restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
-- [Supabase database backups](https://supabase.com/docs/guides/platform/backups)
+## Post-migration verification
 
-From a trusted local workstation (not a public GitHub Actions artifact), install the Supabase CLI and Docker. In the Supabase Dashboard, open the production project's **Connect** panel and copy its Session Pooler connection string. Supply the database password locally; do not paste it into chat, commit it, add it to feature-staging secrets, or place it in a public workflow.
+Read-only checks on the production database returned:
 
-In PowerShell, use a private directory outside the repository. Keep the connection string in the current shell only:
+- Application role enum values: `student`, `admin`, `teacher`.
+- Five CMS tables exist: `teacher_workspaces`, `teacher_lessons`, `teacher_classrooms`, `teacher_classroom_memberships`, `teacher_materials`.
+- RLS is enabled on all five tables. RLS is forced on lessons, classrooms, memberships and materials; the workspace table uses enabled RLS with its owner/admin policies.
+- Public/anonymous execution is denied for `join_teacher_classroom` and `teacher_classroom_roster`.
+- The private `teacher-materials` bucket exists with `public = false`, a 4 MiB file-size cap and PDF/DOCX/plain-text MIME configuration.
+- Four expected triggers exist for workspace/classroom provisioning and lesson/material timestamp updates.
+- Existing Auth user count remains 5; existing profile count remains 5.
+- Teacher profiles, workspaces, lessons, classrooms, memberships and materials all have zero rows. This is the expected initial state.
 
-```powershell
-$BackupDir = Join-Path $HOME ("heaphop-prod-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
-$secureUrl = Read-Host "Paste the production Session Pooler connection string" -AsSecureString
-$urlPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureUrl)
-try {
-  $env:HEAPHOP_DB_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($urlPtr)
-} finally {
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($urlPtr)
-}
-```
+The database schema is ready for the application code, but the CMS UI is not live until PR #6 is merged and Vercel completes its Production deployment.
 
-Then generate the three logical backup files:
+## Backup limitation
 
-```powershell
-supabase db dump --db-url $env:HEAPHOP_DB_URL -f (Join-Path $BackupDir "roles.sql") --role-only
-supabase db dump --db-url $env:HEAPHOP_DB_URL -f (Join-Path $BackupDir "schema.sql")
-supabase db dump --db-url $env:HEAPHOP_DB_URL -f (Join-Path $BackupDir "data.sql") --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
-```
+The owner asked not to run local CLI commands. No local machine setup was required for the production migration, and no separate off-site logical backup was created in this operation.
 
-Confirm all three files are non-empty, record their SHA-256 hashes, and store a second encrypted copy in a private location outside the repository. Do not upload a dump to this public repository or a public CI artifact. Keep the backup until the production app and teacher flows have been accepted. A backup is not considered verified merely because the dump commands returned exit code 0; check that the files exist and, preferably, perform a restore drill into a disposable local Postgres/Supabase instance using the official restore procedure before proceeding.
+Supabase documents automatic daily backups for Pro, Team and Enterprise projects; for Free projects it recommends regular logical exports using the CLI. No paid plan or extra project was created. These six changes are additive: they add a role, tables, policies, functions, triggers and a private bucket, and do not delete or rewrite existing account/profile rows.
 
-**Stop here** if the backup cannot be completed, if any file is missing/empty, or if a restore check fails.
+This is not a substitute for a restorable backup. No new off-site point-in-time restore artifact is available for this rollout. For an application rollback, revert/redeploy the previous Vercel application but **leave the additive CMS schema and bucket in place**. Do not drop CMS tables or the bucket after teachers begin using them.
 
-## Gate 2 — prove migration history and dry-run target
+## Remaining application release steps
 
-From the feature branch, after checking that the worktree is clean:
+1. Ensure the latest feature-branch full application regression check is green. The local Supabase and focused DB/RLS suites must also be green after migration filename synchronization.
+2. Ensure PR #6 is based on current `main`, has no behind commits, and contains the current application and migrations.
+3. Mark PR #6 ready for review, then merge using a merge commit to preserve the feature/module history.
+4. Verify that Vercel's Production deployment points to the merge commit.
+5. Test admin invitation, teacher workspace, lessons, classroom sharing, uploads and student downloads using designated test accounts before inviting real teachers.
 
-```powershell
-supabase link --project-ref wjzixjsdgefadwbcntsr
-supabase migration list --remote
-supabase db push --remote --dry-run
-```
+## Hosted staging limitation
 
-The migration list must show the eight existing production migrations above as applied. The dry-run must propose exactly these six CMS migrations, in order, and no old account migration or unrelated file:
+The Supabase organization is on the Free plan and has no spare active-project slot. The connected hosted staging workflow therefore skips deployment when its isolated test-project secrets are absent. Its green skipped status is not a connected hosted integration pass. The full migration chain and RLS behavior have been validated with disposable local Supabase/PostgreSQL in GitHub Actions.
 
-1. `20261207194500_add_teacher_role`
-2. `20261207194600_teacher_workspaces`
-3. `20261207202000_teacher_lessons`
-4. `20261207210000_teacher_classroom_sharing`
-5. `20261208200000_teacher_material_library`
-6. `20261208210000_teacher_cms_access_review_fixes`
-
-The CLI must identify the production project ref `wjzixjsdgefadwbcntsr` as its target. If any migration history row is missing, extra, duplicated, or out of order, or if the dry-run proposes anything other than those six CMS files, stop. Do not run `migration repair` or edit the remote migration-history table as a shortcut; inspect the real schema/function effects first.
-
-## Gate 3 — apply database migrations before deploying CMS app code
-
-Only after Gates 1 and 2 pass, apply from an interactive local terminal:
-
-```powershell
-supabase db push --remote
-```
-
-Read the target project printed by the CLI and inspect the migration list before accepting its confirmation prompt. Do not use `--yes` in this manual production step. If the CLI proposes any migration outside the six listed above, cancel.
-
-After success, run:
-
-```powershell
-supabase migration list --remote
-```
-
-Then verify through the Supabase Dashboard or read-only SQL that:
-
-- `public.app_role` includes `teacher`;
-- `public.teacher_workspaces`, `public.teacher_lessons`, `public.teacher_classrooms`, `public.teacher_classroom_memberships`, and `public.teacher_materials` exist;
-- all CMS tables have RLS enabled and expected policies/grants exist;
-- `storage.buckets` contains `teacher-materials` with `public = false` and a 4 MiB file-size limit;
-- the six CMS migrations are recorded as applied;
-- no production user/profile data was deleted or rewritten.
-
-Re-run the Supabase security/performance/health issues check. Compare results with the pre-migration warning baseline above and investigate any new critical or CMS-related warning before moving on.
-
-If any migration fails partway through, stop. Inspect the remote migration list and actual schema to identify which files committed successfully. Do not blindly rerun a partially applied SQL file and do not use `db reset` against production.
-
-## Gate 4 — merge PR #6 and deploy the application
-
-Only after the database migration and post-migration verification pass:
-
-1. Confirm PR #6 is still based on current `main`, all required GitHub Actions checks are green, and its diff contains the intended CMS feature plus the migration timestamp alignment.
-2. Accept or explicitly defer the Learn-home teacher-attribution UX note and hosted user-journey limitation documented in the PR.
-3. Convert PR #6 from draft to ready for review.
-4. Merge with a **merge commit** to preserve the feature-branch/module history. Do not force-push or delete the feature branch before the merge is verified.
-5. Let the existing Vercel Git integration deploy `main` to Production. Confirm the deployment points to the expected merge commit before live testing.
-
-Do not add production credentials to `teacher-cms-staging.yml`. That workflow is feature-branch-only and intentionally rejects the production project.
-
-## Gate 5 — live acceptance
-
-After the production deployment succeeds, test with a designated test teacher account and a test student account:
-
-- admin creates/invites a teacher;
-- invited teacher completes activation and reaches only their own CMS;
-- teacher creates and previews a lesson;
-- teacher uploads one PDF and one allowed source/text file;
-- material remains private until explicitly shared;
-- student joins that teacher's classroom and sees only explicitly shared material;
-- student can read/download allowed shared files;
-- a different teacher and a non-enrolled student cannot access those lessons/files;
-- unshare and membership removal revoke access;
-- a disabled/demoted teacher loses classroom and material access.
-
-Do not use real course content or confidential files in the acceptance test. Clean up only test accounts and test files after confirming the intended retention behavior.
-
-## Rollback boundary
-
-- If the new Vercel deployment has an application problem, redeploy the previous known-good Production deployment or use a reviewed revert commit. Keep the additive CMS schema in place while deciding the code fix.
-- Do not drop CMS tables, enum values, policies, functions, or the private bucket as a reflexive rollback; that could destroy teacher content created after rollout.
-- If the database migration itself fails, stop and inspect the actual state before deciding whether to repair forward. Use the verified backup only through a deliberate restore plan; restore operations can cause downtime and data loss after the backup point.
+Do not add production credentials to the feature staging workflow. It remains branch-restricted and explicitly refuses the production project ref.

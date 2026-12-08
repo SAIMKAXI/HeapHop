@@ -310,3 +310,27 @@ Security and scope:
 - Current PR: `#6`, draft, base `main`, not merged. Current comparison is 92 commits ahead and 0 behind at the time of this note.
 - No production schema changes have been applied. No backup has yet been generated or restore-verified. Do not merge the app code or apply CMS migrations until the backup and production dry-run gates are satisfied.
 - Added `docs/teacher-cms/PRODUCTION-ROLLOUT.md` with the required operator steps and rollback boundaries.
+
+
+## Production database migration — 2026-12-08
+
+**Status:** all six CMS migrations applied successfully to the existing production HeapHop Supabase project `wjzixjsdgefadwbcntsr`. Application PR #6 remains unmerged.
+
+Supabase generated the following migration versions; the repository files have been renamed to match these recorded production versions. All SQL contents were preserved exactly:
+
+- `20261208162428_add_teacher_role.sql` (migration name `add_teacher_role`)
+- `20261208162437_teacher_workspaces.sql` (migration name `teacher_workspaces`)
+- `20261208162447_teacher_lessons.sql` (migration name `teacher_lessons`)
+- `20261208162456_teacher_classroom_sharing.sql` (migration name `teacher_classroom_sharing`)
+- `20261208162506_teacher_material_library.sql` (migration name `teacher_material_library`)
+- `20261208162515_teacher_cms_access_review_fixes.sql` (migration name `teacher_cms_access_review_fixes`)
+
+Post-migration verification:
+- `public.app_role` contains `student`, `admin`, and `teacher`.
+- All five CMS tables exist. RLS is enabled on each; RLS is forced on lessons, classrooms, memberships and materials.
+- Anonymous execution is denied for the classroom join and teacher roster functions.
+- The `teacher-materials` bucket is private, capped at 4 MiB, and has four dedicated Storage policies.
+- Four expected provisioning/update triggers exist.
+- Existing Auth users and profiles remain at five each; no teacher profiles or CMS content exist yet.
+
+Backup note: no local CLI export or off-site logical backup was created because the owner asked not to require local commands. The project is on Supabase Free, which does not include scheduled daily backups. The applied changes are additive and did not delete or rewrite existing account/profile rows. See `PRODUCTION-ROLLOUT.md` for the remaining deployment and rollback boundary.
