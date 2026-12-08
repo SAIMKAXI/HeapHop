@@ -3,13 +3,12 @@
 // every server action call comes from this site's own pages (Origin must match Host), and the
 // session cookie is SameSite, so another site cannot submit these forms for a visitor (CSRF).
 // Errors are logged by code only: never an email, a password or a token.
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { referenceFor, reviewMailto } from "../reference";
 import { allow, clientIp } from "../rate-limit";
-import { serverSupabase } from "../supabase";
+import { bareSupabase, serverSupabase } from "../supabase";
 import { cleanEmail, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
-import { AFTER_AUTH_COOKIE, SESSION_COOKIE } from "../policy";
 import { requireViewer } from "../session";
 
 export interface FormState {
@@ -159,19 +158,23 @@ export async function logOut(): Promise<void> {
 }
 
 
+/**
+ * Request password recovery using an email OTP. The email's link only opens the code-entry page;
+ * opening it cannot consume the one-time token or create a browser session.
+ */
 export async function requestReset(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   if (email.error) return { fields: { email: email.error }, values: { email: email.value } };
-  const sent = { ok: true, message: `If ${email.value} has a HeapHop account, we've sent it a link to choose a new password. Open it on this device.` };
+  const sent = { ok: true, message: `If ${email.value} has a HeapHop account, we've sent a six-digit password reset code. Enter it on the password page.` };
   try {
     if (!(await allow("resetIp", await clientIp())) || !(await allow("resetEmail", email.value))) return { error: TOO_MANY, values: { email: email.value } };
-    (await cookies()).set(AFTER_AUTH_COOKIE, "/reset-password", { ...SESSION_COOKIE, maxAge: 60 * 30 });
-    const supabase = await serverSupabase();
-    const { error } = await supabase.auth.resetPasswordForEmail(email.value, { redirectTo: `${await siteOrigin()}/auth/callback`, captchaToken: captchaToken(form) });
+    const supabase = bareSupabase();
+    const { error } = await supabase.auth.resetPasswordForEmail(email.value, {
+      redirectTo: `${await siteOrigin()}/reset-password`,
+      captchaToken: captchaToken(form),
+    });
     if (error) {
       logCode("reset", error);
-      // A failed CAPTCHA is the sender's own problem to fix, so unlike a missing account it is
-      // surfaced rather than hidden behind the uniform success message.
       if (isCaptchaError(error)) return { error: CAPTCHA, values: { email: email.value } };
       if (error.status === 429) return { error: "We can't send more emails right now. Try again in an hour.", values: { email: email.value } };
     }
@@ -179,23 +182,98 @@ export async function requestReset(_prev: FormState, form: FormData): Promise<Fo
     console.warn(`[auth] reset: ${(e as Error).name}`);
     return { error: BROKEN, values: { email: email.value } };
   }
-  // The same answer whether or not the email has an account.
   return sent;
 }
 
+/**
+ * Verify a password-recovery OTP and set the password in a throwaway Auth client.
+ * The client never reads or writes the browser's cookies, so a visitor already signed in as an
+ * administrator cannot accidentally turn this flow into that administrator's session.
+ */
 export async function setNewPassword(_prev: FormState, form: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/reset-password");
+  const email = cleanEmail(form.get("email"));
+  const token = typeof form.get("token") === "string" ? String(form.get("token")).trim() : "";
   const password = form.get("password");
-  const problem = passwordProblem(password, viewer.email);
-  if (problem) return { fields: { password: problem } };
-  if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
-  if (!(await allow("passwordUser", viewer.id))) return { error: TOO_MANY };
-  const supabase = await serverSupabase();
-  const { error } = await supabase.auth.updateUser({ password: password as string });
-  if (error) {
-    logCode("new-password", error);
-    if (error.code === "same_password") return { fields: { password: "Choose a password you haven't used here." } };
-    return { error: BROKEN };
+  const values = { email: email.value };
+  const fields: NonNullable<FormState["fields"]> = {};
+  if (email.error) fields.email = email.error;
+  if (!/^\d{6}$/.test(token)) fields.code = "Enter the six-digit code from your email.";
+  const problem = passwordProblem(password, email.value);
+  if (problem) fields.password = problem;
+  if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
+  if (Object.keys(fields).length) return { fields, values };
+  try {
+    if (!(await allow("resetCodeIp", await clientIp())) || !(await allow("resetCodeEmail", email.value))) return { error: TOO_MANY, values };
+    const supabase = bareSupabase();
+    const { data, error } = await supabase.auth.verifyOtp({ email: email.value, token, type: "recovery" });
+    if (error || !data.user || data.user.email?.toLowerCase() !== email.value) {
+      logCode("reset-otp", error);
+      return { error: "That code is invalid or expired. Request a new code and try again.", values };
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("disabled").eq("id", data.user.id).maybeSingle();
+    if (profileError || !profile || profile.disabled) {
+      logCode("reset-profile", profileError);
+      return { error: "This account cannot reset its password. Contact HeapHop support.", values };
+    }
+    const { error: updateError } = await supabase.auth.updateUser({ password: password as string });
+    if (updateError) {
+      logCode("new-password", updateError);
+      if (updateError.code === "same_password") return { fields: { password: "Choose a password you haven't used here." }, values };
+      return { error: BROKEN, values };
+    }
+    return { ok: true, message: "Your password has been updated. Sign in with your new password." };
+  } catch (e) {
+    console.warn(`[auth] new-password: ${(e as Error).name}`);
+    return { error: BROKEN, values };
   }
-  return { ok: true, message: "Your password has been changed." };
+}
+
+/**
+ * Accept an administrator-issued teacher invitation with a manually entered OTP.
+ * A stateless client is deliberately used so this flow never adopts, replaces or signs out the
+ * browser's existing student, teacher or administrator session.
+ */
+export async function acceptTeacherInvitation(_prev: FormState, form: FormData): Promise<FormState> {
+  const email = cleanEmail(form.get("email"));
+  const token = typeof form.get("token") === "string" ? String(form.get("token")).trim() : "";
+  const password = form.get("password");
+  const values = { email: email.value };
+  const fields: NonNullable<FormState["fields"]> = {};
+  if (email.error) fields.email = email.error;
+  if (!/^\d{6}$/.test(token)) fields.code = "Enter the six-digit invitation code from your email.";
+  const problem = passwordProblem(password, email.value);
+  if (problem) fields.password = problem;
+  if (form.get("confirm") !== password) fields.confirm = "The two passwords don't match.";
+  if (Object.keys(fields).length) return { fields, values };
+
+  try {
+    if (!(await allow("teacherInviteCodeIp", await clientIp())) ||
+        !(await allow("teacherInviteCodeEmail", email.value))) return { error: TOO_MANY, values };
+    const supabase = bareSupabase();
+    const { data, error } = await supabase.auth.verifyOtp({ email: email.value, token, type: "invite" });
+    if (error || !data.user || data.user.email?.toLowerCase() !== email.value) {
+      logCode("teacher-invite-otp", error);
+      return { error: "That invitation code is invalid or expired. Ask the HeapHop administrator for a fresh invitation.", values };
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("role, disabled").eq("id", data.user.id).maybeSingle();
+    if (profileError || !profile || profile.role !== "teacher" || profile.disabled) {
+      logCode("teacher-invite-profile", profileError);
+      return { error: "This invitation is not attached to an active teacher account.", values };
+    }
+    const { error: updateError } = await supabase.auth.updateUser({ password: password as string });
+    if (updateError) {
+      logCode("teacher-invite-password", updateError);
+      if (updateError.code === "same_password") return { fields: { password: "Choose a password you haven't used here." }, values };
+      return { error: BROKEN, values };
+    }
+    return {
+      ok: true,
+      message: "Your teacher account is ready. Your current browser session was not changed. Log in using your teacher email and the password you just created.",
+    };
+  } catch (e) {
+    console.warn(`[auth] teacher-invite-accept: ${(e as Error).name}`);
+    return { error: BROKEN, values };
+  }
 }
