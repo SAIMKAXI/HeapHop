@@ -75,3 +75,22 @@ This is not a substitute for a restorable backup. No new off-site point-in-time 
 The Supabase organization is on the Free plan and has no spare active-project slot. The connected hosted staging workflow therefore skips deployment when its isolated test-project secrets are absent. Its green skipped status is not a connected hosted integration pass. The full migration chain and RLS behavior have been validated with disposable local Supabase/PostgreSQL in GitHub Actions.
 
 Do not add production credentials to the feature staging workflow. It remains branch-restricted and explicitly refuses the production project ref.
+
+## Authentication email template gate — 2026-12-09
+
+A separate OTP-based invitation/password setup fix is being prepared on branch
+`fix/teacher-invite-otp-session-isolation`. It requires two hosted Auth email templates in the
+existing Supabase project before the new application release is safe:
+
+- **Invite user** → copy `supabase/templates/invite.html`
+- **Reset Password** → copy `supabase/templates/recovery.html`
+
+Use the exact dashboard steps in `docs/teacher-cms/AUTH-EMAIL-TEMPLATES.md`. Both templates must
+show `{{ .Token }}` and link to `{{ .RedirectTo }}`. Do not use `{{ .ConfirmationURL }}` for
+these two flows. The repository contains the templates and local Supabase config, but the
+connected Supabase tools do not expose hosted Auth email-template read/write operations; this
+Production setting cannot be applied or verified through the current integration.
+
+**Do not merge/deploy the new invite-acceptance app flow to Production until both hosted templates
+have been saved.** The current Production app and its existing email templates remain unchanged
+during this branch work.
