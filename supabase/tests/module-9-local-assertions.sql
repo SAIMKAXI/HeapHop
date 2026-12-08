@@ -128,7 +128,7 @@ where id = 'a1111111-1111-4111-8111-111111111111';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from public.teacher_materials;
@@ -137,7 +137,7 @@ begin
     raise exception 'Disabled teacher storage objects must not be readable by enrolled students';
   end if;
 end
-$;
+$$;
 commit;
 update public.profiles set disabled = false
 where id = 'a1111111-1111-4111-8111-111111111111';
