@@ -40,7 +40,13 @@ In PowerShell, use a private directory outside the repository. Keep the connecti
 ```powershell
 $BackupDir = Join-Path $HOME ("heaphop-prod-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
-$env:HEAPHOP_DB_URL = Read-Host "Paste the production Session Pooler connection string"
+$secureUrl = Read-Host "Paste the production Session Pooler connection string" -AsSecureString
+$urlPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureUrl)
+try {
+  $env:HEAPHOP_DB_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($urlPtr)
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($urlPtr)
+}
 ```
 
 Then generate the three logical backup files:
