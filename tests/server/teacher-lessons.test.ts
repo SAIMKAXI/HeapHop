@@ -99,8 +99,17 @@ test("teacher checkpoints must be unique but may follow backward source-line jum
   }));
   assert.match(duplicate.fields.checkpoints ?? "", /only be used once/);
 
+  const loopCode = [
+    "int main() {",
+    "  int count = 0;",
+    "  while (count < 2) {",
+    "    count = count + 1;",
+    "  }",
+    "  return 0;",
+    "}",
+  ].join("\\n");
   const loopOrder = validateTeacherLessonDraft(form({
-    ...valid, checkpointLine: ["4", "3"], checkpointOccurrence: ["1", "2"],
+    ...valid, code: loopCode, checkpointLine: ["4", "3"], checkpointOccurrence: ["1", "2"],
     checkpointTitle: ["First loop body", "Second loop condition"],
     checkpointText: ["The loop body has run once.", "The loop condition is checked again."],
     checkpointPredict: ["", ""],
