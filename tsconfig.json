@@ -44,6 +44,7 @@
     "out",
     ".next",
     "dist",
-    "vscode-extension"
+    "vscode-extension",
+    "supabase/functions/admin-create-teacher/index.ts"
   ]
 }

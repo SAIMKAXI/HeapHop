@@ -334,3 +334,20 @@ Post-migration verification:
 - Existing Auth users and profiles remain at five each; no teacher profiles or CMS content exist yet.
 
 Backup note: no local CLI export or off-site logical backup was created because the owner asked not to require local commands. The project is on Supabase Free, which does not include scheduled daily backups. The applied changes are additive and did not delete or rewrite existing account/profile rows. See `PRODUCTION-ROLLOUT.md` for the remaining deployment and rollback boundary.
+
+
+## Production teacher-invitation repair
+
+**Status:** implementation prepared on `fix/teacher-invitation-edge-function`; Supabase Edge Function is deployed to the existing production project. The Vercel app change is pending the reviewed hotfix merge and Production deployment.
+
+Files changed:
+- `supabase/functions/admin-create-teacher/index.ts` — invite endpoint with in-function JWT validation; checks the caller's active admin profile, enforces an endpoint-level rate limit, provisions the teacher role/workspace, and cleans up a partial account if provisioning fails.
+  - Supabase JS is pinned to `2.119.2` for repeatable Edge Function builds.
+- `supabase/functions/admin-create-teacher/validation.ts` — shared input and redirect validation.
+- `src/server/actions/admin.ts` — sends the authenticated admin session to the Edge Function; no privileged Supabase key is required in Vercel.
+- `supabase/config.toml` — disables gateway-level JWT validation for this function because the project issues ES256 session tokens; the function validates each bearer token with Supabase Auth `getUser()` before checking the admin profile or using privileged access.
+- `tests/server/teacher-invite-input.test.ts` — input and redirect allow-list tests.
+- `tsconfig.json` — excludes the Deno entrypoint from the Next.js TypeScript project.
+- `eslint.config.mjs` — excludes the Deno entrypoint from the Next.js ESLint scope.
+
+Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The Edge gateway's `verify_jwt` check is disabled to avoid rejecting the project's asymmetric ES256 session tokens. The function itself extracts the bearer token and validates it with `auth.getUser()`; only then does it check the active admin role and disabled status before using the privileged client. The function rejects missing/invalid tokens and is not an unauthenticated invite endpoint.

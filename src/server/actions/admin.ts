@@ -3,10 +3,8 @@
 // admin_set_disabled(), admin_merge_university() and admin_add_university() refuse anyone
 // who is not an admin, whatever request they send.
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { requireViewer } from "../session";
 import { serverSupabase } from "../supabase";
-import { adminSupabase } from "../supabase-admin";
 import { allow } from "../rate-limit";
 import { cleanEmail, cleanName, cleanUniversity, isUuid } from "../validate";
 import type { FormState } from "./auth";
@@ -14,32 +12,7 @@ import type { FormState } from "./auth";
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
 const TEACHER_INVITE_BROKEN = "Couldn't create the teacher account. Please check the server configuration and try again.";
 
-async function teacherInviteRedirectTo(): Promise<string> {
-  const configured = process.env.SITE_URL;
-  if (configured) {
-    const site = new URL(configured);
-    if (site.protocol !== "https:" && !(site.protocol === "http:" && site.hostname === "localhost")) {
-      throw new Error("SITE_URL must use HTTPS.");
-    }
-    return new URL("/auth/callback?next=%2Freset-password", site.origin).toString();
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SITE_URL must be configured before sending teacher invitations.");
-  }
-
-  const requestHeaders = await headers();
-  const host = (requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "")
-    .split(",")[0].trim();
-  const protocol = (requestHeaders.get("x-forwarded-proto") ?? "http").split(",")[0].trim().toLowerCase();
-  if (!host || host.includes("/") || host.includes("\\") || /\s/.test(host) ||
-      (protocol !== "https" && !(protocol === "http" && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))))) {
-    throw new Error("Cannot determine a safe invitation redirect URL.");
-  }
-  return new URL("/auth/callback?next=%2Freset-password", `${protocol}://${host}`).toString();
-}
-
-/** Admin: invite a teacher, promote the profile, and verify its private workspace. */
+/** Admin: invite a teacher through a JWT-verified Supabase Edge Function. */
 export async function createTeacher(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/admin");
   if (viewer.role !== "admin") return { error: "Not allowed." };
@@ -57,70 +30,47 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
   try {
     if (!(await allow("adminCreateTeacher", viewer.id))) return { error: TOO_MANY, values };
 
-    const admin = adminSupabase();
+    const configuredSite = process.env.SITE_URL;
+    if (!configuredSite) throw new Error("SITE_URL is not configured.");
+    const site = new URL(configuredSite);
+    if (site.protocol !== "https:" || site.origin !== "https://heaphop.vercel.app") {
+      throw new Error("SITE_URL is not the approved production origin.");
+    }
+    const redirectTo = new URL("/auth/callback?next=%2Freset-password", site.origin).toString();
 
-    // Fail before sending an invitation if Module 1's workspace migration is not deployed.
-    const { error: workspaceTableError } = await admin
-      .from("teacher_workspaces")
-      .select("id")
-      .limit(1);
-    if (workspaceTableError) {
-      console.warn(`[admin] teacher-workspace-preflight: ${workspaceTableError.code ?? "error"}`);
-      return { error: "Teacher workspace setup is not available yet. Complete the CMS database migration first.", values };
+    const supabase = await serverSupabase();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) {
+      console.warn(`[admin] teacher-invite-session: ${sessionError?.name ?? "missing"}`);
+      return { error: "Your admin session has expired. Sign in again and retry.", values };
     }
 
-    const { data: existing, error: lookupError } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("email", email.value)
-      .maybeSingle();
-    if (lookupError) {
-      console.warn(`[admin] teacher-email-lookup: ${lookupError.code ?? "error"}`);
+    const { data: result, error: invokeError } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
+      "admin-create-teacher",
+      {
+        body: { fullName: fullName.value, email: email.value, university: university.value, redirectTo },
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    if (invokeError || !result) {
+      console.warn(`[admin] teacher-invite-function: ${invokeError?.name ?? "no-response"}`);
       return { error: TEACHER_INVITE_BROKEN, values };
     }
-    if (existing) return { fields: { email: "An account with this email already exists." }, values };
 
-    const { data, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email.value, {
-      data: { full_name: fullName.value, university: university.value },
-      redirectTo: await teacherInviteRedirectTo(),
-    });
-    if (inviteError || !data.user) {
-      if (inviteError) console.warn(`[admin] teacher-invite: ${inviteError.code ?? "error"} (${inviteError.status ?? "-"})`);
-      if (inviteError?.status === 429 || inviteError?.code === "over_email_send_rate_limit") {
-        return { error: "The invitation email limit has been reached. Try again later.", values };
-      }
-      if (inviteError?.code === "user_already_exists" || inviteError?.status === 422) {
+    if (!result.ok) {
+      if (result.code === "email_exists") {
         return { fields: { email: "An account with this email already exists." }, values };
       }
-      return { error: TEACHER_INVITE_BROKEN, values };
-    }
-
-    const teacherId = data.user.id;
-    const { data: promoted, error: promoteError } = await admin
-      .from("profiles")
-      .update({ role: "teacher" })
-      .eq("id", teacherId)
-      .select("id")
-      .maybeSingle();
-
-    if (promoteError || !promoted) {
-      if (promoteError) console.warn(`[admin] teacher-promotion: ${promoteError.code ?? "error"}`);
-      const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-      if (cleanupError) console.warn(`[admin] teacher-invite-cleanup: ${cleanupError.code ?? "error"}`);
-      return { error: TEACHER_INVITE_BROKEN, values };
-    }
-
-    // Module 1's profile trigger must have provisioned the workspace on promotion.
-    const { data: workspace, error: workspaceError } = await admin
-      .from("teacher_workspaces")
-      .select("id")
-      .eq("teacher_id", teacherId)
-      .maybeSingle();
-
-    if (workspaceError || !workspace) {
-      if (workspaceError) console.warn(`[admin] teacher-workspace-check: ${workspaceError.code ?? "error"}`);
-      const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-      if (cleanupError) console.warn(`[admin] teacher-invite-cleanup: ${cleanupError.code ?? "error"}`);
+      if (result.code === "rate_limited") return { error: TOO_MANY, values };
+      if (result.code === "email_send_rate_limit") {
+        return { error: "The invitation email limit has been reached. Try again later.", values };
+      }
+      if (result.code === "workspace_not_ready") {
+        return { error: "Teacher workspace setup is not available yet. Complete the CMS database migration first.", values };
+      }
+      if (result.code === "unauthorized" || result.code === "forbidden") return { error: "Not allowed.", values };
       return { error: TEACHER_INVITE_BROKEN, values };
     }
 
@@ -131,7 +81,6 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
     return { error: TEACHER_INVITE_BROKEN, values };
   }
 }
-
 
 /**
  * Admin: permanently delete another account. Only a signed-in admin (checked again in the
