@@ -94,3 +94,19 @@ Production setting cannot be applied or verified through the current integration
 **Do not merge/deploy the new invite-acceptance app flow to Production until both hosted templates
 have been saved.** The current Production app and its existing email templates remain unchanged
 during this branch work.
+
+## Required deployment order for the OTP invitation fix
+
+1. Save both hosted Auth email templates and add the exact redirect URLs listed in
+   `AUTH-EMAIL-TEMPLATES.md`.
+2. Deploy the updated `admin-create-teacher` Supabase Edge Function from this branch
+   (the redirect validator accepts both the new activation page and the exact legacy callback).
+   Do this before updating the Vercel app: the current production Edge Function version only
+   allows the legacy callback redirect.
+3. Merge the reviewed PR and verify Vercel Production is deployed from the merge commit.
+4. Test one designated teacher invitation end-to-end in a separate browser profile. Confirm
+   the new teacher's password works, the original administrator session remains unchanged,
+   and an already-consumed OTP cannot be replayed.
+
+The Edge Function deployment is code-only and requires no database migration. Do not send new
+invitations from the new app until both hosted templates are saved.
