@@ -122,5 +122,6 @@ test("teacher checkpoints must be unique but may follow backward source-line jum
 
 test("classroom invite operations have conservative per-account rate limits", () => {
   assert.deepEqual(RULES.teacherRotateClassroomCode, { max: 5, seconds: 3600 });
+  assert.deepEqual(RULES.teacherShareLesson, { max: 30, seconds: 3600 });
   assert.deepEqual(RULES.studentJoinClassroom, { max: 10, seconds: 3600 });
 });
