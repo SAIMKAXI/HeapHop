@@ -34,12 +34,13 @@ test("teacher invite payload rejects unsafe or invalid input", () => {
   }), null);
 });
 
-test("teacher invite redirect accepts only the production password-reset callback", () => {
+test("teacher invite redirect accepts only the public OTP acceptance page", () => {
   assert.equal(
-    isSafeTeacherInviteRedirect("https://heaphop.vercel.app/auth/callback?next=%2Freset-password"),
+    isSafeTeacherInviteRedirect("https://heaphop.vercel.app/accept-teacher-invitation"),
     true,
   );
-  assert.equal(isSafeTeacherInviteRedirect("https://evil.example/auth/callback?next=%2Freset-password"), false);
-  assert.equal(isSafeTeacherInviteRedirect("https://heaphop.vercel.app/auth/callback?next=https://evil.example"), false);
+  assert.equal(isSafeTeacherInviteRedirect("https://evil.example/accept-teacher-invitation"), false);
+  assert.equal(isSafeTeacherInviteRedirect("https://heaphop.vercel.app/accept-teacher-invitation?next=https://evil.example"), false);
+  assert.equal(isSafeTeacherInviteRedirect("https://heaphop.vercel.app/auth/callback?next=%2Freset-password"), false);
   assert.equal(isSafeTeacherInviteRedirect("https://heaphop.vercel.app/"), false);
 });
