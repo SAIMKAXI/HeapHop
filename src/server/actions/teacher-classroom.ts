@@ -36,6 +36,7 @@ export async function shareTeacherLesson(form: FormData): Promise<void> {
   const shared = form.get("shared") === "1";
   if (!isUuid(lessonId)) redirect("/teacher/classroom?error=1");
   try {
+    if (!(await allow("teacherShareLesson", viewer.id))) redirect("/teacher/classroom?error=rate");
     const { data, error } = await (await serverSupabase()).from("teacher_lessons")
       .update({ shared_at: shared ? new Date().toISOString() : null })
       .eq("id", lessonId).eq("teacher_id", viewer.id).select("id").maybeSingle();
