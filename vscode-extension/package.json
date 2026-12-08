@@ -1,8 +1,8 @@
 {
   "name": "heaphop",
   "displayName": "HeapHop: C++ Memory Visualizer",
-  "description": "See your C++ linked lists, trees, vectors, stacks and maps come alive: step through the program and watch the stack, the heap, every node and every pointer change.",
-  "version": "1.1.4",
+  "description": "See your C++ linked lists, trees, vectors, stacks, maps and unordered containers come alive: step through the program and watch the stack, the heap, every node and every pointer change.",
+  "version": "1.1.5",
   "publisher": "heaphop",
   "license": "SEE LICENSE IN LICENSE.txt",
   "private": true,
@@ -41,7 +41,9 @@
     "stl",
     "avl tree",
     "visualizer",
-    "dsa"
+    "dsa",
+    "unordered_map",
+    "unordered_set"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [

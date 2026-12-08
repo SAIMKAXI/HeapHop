@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@/core/interpreter";
 import { isFromPanel } from "../src/protocol";
-import { isCppDocument, panelHtml, problemsFor } from "../src/logic";
+import { isCppDocument, normalizeUnorderedTypes, panelHtml, problemsFor } from "../src/logic";
 import { summarize } from "../webview/summary";
 
 const root = join(__dirname, "..");
@@ -43,13 +43,65 @@ test("malformed or unknown panel messages are dropped", () => {
 
 // ---- what goes into the Problems panel -----------------------------------------
 
-test("code HeapHop cannot run is an error on its line", () => {
+test("the underlying interpreter still rejects unordered_map without the extension compatibility pass", () => {
   const r = run("#include <iostream>\n#include <unordered_map>\nusing namespace std;\nint main() {\n  unordered_map<int, int> m;\n}", undefined, "", STL);
   const [p] = problemsFor(summarize(r), null);
   assert.equal(p.line, 5);
   assert.equal(p.severity, "error");
   assert.match(p.message, /^HeapHop: "unordered_map<\.\.\.>"/);
   assert.doesNotMatch(p.message, /Line 5:/, "the line number is not repeated: the squiggle is on it");
+});
+
+
+
+test("the compatibility pass rewrites only default unordered container template arguments", () => {
+  const source = [
+    "#include <unordered_map>",
+    "// unordered_map<int, int> remains a comment",
+    'const char* text = "unordered_set<int>";',
+    "char marker = 'x';",
+    'const char* raw = R"tag(unordered_map<int, int>)tag";',
+    "std::unordered_map < int, std::vector<std::pair<int, int>> > values;",
+    "unordered_set<int> ids;",
+    "unordered_map<int, int, CustomHash> customMap;",
+    "unordered_set<int, CustomHash> customSet;",
+  ].join("\n");
+  const expected = source
+    .replace("std::unordered_map <", "std::map <")
+    .replace("unordered_set<int> ids;", "set<int> ids;");
+  const normalized = normalizeUnorderedTypes(source);
+  assert.equal(normalized, expected);
+  assert.equal(normalized.split("\n").length, source.split("\n").length, "source line numbers remain aligned");
+});
+
+test("default unordered_map and unordered_set programs run through the extension model", () => {
+  const source = [
+    "#include <iostream>",
+    "#include <unordered_map>",
+    "#include <unordered_set>",
+    "using namespace std;",
+    "int main() {",
+    "  unordered_map<int, int> scores;",
+    "  scores[2] = 20;",
+    "  scores[1] = 10;",
+    '  cout << scores[1] << " " << scores.size() << endl;',
+    "  unordered_set<int> seen;",
+    "  seen.insert(7);",
+    '  cout << seen.count(7) << " " << seen.count(3) << endl;',
+    "  return 0;",
+    "}",
+  ].join("\n");
+  const normalized = normalizeUnorderedTypes(source);
+  const result = run(normalized, undefined, "", STL);
+  assert.equal(result.ok, true, result.ok ? undefined : result.error.message);
+  if (!result.ok) return;
+  assert.equal(result.trace.status, "completed", result.trace.notice);
+  assert.equal(result.trace.output, "10 2\n1 0\n");
+});
+
+test("the VS Code extension normalizes source before posting a run to its panel", () => {
+  const source = readFileSync(join(root, "src", "extension.ts"), "utf8");
+  assert.match(source, /code:\s*normalizeUnorderedTypes\(doc\.getText\(\)\)/);
 });
 
 test("a crash is a warning on the crash line, with the reason", () => {
