@@ -1,9 +1,9 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import { rotateClassroomCode, shareTeacherLesson, shareTeacherMaterial } from "@/server/actions/teacher-classroom";
+import { removeClassroomMember, rotateClassroomCode, shareTeacherLesson, shareTeacherMaterial } from "@/server/actions/teacher-classroom";
 
 type Lesson = { id: string; title: string; shared_at: string | null };
-type Member = { student_id: string; joined_at: string };
+type Member = { student_id: string; full_name: string; university: string; joined_at: string };
 type Material = { id: string; title: string; file_name: string; shared_at: string | null; size_bytes: number };
 const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
 const button = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent";
@@ -33,8 +33,20 @@ export function TeacherClassroomView({ name, inviteCode, members, lessons, mater
           <h2 className="font-bold">Enrolled students</h2>
           <p className="mt-2 text-sm text-muted-foreground">{members.length} student{members.length === 1 ? "" : "s"} joined</p>
           {members.length ? <ul className="mt-4 divide-y divide-card-border">{members.map((m) =>
-            <li key={m.student_id} className="py-3 text-sm"><span className="font-mono">{m.student_id.slice(0, 8)}…</span>
-              <span className="ml-2 text-xs text-muted-foreground">Joined {new Date(m.joined_at).toLocaleDateString()}</span></li>)}</ul>
+            <li key={m.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-classroom-member={m.student_id}>
+              <div className="min-w-0">
+                <p className="font-semibold">{m.full_name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined {new Date(m.joined_at).toLocaleDateString()}</p>
+              </div>
+              <details className="relative">
+                <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger">Remove…</summary>
+                <form action={removeClassroomMember} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
+                  <input type="hidden" name="studentId" value={m.student_id} />
+                  <p className="text-xs leading-5 text-muted-foreground">Remove {m.full_name} from this classroom? They will immediately lose access to lessons and files you shared.</p>
+                  <button type="submit" className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Remove student</button>
+                </form>
+              </details>
+            </li>)}</ul>
             : <p className="mt-4 rounded-lg bg-background p-4 text-sm text-muted-foreground">No students have joined yet.</p>}
         </div>
       </section>
