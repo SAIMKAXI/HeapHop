@@ -24,6 +24,7 @@ export default async function TeacherClassroomPage({ searchParams }: {
     : query.joined === "1" ? "Classroom settings updated."
     : query.updated === "1" ? "Sharing settings updated."
     : query.removed === "1" ? "Student removed from your classroom."
+    : query.error === "rate" ? "Too many classroom changes. Try again later."
     : query.error ? "That classroom change could not be completed."
     : undefined;
   return <TeacherClassroomView name={classroom.name} inviteCode={String(inviteCode ?? "")}
