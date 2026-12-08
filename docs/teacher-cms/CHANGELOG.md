@@ -253,3 +253,33 @@ Security and scope:
 - The teacher workspace E2E assertion now matches the current private-draft UI copy.
 - The disposable Supabase stack uses ports `55420–55429` to avoid collisions with other services on GitHub-hosted runners.
 - Supabase CLI v3.5.0 config uses `[local_smtp]` instead of the retired `[inbucket]` section.
+
+
+## Cross-module audit follow-up — 2026-12-08
+
+**Scope:** full review of the teacher CMS feature branch, including role/session checks, RLS and storage policies, lesson authoring/preview, classroom enrollment/sharing, material discovery/download, and the diff against `main`. No production branch, Supabase project, or merge target was changed.
+
+### Findings corrected
+
+- `supabase/migrations/20261208210000_teacher_cms_access_review_fixes.sql` — shared lessons, classroom visibility, material access and invite-code joins now all require the owning teacher to remain active and retain the teacher role. Added safe roster/student-classroom RPCs returning names and university only, never profile email addresses.
+- `supabase/tests/module-8-local-assertions.sql` and `supabase/tests/module-9-local-assertions.sql` — cover inactive/demoted teacher revocation, safe roster identity, membership removal, unshare revocation, and disabled-owner storage access. Module 9 now seeds its own enrollment fixture rather than relying on Module 8's deliberately removed fixture membership.
+- `src/app/teacher/classroom/page.tsx`, `src/app/teacher/classroom/teacher-classroom-view.tsx`, `src/app/classroom/page.tsx`, `src/app/classroom/student-classroom-view.tsx`, `src/server/actions/teacher-classroom.ts`, and `src/server/rate-limit.ts` — teacher roster shows student name/university and supports rate-limited removal; students see which teacher's classroom they joined; lesson sharing and member removal are rate-limited.
+- `src/core/teacher-lessons.ts`, `tests/server/teacher-lessons.test.ts`, and `tests/core/teacher-preview.test.ts` — checkpoint authoring no longer assumes source-line numbers always increase; loops can revisit earlier lines, while the actual preview trace remains responsible for validating execution order.
+- `tests/e2e/accounts.test.mjs` — corrected the profile-menu selector to query all menu items, fixing the pre-existing header regression test failure.
+- `src/app/classroom/page.tsx` — added explicit typing for the safe classroom RPC result.
+
+### Verification snapshot
+
+- `teacher-cms-database`: passed (Module 1 PostgreSQL/RLS assertions).
+- `teacher-cms-local-supabase`: passed at commit `4c8a0799d3ca29af12bcca18be05b19ccc71c725`; full migration chain applied and Module 3, 4, 8 and 9 local assertions passed.
+- VS Code extension `check` and `.vsix` packaging: passed at the same commit.
+- Vercel Preview deployment: successful. The Preview's Supabase target guard remains fail-closed.
+- `check` (full website typecheck/build/browser regression suite): in progress at the time of this snapshot; do not treat this entry as a pass.
+- The dedicated hosted Supabase test project is still unavailable under the current Free-plan project limit. The staging migration workflow therefore succeeds by skipping its deploy step when the dedicated project secrets are absent. No production Supabase target is used.
+
+### Remaining review notes before merge
+
+- Current `main` is the feature branch's ancestor: `main` is 0 commits behind and the feature branch is ahead. The snapshot is therefore fast-forwardable with no present Git merge conflict; future commits to `main` may change that.
+- The Learn-home Classroom materials list does not yet attribute each file to the teacher who shared it. The Classroom page itself does show teacher identity. This is a non-security UI clarity improvement.
+- Browser E2E currently exercises teacher workspace/lesson authoring and the material-upload page access boundary, but does not drive the complete live invitation-email, student join/share, actual file-upload and download sequence against a hosted test project. SQL/RLS and file-validation tests cover important boundaries, but hosted integration testing remains pending.
+- Do not merge until the full `check` result is green and the hosted or explicitly selected test-environment user journeys have been accepted. Keep `main` and production Supabase untouched until then.
