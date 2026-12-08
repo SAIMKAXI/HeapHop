@@ -107,7 +107,7 @@ test("teacher checkpoints must be unique but may follow backward source-line jum
     "  }",
     "  return 0;",
     "}",
-  ].join("\\n");
+  ].join("\n");
   const loopOrder = validateTeacherLessonDraft(form({
     ...valid, code: loopCode, checkpointLine: ["4", "3"], checkpointOccurrence: ["1", "2"],
     checkpointTitle: ["First loop body", "Second loop condition"],
