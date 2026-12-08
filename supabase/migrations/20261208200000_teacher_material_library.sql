@@ -49,7 +49,7 @@ create policy "active teachers read own materials"
   );
 
 create or replace function private.student_can_read_teacher_materials(p_teacher_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $teacher_materials$
   select exists (
     select 1
     from public.teacher_classroom_memberships membership
@@ -61,7 +61,7 @@ returns boolean language sql stable security definer set search_path = '' as $
       and student.role = 'student'::public.app_role and not student.disabled
       and teacher.role = 'teacher'::public.app_role and not teacher.disabled
   );
-$;
+$teacher_materials$;
 revoke all on function private.student_can_read_teacher_materials(uuid) from public, anon;
 grant execute on function private.student_can_read_teacher_materials(uuid) to authenticated;
 
