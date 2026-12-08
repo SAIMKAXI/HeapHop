@@ -38,6 +38,14 @@ begin
 end;
 $$;
 
+-- Module 8's final removal assertion leaves the student unenrolled.
+-- Recreate this module's own enrollment fixture instead of depending on prior test state.
+insert into public.teacher_classroom_memberships (classroom_id, student_id)
+select classroom.id, 'c3333333-3333-4333-8333-333333333333'
+from public.teacher_classrooms classroom
+where classroom.teacher_id = 'a1111111-1111-4111-8111-111111111111'
+on conflict (classroom_id, student_id) do nothing;
+
 insert into public.teacher_materials (
   id, teacher_id, title, description, file_name, file_extension, mime_type, storage_path, size_bytes, shared_at
 ) values
