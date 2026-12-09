@@ -30,3 +30,6 @@ verify_jwt = false # The function verifies the user JWT with Auth getUser() to s
 
 [functions.teacher-password-change]
 verify_jwt = false # This function verifies the bearer JWT itself to support asymmetric signing keys.
+
+[functions.admin-delete-teacher]
+verify_jwt = false # The function validates the bearer JWT with Auth getUser().
