@@ -141,3 +141,102 @@ create policy "teachers remove own classroom materials"
     and (select private.teacher_password_ready())
     and exists (select 1 from public.profiles p
       where p.id = (select auth.uid()) and p.role = 'teacher'::public.app_role and not p.disabled));
+
+-- SECURITY DEFINER classroom RPCs also need the trusted first-login gate. Table
+-- policies cannot protect these function bodies because they execute as the owner.
+create or replace function public.teacher_classroom_invite_code()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  result text;
+begin
+  if not (select private.teacher_password_ready()) then
+    raise exception 'change your initial password first' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = 'teacher'::public.app_role
+      and not p.disabled
+  ) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  select c.join_code into result
+  from public.teacher_classrooms c
+  where c.teacher_id = (select auth.uid());
+  if result is null then
+    raise exception 'classroom unavailable' using errcode = 'P0002';
+  end if;
+  return result;
+end;
+$$;
+
+create or replace function public.rotate_teacher_classroom_invite_code()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  result text;
+begin
+  if not (select private.teacher_password_ready()) then
+    raise exception 'change your initial password first' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = 'teacher'::public.app_role
+      and not p.disabled
+  ) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  update public.teacher_classrooms
+  set join_code = upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 10))
+  where teacher_id = (select auth.uid())
+  returning join_code into result;
+  if result is null then
+    raise exception 'classroom unavailable' using errcode = 'P0002';
+  end if;
+  return result;
+end;
+$$;
+
+create or replace function public.teacher_classroom_roster()
+returns table (
+  student_id uuid,
+  full_name text,
+  university text,
+  joined_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select private.teacher_password_ready()) then
+    raise exception 'change your initial password first' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role = 'teacher'::public.app_role
+      and not p.disabled
+  ) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+
+  return query
+    select student_profile.id, student_profile.full_name, student_profile.university, membership.joined_at
+    from public.teacher_classroom_memberships membership
+    join public.teacher_classrooms classroom on classroom.id = membership.classroom_id
+    join public.profiles student_profile on student_profile.id = membership.student_id
+    where classroom.teacher_id = (select auth.uid())
+    order by membership.joined_at desc;
+end;
+$$;
