@@ -98,9 +98,10 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Deleting your files and account">
           <p>
-            Teachers can delete their own uploaded materials from the Teacher workspace. They can also stop sharing a
-            material; that removes future access through HeapHop for students in the classroom. It cannot remove a copy
-            someone already downloaded.
+            Teachers can delete their own uploaded materials from the Teacher workspace. HeapHop removes the material
+            record and requests removal of the stored file; if the storage service reports a cleanup error, the file may
+            need administrator follow-up. Teachers can also stop sharing a material; that removes future access through
+            HeapHop for classroom students, but it cannot remove a copy someone already downloaded.
           </p>
           <p>
             To request account deletion, email us from the email address associated with the account so we can verify the
