@@ -1,6 +1,16 @@
 export const TEACHER_MATERIAL_BUCKET = "teacher-materials";
 export const TEACHER_MATERIAL_MAX_BYTES = 20 * 1024 * 1024;
 
+export const TEACHER_MATERIAL_TOPICS = [
+  { value: "sorting", label: "Sorting & Big-O" }, { value: "lists", label: "Linked lists" },
+  { value: "doubly", label: "Doubly & circular lists" }, { value: "stacks", label: "Stacks" },
+  { value: "queues", label: "Queues" }, { value: "bst", label: "Binary search trees" },
+  { value: "avl", label: "AVL trees" }, { value: "heaps", label: "Heaps & priority queues" },
+  { value: "graphs", label: "Graphs" },
+] as const;
+export type TeacherMaterialTopic = typeof TEACHER_MATERIAL_TOPICS[number]["value"];
+const TEACHER_MATERIAL_TOPIC_VALUES = new Set<string>(TEACHER_MATERIAL_TOPICS.map((topic) => topic.value));
+
 export const TEACHER_MATERIAL_TYPES = {
   pdf: { extension: "pdf", mimeType: "application/pdf", label: "PDF" },
   docx: { extension: "docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", label: "Word document" },
@@ -23,6 +33,7 @@ export interface TeacherMaterialInput {
   mimeType: TeacherMaterialMime;
   sizeBytes: number;
   bytes: Uint8Array;
+  topicSlug: TeacherMaterialTopic | null;
 }
 
 export interface TeacherMaterialFieldErrors {
@@ -73,6 +84,7 @@ export function validateTeacherMaterial(input: {
   fileName: unknown;
   fileSize: unknown;
   bytes: Uint8Array;
+  topicSlug?: unknown;
 }): TeacherMaterialValidation {
   const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
   const description = typeof input.description === "string" ? input.description.trim() : "";
@@ -97,6 +109,8 @@ export function validateTeacherMaterial(input: {
     : undefined;
 
   if (!errors.file && !extension) errors.file = "Only PDF, DOCX, C++, header and TXT files are supported.";
+  const topicSlug = typeof input.topicSlug === "string" && input.topicSlug.trim() ? input.topicSlug.trim() : null;
+  if (topicSlug && !TEACHER_MATERIAL_TOPIC_VALUES.has(topicSlug)) errors.file = "Choose a valid Learn module or keep this file in your private library.";
   if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
     || input.fileSize < 1 || input.fileSize > TEACHER_MATERIAL_MAX_BYTES)) {
     errors.file = "Files must be between 1 byte and 20 MiB.";
@@ -120,6 +134,7 @@ export function validateTeacherMaterial(input: {
       mimeType: spec.mimeType,
       sizeBytes: input.fileSize as number,
       bytes: input.bytes,
+      topicSlug: topicSlug as TeacherMaterialTopic | null,
     },
   };
 }
@@ -133,5 +148,6 @@ export interface TeacherMaterialRecord {
   mime_type: TeacherMaterialMime;
   size_bytes: number;
   shared_at: string | null;
+  topic_slug: TeacherMaterialTopic | null;
   created_at: string;
 }
