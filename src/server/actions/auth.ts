@@ -84,7 +84,7 @@ const DISABLED = "Your account has been disabled.";
 export async function logIn(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   const password = form.get("password");
-  const next = safeNext(form.get("next"));
+  let next = safeNext(form.get("next"));
   const values = { email: email.value };
   if (email.error || typeof password !== "string" || !password) return { error: "Enter your email and password.", values };
   if (password.length > 200) return { error: "Email or password is wrong.", values };
@@ -112,6 +112,9 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
       await supabase.auth.signOut();
       const reference = await referenceFor(data.user.email ?? email.value);
       return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewMailto(reference) } };
+    }
+    if (data.user.app_metadata?.must_change_password === true) {
+      next = "/change-password";
     }
     mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
   } catch (e) {
@@ -198,4 +201,44 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
     return { error: BROKEN };
   }
   return { ok: true, message: "Your password has been changed." };
+}
+
+
+/** Teacher first-login password rotation. Password and trusted marker change together in Auth. */
+export async function changeTeacherPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/change-password");
+  if (viewer.role !== "teacher" || !viewer.mustChangePassword) redirect("/teacher");
+  const password = form.get("password");
+  const problem = passwordProblem(password, viewer.email);
+  if (problem) return { fields: { password: problem } };
+  if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
+  if (!(await allow("teacherPasswordChange", viewer.id))) return { error: TOO_MANY };
+
+  const supabase = await serverSupabase();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (sessionError || !accessToken) return { error: "Your session has expired. Log in again with the initial password." };
+  const { data: result, error } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
+    "teacher-password-change",
+    { body: { password }, headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (error || !result) {
+    console.warn(`[auth] teacher-password-change: ${error?.name ?? "no-response"}`);
+    return { error: BROKEN };
+  }
+  if (!result.ok) {
+    if (result.code === "rate_limited") return { error: TOO_MANY };
+    if (result.code === "same_password") return { fields: { password: "Choose a password different from the initial password." } };
+    if (result.code === "invalid_password") return { fields: { password: "Choose a stronger password." } };
+    if (result.code === "not_required") {
+      await supabase.auth.signOut({ scope: "local" });
+      redirect("/login?passwordChanged=1", RedirectType.replace);
+    }
+    return { error: BROKEN };
+  }
+
+  // The current JWT still carries the old app_metadata claim. Remove this local session and
+  // require a fresh password login so the next JWT reflects must_change_password=false.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?passwordChanged=1", RedirectType.replace);
 }

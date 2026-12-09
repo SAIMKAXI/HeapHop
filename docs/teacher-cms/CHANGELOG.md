@@ -351,3 +351,35 @@ Files changed:
 - `eslint.config.mjs` — excludes the Deno entrypoint from the Next.js ESLint scope.
 
 Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The Edge gateway's `verify_jwt` check is disabled to avoid rejecting the project's asymmetric ES256 session tokens. The function itself extracts the bearer token and validates it with `auth.getUser()`; only then does it check the active admin role and disabled status before using the privileged client. The function rejects missing/invalid tokens and is not an unauthenticated invite endpoint.
+
+
+## 2026-12-09 — Teacher account and first-login password redesign
+
+**Status:** implemented on `fix/teacher-invite-otp-session-isolation` in existing PR #8. The database workflow passed on the current head. The local-Supabase workflow exposed a Deno global type issue in the renamed v2 entrypoint; it is being corrected, and the application check is still pending. The first-login migration is applied to Production as `20261209052850_teacher_initial_password_gate`. The three new Edge Functions are deployed and active in Production as v1; Vercel Production remains unchanged.
+
+- `src/app/admin/admin-view.tsx`, `src/app/admin/page.tsx` — render a dedicated **Teachers Accounts** section above **Users Accounts**. Each section has its own enable/disable and confirmed-delete controls. Teacher deletion removes owned uploads before the Auth user, so Supabase Storage ownership does not block account removal.
+- `src/server/actions/admin.ts` — create teachers with an administrator-entered, confirmed initial password. Separate teacher and non-teacher actions reject targets from the other roster. Teacher deletion uses `admin-delete-teacher` to disable first, remove teacher-owned Storage objects through the Storage API, then delete the Auth account.
+- `supabase/functions/admin-create-teacher/index.ts` and `validation.ts` — retained legacy v3 invitation endpoint for the app currently live on `main`; it sends the existing email invitation and preserves the Supabase-managed asymmetric-JWT verification path.
+- `supabase/functions/admin-create-teacher-v2/index.ts` — uses Auth Admin `createUser` with `email_confirm: true` and trusted `app_metadata.must_change_password = true`; sends no invitation email. The Auth service stores the password hash; the app does not persist or log the initial password. Workspace provisioning is verified and incomplete accounts are cleaned up.
+- `src/app/change-password/**`, `src/server/actions/auth.ts`, `supabase/functions/teacher-password-change/index.ts`, `src/server/session.ts`, `src/proxy.ts` — enforce a one-time teacher password change; password update and trusted marker removal are one privileged Auth operation. The old session is cleared and the teacher must log in again for a fresh JWT.
+- `supabase/migrations/20261209052850_teacher_initial_password_gate.sql` — extends teacher-owned workspace, lesson, classroom helper, material and Storage RLS policies so a teacher holding the initial-password marker cannot access or modify their CMS resources. Applied to Production and aligned to Supabase's recorded migration version.
+- Restored the standard Supabase recovery-link flow. Removed the custom invitation/recovery OTP pages and custom email templates, their config overrides, and the manual email-template setup guide. Existing signup and password recovery continue to use the standard callback and default Auth templates.
+- Updated the browser fake and tests for no-email account creation, teacher/user roster isolation, enable/disable controls, first-login redirection and password rotation.
+
+**Credential handling note:** the administrator must verify the teacher's email address against an official staff record before account creation. `email_confirm: true` marks the address confirmed; it does not independently prove ownership. The UI instructs the administrator to use a different initial password for each teacher. Passwords are not retained in HeapHop, so cross-account password uniqueness is an administrator responsibility rather than a database comparison.
+
+**Release boundary:** the first-login SQL migration is now applied to Production as `20261209052850_teacher_initial_password_gate`; its gate behavior and authenticated-only helper grant were verified. Existing deployed `admin-create-teacher` remains version 3 and still serves the legacy invite payload. The new `admin-create-teacher-v2`, `teacher-password-change`, and `admin-delete-teacher` Edge Functions are deployed and active in Production as v1. The original `admin-create-teacher` v3 remains untouched for the currently live app, and its deployed source and JWT configuration are retained in the repository as a compatibility endpoint. The new application action calls v2. PR #8 remains unmerged and Vercel Production remains unchanged.
+
+
+## 2026-12-09 — pre-release security hardening
+
+**Status:** Production database-only fixes are applied and verified. Source changes are on the existing PR #8 branch for final CI verification.
+
+- `supabase/migrations/20261209112009_teacher_classroom_invite_rotation_search_path.sql` — explicitly qualifies `extensions.gen_random_bytes()` inside the empty-search-path SECURITY DEFINER invite-code rotation RPC. Production migration applied; live-teacher rotation was tested in a rollback-only transaction, preserving the actual classroom code.
+- `supabase/functions/_shared/rate-limit.ts` — derives Edge Function rate-limit bucket keys using HMAC-SHA256 with the Supabase service-role key as the secret. This prevents callers of the legacy anonymous `rate_limit_hit` RPC from precomputing the privileged teacher-create/delete/password-change bucket keys.
+- `supabase/functions/admin-create-teacher-v2/index.ts`, `admin-delete-teacher/index.ts`, and `teacher-password-change/index.ts` — use the keyed bucket helper.
+- `supabase/functions/teacher-password-change/index.ts` — revokes all refresh-token sessions across devices before clearing the trusted first-login marker. Existing access JWTs cannot be revoked before expiry; their embedded first-login marker continues to fail CMS RLS policies until expiry.
+- `supabase/tests/module-10-local-assertions.sql` — tests successful invite-code rotation only after the first-login gate is cleared.
+- `tests/server/teacher-invite-input.test.ts` — tests HMAC stability, secret/action separation and non-equivalence to the old predictable SHA-256 bucket.
+- Vercel Production variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` have been scoped to Production only. Preview/Development no longer receive credentials for the Production Supabase project.
+

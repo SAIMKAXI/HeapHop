@@ -75,3 +75,45 @@ This is not a substitute for a restorable backup. No new off-site point-in-time 
 The Supabase organization is on the Free plan and has no spare active-project slot. The connected hosted staging workflow therefore skips deployment when its isolated test-project secrets are absent. Its green skipped status is not a connected hosted integration pass. The full migration chain and RLS behavior have been validated with disposable local Supabase/PostgreSQL in GitHub Actions.
 
 Do not add production credentials to the feature staging workflow. It remains branch-restricted and explicitly refuses the production project ref.
+
+
+## Teacher account provisioning redesign — 2026-12-09
+
+The previous OTP invitation and custom email-template proposal has been superseded on the existing feature branch and PR #8. The replacement uses an administrator-entered initial password and no teacher invitation email.
+
+### Branch implementation
+
+- The Admin panel lists **Teachers Accounts** separately above **Users Accounts**. Both sections provide role-scoped Enable/Disable and email-confirmed Delete actions. Teacher deletion cascades through that teacher's private CMS workspace and content.
+- The administrator enters and confirms an initial password for each teacher. Choose a different strong password for every teacher and share it using a separate secure channel. HeapHop does not send, store or log the password.
+- Teacher deletion first disables the account, removes all files in the teacher's private Storage prefix using the Supabase Storage API, and then deletes the Auth user. A cleanup failure leaves the account disabled for a safe retry.
+- Supabase Auth Admin creates the account with email confirmation enabled and a trusted `app_metadata.must_change_password` marker. The administrator must first verify the email against an official staff record because setting `email_confirm: true` does not prove inbox ownership.
+- A teacher who signs in with the initial password can only reach the mandatory password-change page. The server-side function updates the password and removes the trusted marker in one privileged operation, then signs out the old session. A fresh login is required.
+- Proxy authorization, server actions and teacher-owned database/Storage RLS policies enforce the first-login gate. Direct SECURITY DEFINER classroom invite-code, rotation and roster RPCs check the same marker. The marker is never stored in user-editable metadata.
+- The local-Supabase workflow now runs a dedicated Module 10 test for the first-login marker and Deno type-checks the Edge Functions.
+- Normal forgotten-password recovery is restored to Supabase's standard reset-link flow and default Auth templates; the OTP templates, manual invite page and template override configuration are removed.
+
+### Deployment and audit boundary
+
+- Existing PR: **#8** on `fix/teacher-invite-otp-session-isolation`. Continue modifying this branch; do not create a duplicate PR.
+- The first-login SQL migration is now applied to Production under the owner's instruction. No merge to `main` or Vercel Production deployment has occurred.
+- The new `admin-create-teacher-v2`, `teacher-password-change`, and `admin-delete-teacher` functions are deployed and active in Production as v1. The legacy `admin-create-teacher` v3 endpoint remains untouched for the currently live app, which still uses the invitation payload. Its exact deployed source and `verify_jwt = false` configuration are retained in the feature branch. The new application calls v2, so both contracts coexist through the Vercel cutover.
+- The first-login migration `20261209052850_teacher_initial_password_gate.sql` has been applied to Production. Supabase recorded version `20261209052850`; the repository file uses the same version so future CLI migration checks remain aligned.
+- Hosted Supabase staging is unavailable under the current Free-plan project limit. The preview must continue to fail closed against the production Supabase project; local disposable Supabase and SQL/RLS tests are required.
+- The earlier Supabase development-branch inventory was empty, so there was no Supabase branch to remove. The previous Vercel Preview deployment is a completed deployment and the connected integration does not expose a delete action; it remains separate from Production. Do not treat this old Preview as a release or a validation of the newly committed changes.
+
+### Required gates before merge or deployment
+
+1. Green current-commit GitHub workflows, including website typecheck/build/browser tests, extension checks, local Supabase migrations and database/RLS assertions.
+2. Review the full PR diff and confirm no secrets, passwords, or user-editable trusted flags are introduced.
+3. Verify teacher account creation, first-login blocking, successful password rotation and re-login, teacher-specific enable/disable/delete, and that existing admin/student accounts remain unaffected.
+4. Confirm the Preview cannot connect to Production Supabase. Hosted test-project deployment remains skipped unless a dedicated test project becomes available.
+5. The first-login migration has been applied and verified. Obtain explicit approval before merging PR #8 or deploying the Supabase Edge Functions and Vercel Production app.
+
+
+## 2026-12-09 — final pre-release hardening
+
+- Production migration `20261209052850_teacher_initial_password_gate` remains applied.
+- Production migration `20261209112009_teacher_classroom_invite_rotation_search_path` fixes invite-code rotation's empty-search-path pgcrypto lookup. Verified under the active teacher's JWT in a rollback-only transaction; no live classroom code was changed.
+- Vercel Production credentials `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` are now targeted to Production only. Preview/Development will fail closed instead of connecting to Production Supabase.
+- The app PR still requires final source CI after the latest HMAC-based Edge Function rate limiting and global first-login session revocation changes. Do not mark the release complete until these checks pass.
+- Global sign-out revokes refresh sessions, not already-issued access JWTs. The original initial-password marker remains in those JWT claims and the CMS RLS gate denies access until the access tokens expire.

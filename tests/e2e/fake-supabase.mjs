@@ -91,21 +91,21 @@ export function startFakeSupabase() {
   const userJson = (u) => ({
     id: u.id, aud: "authenticated", role: "authenticated", email: u.email,
     email_confirmed_at: u.confirmed ? u.created_at : null, confirmed_at: u.confirmed ? u.created_at : null,
-    app_metadata: { provider: "email", providers: ["email"] }, user_metadata: u.meta,
+    app_metadata: { provider: "email", providers: ["email"], ...u.app_metadata }, user_metadata: u.meta,
     identities: [{ id: u.id, user_id: u.id, provider: "email", identity_id: u.id, identity_data: { sub: u.id, email: u.email } }],
     factors: u.factors.map((f) => ({ id: f.id, factor_type: "totp", status: f.status, friendly_name: f.name, created_at: u.created_at, updated_at: u.created_at })),
     created_at: u.created_at, updated_at: u.created_at,
   });
   const session = (u, aal = "aal1") => {
     const now = Math.floor(Date.now() / 1000);
-    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", aal, amr: [{ method: aal === "aal2" ? "totp" : "password", timestamp: now }], session_id: randomUUID(), iat: now, exp: now + 3600 });
+    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", app_metadata: u.app_metadata, aal, amr: [{ method: aal === "aal2" ? "totp" : "password", timestamp: now }], session_id: randomUUID(), iat: now, exp: now + 3600 });
     const rt = randomBytes(16).toString("hex");
     refresh.set(rt, { id: u.id, aal });
     return { access_token: access, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: rt, user: userJson(u) };
   };
-  const addUser = ({ email, password, fullName, university, role = "student", confirmed = true }) => {
+  const addUser = ({ email, password, fullName, university, role = "student", confirmed = true, mustChangePassword = false }) => {
     const id = randomUUID();
-    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, confirmed, factors: [], created_at: new Date().toISOString() };
+    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors: [], created_at: new Date().toISOString() };
     users.set(id, u);
     profiles.set(id, resolve({ id, full_name: fullName, university, email: u.email, role, disabled: false, created_at: u.created_at }));
     if (role === "teacher") workspaces.set(id, { id: randomUUID(), teacher_id: id, created_at: u.created_at });
@@ -211,6 +211,40 @@ export function startFakeSupabase() {
 
     // ---- REST (profiles and functions), imitating the RLS rules of the real project
     const isAdmin = me && profiles.get(me.id)?.role === "admin" && !profiles.get(me.id)?.disabled;
+    if (p === "/functions/v1/admin-create-teacher-v2" && req.method === "POST") {
+      if (!isAdmin) return send(403, { ok: false, code: "forbidden" });
+      const email = String(json.email ?? "").toLowerCase();
+      if ([...users.values()].some((u) => u.email === email)) return send(409, { ok: false, code: "email_exists" });
+      if (!json.password || String(json.password).length < 10) return send(400, { ok: false, code: "weak_password" });
+      addUser({ email, password: json.password, fullName: json.fullName, university: json.university, role: "teacher", confirmed: true, mustChangePassword: true });
+      return send(200, { ok: true });
+    }
+    if (p === "/functions/v1/admin-delete-teacher" && req.method === "POST") {
+      if (!isAdmin) return send(403, { ok: false, code: "forbidden" });
+      const targetId = json.targetId;
+      const target = profiles.get(targetId);
+      if (!target || target.role !== "teacher") return send(404, { ok: false, code: "teacher_not_found" });
+      if (String(json.confirmEmail ?? "").toLowerCase() !== target.email.toLowerCase()) return send(400, { ok: false, code: "email_mismatch" });
+      target.disabled = true;
+      users.delete(targetId);
+      profiles.delete(targetId);
+      workspaces.delete(targetId);
+      for (const [id, row] of teacherLessons) if (row.teacher_id === targetId) teacherLessons.delete(id);
+      for (const [id, row] of teacherMaterials) if (row.teacher_id === targetId) teacherMaterials.delete(id);
+      for (const [token, entry] of refresh) if (entry.id === targetId) refresh.delete(token);
+      return send(200, { ok: true });
+    }
+    if (p === "/functions/v1/teacher-password-change" && req.method === "POST") {
+      const profile = me && profiles.get(me.id);
+      if (!me || profile?.role !== "teacher" || profile.disabled || me.app_metadata?.must_change_password !== true) {
+        return send(403, { ok: false, code: "forbidden" });
+      }
+      const password = json.password;
+      if (typeof password !== "string" || password.length < 10) return send(400, { ok: false, code: "invalid_password" });
+      me.password = password;
+      me.app_metadata = { ...me.app_metadata, must_change_password: false };
+      return send(200, { ok: true });
+    }
     if (p === "/rest/v1/profiles") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table profiles" });
       const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
@@ -243,7 +277,7 @@ export function startFakeSupabase() {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_workspaces" });
       const own = profiles.get(me.id);
       let rows = [...workspaces.values()].filter((row) =>
-        isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled)
+        isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled && me.app_metadata?.must_change_password !== true)
       );
       const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\./, "");
       if (teacherId) rows = rows.filter((row) => row.teacher_id === teacherId);
@@ -259,7 +293,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/teacher_materials" && req.method === "GET") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_materials" });
       const profile = profiles.get(me.id);
-      const activeTeacher = profile?.role === "teacher" && !profile.disabled;
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true;
       let rows = activeTeacher ? [...teacherMaterials.values()].filter((row) => row.teacher_id === me.id) : [];
       if (url.searchParams.get("order") === "created_at.desc") rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
@@ -268,7 +302,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/teacher_lessons") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });
       const profile = profiles.get(me.id);
-      const activeTeacher = profile?.role === "teacher" && !profile.disabled;
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true;
       const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
       const isObject = (req.headers.accept ?? "").includes("vnd.pgrst.object");

@@ -79,11 +79,26 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const sub = data?.claims?.sub;
 
+  // Asymmetric JWTs carry app_metadata in their verified claims. For signing setups where
+  // getClaims() cannot expose that custom claim, also read the Auth-verified user record.
+  // app_metadata is server-managed; user_metadata is deliberately never used for access control.
+  let appMetadata = data?.claims?.app_metadata as Record<string, unknown> | undefined;
+  if (sub && appMetadata?.must_change_password !== true) {
+    const { data: authData } = await supabase.auth.getUser();
+    if (authData.user?.id === sub) {
+      appMetadata = authData.user.app_metadata as Record<string, unknown>;
+    }
+  }
+
   const redirectTo = (to: string) => {
     const res = NextResponse.redirect(new URL(to, request.url));
     for (const c of response.cookies.getAll()) res.cookies.set(c);
     return finish(res);
   };
+  const mustChangePassword = appMetadata?.must_change_password === true;
+  if (sub && mustChangePassword && path !== "/change-password" && !path.startsWith("/login/mfa") && path !== "/auth/logout") {
+    return redirectTo("/change-password");
+  }
   const here = path + request.nextUrl.search;
   const isAdminPath = path === "/admin" || path.startsWith("/admin/");
   const isTeacherPath = path === "/teacher" || path.startsWith("/teacher/");
@@ -132,6 +147,7 @@ export async function proxy(request: NextRequest) {
         fullName: profile.full_name,
         university: profile.university,
         role: profile.role,
+        mustChangePassword,
         hasMfa: aal?.nextLevel === "aal2",
         mfaDone: aal?.nextLevel !== "aal2" || aal?.currentLevel === "aal2",
       }))}`);

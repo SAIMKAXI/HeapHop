@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - feat/teacher-cms-modules-1-8
+      - fix/teacher-invite-otp-session-isolation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/**"
+      - ".github/workflows/teacher-cms-local-supabase.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,6 +33,20 @@ jobs:
         uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --node-modules-dir=auto \
+            supabase/functions/admin-create-teacher/index.ts \
+            supabase/functions/admin-create-teacher-v2/index.ts \
+            supabase/functions/teacher-password-change/index.ts \
+            supabase/functions/admin-delete-teacher/index.ts
+
 
       - name: Start isolated local Supabase services
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
@@ -56,3 +77,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-9-local-assertions.sql
+
+      - name: Verify mandatory first-login password gate
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-10-local-assertions.sql

@@ -13,6 +13,7 @@ export const RULES = {
   passwordUser: { max: 5, seconds: 600 },
   resetIp: { max: 5, seconds: 3600 },
   resetEmail: { max: 3, seconds: 3600 },
+  teacherPasswordChange: { max: 5, seconds: 3600 },
   adminDelete: { max: 10, seconds: 600 },
   adminCreateTeacher: { max: 5, seconds: 3600 },
   teacherCreateLesson: { max: 20, seconds: 3600 },

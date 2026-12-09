@@ -38,6 +38,9 @@ const eslintConfig = defineConfig([
     "vscode-extension/dist/**", "vscode-extension/media/webview/**", "vscode-extension/node_modules/**",
     // This Deno Edge Function is type-checked and bundled by Supabase, not Next.js ESLint.
     "supabase/functions/admin-create-teacher/index.ts",
+    "supabase/functions/admin-create-teacher-v2/index.ts",
+    "supabase/functions/teacher-password-change/index.ts",
+    "supabase/functions/admin-delete-teacher/index.ts",
   ]),
 ]);
 
