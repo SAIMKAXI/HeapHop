@@ -24,6 +24,9 @@ port = 55427
 [db.pooler]
 port = 55429
 
+[functions.admin-create-teacher]
+verify_jwt = false # Preserve the production v3 endpoint's Auth getUser() verification for asymmetric JWTs.
+
 [functions.admin-create-teacher-v2]
 verify_jwt = false # The function verifies the user JWT with Auth getUser() to support asymmetric signing keys.
 
