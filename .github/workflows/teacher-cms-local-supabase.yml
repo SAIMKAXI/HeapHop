@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - feat/teacher-cms-modules-1-8
+      - fix/teacher-invite-otp-session-isolation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/**"
+      - ".github/workflows/teacher-cms-local-supabase.yml"
   workflow_dispatch:
 
 permissions:
