@@ -369,3 +369,17 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 **Credential handling note:** the administrator must verify the teacher's email address against an official staff record before account creation. `email_confirm: true` marks the address confirmed; it does not independently prove ownership. The UI instructs the administrator to use a different initial password for each teacher. Passwords are not retained in HeapHop, so cross-account password uniqueness is an administrator responsibility rather than a database comparison.
 
 **Release boundary:** the first-login SQL migration is now applied to Production as `20261209052850_teacher_initial_password_gate`; its gate behavior and authenticated-only helper grant were verified. Existing deployed `admin-create-teacher` remains version 3 and still serves the legacy invite payload. The new `admin-create-teacher-v2`, `teacher-password-change`, and `admin-delete-teacher` Edge Functions are deployed and active in Production as v1. The original `admin-create-teacher` v3 remains untouched for the currently live app, and its deployed source and JWT configuration are retained in the repository as a compatibility endpoint. The new application action calls v2. PR #8 remains unmerged and Vercel Production remains unchanged.
+
+
+## 2026-12-09 — pre-release security hardening
+
+**Status:** Production database-only fixes are applied and verified. Source changes are on the existing PR #8 branch for final CI verification.
+
+- `supabase/migrations/20261209112009_teacher_classroom_invite_rotation_search_path.sql` — explicitly qualifies `extensions.gen_random_bytes()` inside the empty-search-path SECURITY DEFINER invite-code rotation RPC. Production migration applied; live-teacher rotation was tested in a rollback-only transaction, preserving the actual classroom code.
+- `supabase/functions/_shared/rate-limit.ts` — derives Edge Function rate-limit bucket keys using HMAC-SHA256 with the Supabase service-role key as the secret. This prevents callers of the legacy anonymous `rate_limit_hit` RPC from precomputing the privileged teacher-create/delete/password-change bucket keys.
+- `supabase/functions/admin-create-teacher-v2/index.ts`, `admin-delete-teacher/index.ts`, and `teacher-password-change/index.ts` — use the keyed bucket helper.
+- `supabase/functions/teacher-password-change/index.ts` — revokes all refresh-token sessions across devices before clearing the trusted first-login marker. Existing access JWTs cannot be revoked before expiry; their embedded first-login marker continues to fail CMS RLS policies until expiry.
+- `supabase/tests/module-10-local-assertions.sql` — tests successful invite-code rotation only after the first-login gate is cleared.
+- `tests/server/teacher-invite-input.test.ts` — tests HMAC stability, secret/action separation and non-equivalence to the old predictable SHA-256 bucket.
+- Vercel Production variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` have been scoped to Production only. Preview/Development no longer receive credentials for the Production Supabase project.
+

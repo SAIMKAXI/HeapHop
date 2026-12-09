@@ -108,3 +108,12 @@ The previous OTP invitation and custom email-template proposal has been supersed
 3. Verify teacher account creation, first-login blocking, successful password rotation and re-login, teacher-specific enable/disable/delete, and that existing admin/student accounts remain unaffected.
 4. Confirm the Preview cannot connect to Production Supabase. Hosted test-project deployment remains skipped unless a dedicated test project becomes available.
 5. The first-login migration has been applied and verified. Obtain explicit approval before merging PR #8 or deploying the Supabase Edge Functions and Vercel Production app.
+
+
+## 2026-12-09 — final pre-release hardening
+
+- Production migration `20261209052850_teacher_initial_password_gate` remains applied.
+- Production migration `20261209112009_teacher_classroom_invite_rotation_search_path` fixes invite-code rotation's empty-search-path pgcrypto lookup. Verified under the active teacher's JWT in a rollback-only transaction; no live classroom code was changed.
+- Vercel Production credentials `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` are now targeted to Production only. Preview/Development will fail closed instead of connecting to Production Supabase.
+- The app PR still requires final source CI after the latest HMAC-based Edge Function rate limiting and global first-login session revocation changes. Do not mark the release complete until these checks pass.
+- Global sign-out revokes refresh sessions, not already-issued access JWTs. The original initial-password marker remains in those JWT claims and the CMS RLS gate denies access until the access tokens expire.

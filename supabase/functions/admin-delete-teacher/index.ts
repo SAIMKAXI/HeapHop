@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { rateLimitBucket } from "../_shared/rate-limit.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 type Result = { ok: boolean; code?: string };
@@ -17,10 +18,6 @@ function readDefaultKey(pluralName: string, legacyName: string): string | undefi
   }
   return Deno.env.get(legacyName) || undefined;
 }
-function toHex(bytes: ArrayBuffer) {
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return reply({ ok: false, code: "method_not_allowed" }, 405);
   const tokenMatch = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i);
@@ -75,9 +72,9 @@ Deno.serve(async (request: Request) => {
     return reply({ ok: false, code: "email_mismatch" }, 400);
   }
 
-  const bucketDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`adminDeleteTeacher:${userData.user.id}`));
+  const bucket = await rateLimitBucket(secretKey, "adminDeleteTeacher", userData.user.id);
   const { data: allowed, error: rateError } = await admin.rpc("rate_limit_hit", {
-    p_key: toHex(bucketDigest), p_max: 5, p_window_seconds: 3600,
+    p_key: bucket, p_max: 5, p_window_seconds: 3600,
   });
   if (rateError) {
     console.error("[admin-delete-teacher] rate-limit:", rateError.code ?? "error");

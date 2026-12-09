@@ -86,6 +86,12 @@ begin
   if invite_code is null or length(invite_code) <> 10 then
     raise exception 'Teacher must regain the classroom invite-code RPC after password change';
   end if;
+  if public.rotate_teacher_classroom_invite_code() = invite_code then
+    raise exception 'Classroom invite-code rotation must generate a new code';
+  end if;
+  if length(public.teacher_classroom_invite_code()) <> 10 then
+    raise exception 'Teacher must be able to retrieve the rotated classroom invite code';
+  end if;
   select count(*) into n from public.teacher_classroom_roster();
   if n <> 1 then raise exception 'Teacher must regain the own-classroom roster RPC after password change'; end if;
 end

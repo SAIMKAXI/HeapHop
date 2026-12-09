@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { rateLimitBucket } from "../_shared/rate-limit.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { validateTeacherPassword } from "../_shared/teacher-validation.ts";
 
@@ -16,9 +17,6 @@ function readDefaultKey(pluralName: string, legacyName: string): string | undefi
     } catch { /* use the legacy environment name */ }
   }
   return Deno.env.get(legacyName) || undefined;
-}
-function toHex(bytes: ArrayBuffer) {
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return reply({ ok: false, code: "method_not_allowed" }, 405);
@@ -51,9 +49,9 @@ Deno.serve(async (request: Request) => {
   }
   if (!profile || profile.role !== "teacher" || profile.disabled) return reply({ ok: false, code: "forbidden" }, 403);
 
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`teacherPasswordChange:${user.id}`));
+  const bucket = await rateLimitBucket(secretKey, "teacherPasswordChange", user.id);
   const { data: allowed, error: rateError } = await admin.rpc("rate_limit_hit", {
-    p_key: toHex(digest), p_max: 5, p_window_seconds: 3600,
+    p_key: bucket, p_max: 5, p_window_seconds: 3600,
   });
   if (rateError) {
     console.error("[teacher-password-change] rate-limit:", rateError.code ?? "error");
@@ -65,6 +63,15 @@ Deno.serve(async (request: Request) => {
   try { body = await request.json(); } catch { return reply({ ok: false, code: "invalid_request" }, 400); }
   const password = body && typeof body === "object" ? (body as Record<string, unknown>).password : undefined;
   if (validateTeacherPassword(password, user.email ?? "")) return reply({ ok: false, code: "invalid_password" }, 400);
+
+  // Revoke every refresh-token session before clearing the trusted gate.
+  // Existing access JWTs retain must_change_password=true until expiry, so the RLS gate
+  // continues to block CMS access during that short remaining lifetime.
+  const { error: revokeError } = await admin.auth.admin.signOut(accessToken, "global");
+  if (revokeError) {
+    console.error("[teacher-password-change] session-revoke:", revokeError.code ?? "error");
+    return reply({ ok: false, code: "session_revoke_failed" }, 503);
+  }
 
   // Password update and trusted gate removal are one privileged Auth operation.
   const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
