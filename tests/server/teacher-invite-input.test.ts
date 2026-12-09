@@ -22,7 +22,7 @@ test("teacher account payload rejects invalid identity fields and weak passwords
 });
 
 test("teacher password change applies the same strong-password rules", () => {
-  assert.equal(validateTeacherPassword("Teacher-New-Password-91!", "ada@example.com"), null);
+  assert.equal(validateTeacherPassword("Orbit-Blue-Maple-91!", "ada@example.com"), null);
   assert.ok(validateTeacherPassword("weak", "ada@example.com"));
   assert.ok(validateTeacherPassword("Ada-Teacher-91!", "ada@example.com"));
 });
