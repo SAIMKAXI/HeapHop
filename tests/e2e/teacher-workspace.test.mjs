@@ -28,6 +28,12 @@ test("an active teacher can open the private workspace and sees a separate My Le
   await page.waitForSelector("[data-teacher-portal-link]");
   assert.equal(await page.$eval("[data-teacher-portal-link]", (el) => el.textContent), "Teacher workspace");
   assert.equal(await page.$("[data-admin-link]"), null);
+
+  const learnResponse = await page.goto(env.origin() + "/learn", { waitUntil: "load" });
+  assert.equal(learnResponse?.status(), 200);
+  await page.waitForSelector("[data-teaching-library]");
+  assert.equal(await page.$eval("[data-teaching-library] h2", (el) => el.textContent), "My teaching materials");
+  assert.match(await page.$eval("[data-teaching-library]", (el) => el.textContent ?? ""), /Upload your first file/);
   assert.deepEqual(page.errors, []);
   await context.close();
 });
