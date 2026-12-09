@@ -43,7 +43,7 @@ async function logOut(page) {
 
 test("without an account, Learn, the editor and the account page send you to log in; the rest stay open", async () => {
   const page = await freshPage();
-  for (const p of ["/learn", "/editor", "/account", "/learn?lesson=bubble-sort"]) {
+  for (const p of ["/learn", "/editor", "/account", "/change-password", "/learn?lesson=bubble-sort"]) {
     await page.goto(origin() + p, { waitUntil: "load" });
     assert.equal(new URL(page.url()).pathname, "/login", p);
     assert.equal(new URL(page.url()).searchParams.get("next"), p, p);
@@ -242,6 +242,52 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.equal(new URL(student.url()).pathname, "/learn");
   await student.close();
   await admin.close();
+});
+
+
+test("admin creates a teacher with a unique initial password, controls the separate teacher list, and the teacher must rotate it before access", async () => {
+  const admin = await freshPage();
+  await submitLogin(admin, ADMIN, "/admin");
+  const teacher = { email: "first.teacher@heaphop.test", password: "Initial-Teacher-91!", fullName: "First Teacher", university: "Air University" };
+  await admin.type("#teacher-full-name", teacher.fullName);
+  await admin.type("#teacher-email", teacher.email);
+  await admin.type("#f-university", teacher.university);
+  await admin.type("#teacher-initial-password", teacher.password);
+  await admin.type("#teacher-confirm-password", teacher.password);
+  await admin.click("[data-create-teacher-form] button[type=submit]");
+  await admin.waitForFunction((email) => document.querySelector("[data-admin-teachers]")?.textContent.includes(email), {}, teacher.email);
+
+  const row = `[data-admin-teachers] [data-teacher-row="${teacher.email}"]`;
+  assert.ok(await admin.$(row), "teacher appears in its own account section");
+  assert.equal(await admin.$(`[data-admin-users] [data-user-row="${teacher.email}"]`), null, "teacher is not mixed into Users Accounts");
+  assert.match(await admin.$eval("[data-admin-teachers]", (el) => el.textContent), /Disable/);
+  assert.ok(await admin.$(`[data-admin-teachers] [data-delete-row="${teacher.email}"]`), "teacher has a delete control");
+
+  await admin.click(`${row} button`);
+  await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Disabled"), {}, teacher.email);
+  await admin.click(`${row} button`);
+  await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Active"), {}, teacher.email);
+
+  const page = await freshPage();
+  await submitLogin(page, teacher);
+  assert.equal(new URL(page.url()).pathname, "/change-password", "initial password cannot enter Learn or CMS");
+  await page.goto(origin() + "/learn", { waitUntil: "load" });
+  assert.equal(new URL(page.url()).pathname, "/change-password", "direct protected route navigation remains blocked");
+  await page.type("#f-password", "Teacher-Private-92!");
+  await page.type("#f-confirm", "Teacher-Private-92!");
+  await page.click("[data-teacher-password-change] button[type=submit]");
+  await page.waitForFunction(() => location.pathname === "/login");
+  assert.equal(new URL(page.url()).searchParams.get("passwordChanged"), "1");
+
+  await submitLogin(page, teacher, "/teacher");
+  assert.equal(new URL(page.url()).pathname, "/login", "the initial password no longer works");
+  assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
+  await submitLogin(page, { ...teacher, password: "Teacher-Private-92!" }, "/teacher");
+  assert.equal(new URL(page.url()).pathname, "/teacher", "fresh login with the new password reaches the teacher workspace");
+  assert.deepEqual(admin.errors, []);
+  assert.deepEqual(page.errors, []);
+  await admin.close();
+  await page.close();
 });
 
 test("the server logs never contain a password, an email or a token", async () => {
