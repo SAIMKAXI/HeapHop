@@ -45,6 +45,7 @@
     ".next",
     "dist",
     "vscode-extension",
-    "supabase/functions/admin-create-teacher/index.ts"
+    "supabase/functions/admin-create-teacher/index.ts",
+    "supabase/functions/teacher-password-change/index.ts"
   ]
 }
