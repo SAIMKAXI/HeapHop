@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
@@ -50,7 +51,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
   return (
     <main className="min-h-dvh bg-background px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <a href="/learn" className="text-sm font-semibold text-muted-foreground hover:text-accent">← Back to Learn</a>
+        <Link href="/learn" className="text-sm font-semibold text-muted-foreground hover:text-accent">← Back to Learn</Link>
         <header className="mt-5 flex flex-wrap items-start justify-between gap-4 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-accent">TEACHING MATERIAL</p>
