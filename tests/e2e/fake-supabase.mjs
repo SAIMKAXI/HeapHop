@@ -219,6 +219,21 @@ export function startFakeSupabase() {
       addUser({ email, password: json.password, fullName: json.fullName, university: json.university, role: "teacher", confirmed: true, mustChangePassword: true });
       return send(200, { ok: true });
     }
+    if (p === "/functions/v1/admin-delete-teacher" && req.method === "POST") {
+      if (!isAdmin) return send(403, { ok: false, code: "forbidden" });
+      const targetId = json.targetId;
+      const target = profiles.get(targetId);
+      if (!target || target.role !== "teacher") return send(404, { ok: false, code: "teacher_not_found" });
+      if (String(json.confirmEmail ?? "").toLowerCase() !== target.email.toLowerCase()) return send(400, { ok: false, code: "email_mismatch" });
+      target.disabled = true;
+      users.delete(targetId);
+      profiles.delete(targetId);
+      workspaces.delete(targetId);
+      for (const [id, row] of teacherLessons) if (row.teacher_id === targetId) teacherLessons.delete(id);
+      for (const [id, row] of teacherMaterials) if (row.teacher_id === targetId) teacherMaterials.delete(id);
+      for (const [token, entry] of refresh) if (entry.id === targetId) refresh.delete(token);
+      return send(200, { ok: true });
+    }
     if (p === "/functions/v1/teacher-password-change" && req.method === "POST") {
       const profile = me && profiles.get(me.id);
       if (!me || profile?.role !== "teacher" || profile.disabled || me.app_metadata?.must_change_password !== true) {
