@@ -1,5 +1,5 @@
 export const TEACHER_MATERIAL_BUCKET = "teacher-materials";
-export const TEACHER_MATERIAL_MAX_BYTES = 4 * 1024 * 1024;
+export const TEACHER_MATERIAL_MAX_BYTES = 20 * 1024 * 1024;
 
 export const TEACHER_MATERIAL_TYPES = {
   pdf: { extension: "pdf", mimeType: "application/pdf", label: "PDF" },
@@ -99,7 +99,7 @@ export function validateTeacherMaterial(input: {
   if (!errors.file && !extension) errors.file = "Only PDF, DOCX, C++, header and TXT files are supported.";
   if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
     || input.fileSize < 1 || input.fileSize > TEACHER_MATERIAL_MAX_BYTES)) {
-    errors.file = "Files must be between 1 byte and 4 MiB.";
+    errors.file = "Files must be between 1 byte and 20 MiB.";
   }
   if (!errors.file && input.bytes.byteLength !== input.fileSize) {
     errors.file = "The uploaded file size did not match its contents.";
