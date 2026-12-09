@@ -27,10 +27,6 @@ port = 55429
 [functions.admin-create-teacher]
 verify_jwt = false # The function verifies the user JWT with Auth getUser() to support asymmetric signing keys.
 
-[auth.email.template.invite]
-subject = "You've been invited to teach on HeapHop"
-content_path = "./supabase/templates/invite.html"
 
-[auth.email.template.recovery]
-subject = "Your HeapHop password reset code"
-content_path = "./supabase/templates/recovery.html"
+[functions.teacher-password-change]
+verify_jwt = false # This function verifies the bearer JWT itself to support asymmetric signing keys.
