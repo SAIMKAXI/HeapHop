@@ -22,6 +22,9 @@ test("an active teacher can open the private material upload form with only supp
   assert.equal(await page.$eval("#material-file", (el) => el.getAttribute("accept")),
     ".pdf,.docx,.cpp,.cc,.cxx,.h,.hpp,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain");
   assert.match(await page.$eval("main", (el) => el.textContent ?? ""), /private until you share/i);
+  assert.equal(await page.$eval("#material-topic", (el) => el.name), "topicSlug");
+  assert.equal(await page.$eval("#material-topic option", (items) => items.length), 10);
+  assert.match(await page.$eval("main", (el) => el.textContent ?? ""), /20 MiB/i);
   assert.deepEqual(page.errors, []);
   await context.close();
 });
