@@ -7,12 +7,19 @@ import { TOPICS, examplesOf, lessonsOf, type Topic } from "./topics";
 import { iconTile, learnCard } from "./learn-home";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 
-export function TopicPage({ topic, teacherMaterials = [] }: { topic: Topic; teacherMaterials?: TeacherMaterialRecord[] }) {
+export function TopicPage({
+  topic, teacherMaterials = [], materialAudience,
+}: {
+  topic: Topic;
+  teacherMaterials?: TeacherMaterialRecord[];
+  materialAudience?: "teacher" | "student";
+}) {
   const lessons = lessonsOf(topic);
   const groups = examplesOf(topic);
   const at = TOPICS.indexOf(topic);
   const prev = TOPICS[at - 1];
   const next = TOPICS[at + 1];
+  const isTeacher = materialAudience === "teacher";
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:py-12" data-topic={topic.topic}>
       <a href="/learn" data-back-to-topics className="inline-flex min-h-10 items-center gap-1.5 text-sm lg:min-h-0 font-semibold text-muted-foreground hover:text-accent">
@@ -46,25 +53,42 @@ export function TopicPage({ topic, teacherMaterials = [] }: { topic: Topic; teac
         </ol>
       </section>
 
-      {teacherMaterials.length > 0 && (
+      {(teacherMaterials.length > 0 || isTeacher) && (
         <section className="mt-14" data-teacher-contributions>
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-bold">Teacher-contributed lectures</h2>
-            <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-bold tracking-wide text-accent">COMMUNITY UPLOADS</span></div>
-          <p className="mt-1 text-sm text-muted-foreground">Additional material shared by teachers in your enrolled classrooms. These are not official HeapHop lessons.</p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {teacherMaterials.map((material) => <li key={material.id} className="flex">
-              <article className={`${learnCard} flex-1`} data-teacher-uploaded-material={material.id}>
-                <span className="self-start rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">Teacher-uploaded</span>
-                <h3 className="mt-3 font-semibold">{material.title}</h3>
-                {material.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{material.description}</p>}
-                <p className="mt-2 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
-                <a href={"/materials/" + material.id + "/download"} className="mt-4 inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open lecture</a>
-              </article>
-            </li>)}
-          </ul>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-bold">{isTeacher ? "Your uploads for this module" : "Teacher-contributed lectures"}</h2>
+            <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-bold tracking-wide text-accent">
+              {isTeacher ? "YOUR MATERIALS" : "TEACHER UPLOADS"}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isTeacher
+              ? "Only you can see your private files. Students see them here only after you share them with your classroom."
+              : "Additional material shared by teachers in your enrolled classrooms. These are not official HeapHop lessons."}
+          </p>
+          {teacherMaterials.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-muted-foreground">
+              {isTeacher ? "You have not added any materials to this module yet." : "No teacher-contributed materials have been shared for this module yet."}
+            </p>
+          ) : (
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {teacherMaterials.map((material) => <li key={material.id} className="flex">
+                <article className={learnCard + " flex-1"} data-teacher-uploaded-material={material.id}>
+                  <span className="self-start rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
+                    {isTeacher ? (material.shared_at ? "Shared with class" : "Private") : "Teacher-uploaded"}
+                  </span>
+                  <h3 className="mt-3 font-semibold">{material.title}</h3>
+                  {material.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{material.description}</p>}
+                  <p className="mt-2 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
+                  <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"
+                    className="mt-4 inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent"
+                    data-open-material-preview>Open lecture</a>
+                </article>
+              </li>)}
+            </ul>
+          )}
         </section>
       )}
-
       {groups.length > 0 && (
         <section className="mt-14" data-topic-examples>
           <h2 className="flex items-center gap-2 text-xl font-bold"><Play size={18} className="text-accent" aria-hidden />Example programs</h2>

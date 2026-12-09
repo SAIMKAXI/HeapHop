@@ -139,7 +139,7 @@ export function TeacherView({
                     {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <a href={"/materials/" + material.id + "/download"} className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open file</a>
+                    <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-open-material-preview>Open file</a>
                     <form action={deleteTeacherMaterial}>
                       <input type="hidden" name="materialId" value={material.id} />
                       <button type="submit" className="inline-flex min-h-9 items-center rounded-full border border-danger/50 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger" data-delete-material>Delete</button>

@@ -403,3 +403,14 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 - PR #9 merged to main as merge commit 5197ef38915978ed4caf95a037e921edb70c3075. The Production Storage bucket and topic_slug schema change were applied and verified before application deployment.
 - The first Vercel build exposed a TypeScript BlobPart typing mismatch (the validated bytes used ArrayBufferLike). Fixed by copying into a concrete ArrayBuffer; the follow-up Production build and GitHub check are running on main commit 3d7f4b6e97bffc9df1823630e518ac377bb408bd.
 - The E2E option-count assertion was also corrected to count all matching option elements.
+
+## 2026-12-09 — teacher material preview and Learn visibility
+
+**Status:** implemented on `fix/teacher-material-preview-and-learn-visibility`; CI and Production deployment verification pending.
+
+- Added an authenticated preview route for teacher materials. PDFs open inline, C++/header/TXT files render as text, and DOCX files render a safe text-only preview extracted from the private document package. The original remains available through an explicit Download original action.
+- The preview route reads metadata and Storage objects through the signed-in Supabase client. Existing row-level and Storage policies continue to decide whether the owner or an enrolled student with access may view a file.
+- Teacher views of Learn now load only that teacher's own uploads, including private files, in a dedicated teaching-library section on the Learn home page. Topic pages also show that teacher's files assigned to the matching module.
+- Student Learn queries still require explicit sharing and remain subject to classroom-enrollment RLS. Students never receive private teacher files.
+- The teacher workspace, Learn home and shared classroom material links now open the preview in a separate tab rather than forcing the file to download.
+- Added DOCX extraction tests and a browser regression asserting that an active teacher sees the teaching library in Learn. No database migration or sharing-policy change is needed.

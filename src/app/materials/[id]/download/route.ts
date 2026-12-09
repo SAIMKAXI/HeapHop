@@ -11,8 +11,9 @@ function safeDisposition(fileName: string, inline: boolean): string {
   return (inline ? "inline" : "attachment") + "; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const forceDownload = new URL(request.url).searchParams.get("download") === "1";
   await requireViewer("/materials/" + id + "/download");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
 
@@ -31,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     headers: {
       "Content-Type": material.mime_type,
       "Content-Length": String(file.size),
-      "Content-Disposition": safeDisposition(material.file_name, material.mime_type === "application/pdf"),
+      "Content-Disposition": safeDisposition(material.file_name, !forceDownload && (material.mime_type === "application/pdf" || material.mime_type === "text/plain")),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": "default-src 'none'; sandbox",
