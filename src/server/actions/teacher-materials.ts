@@ -30,6 +30,7 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
     fileName: file.name,
     fileSize: file.size,
     bytes,
+    topicSlug: form.get("topicSlug"),
   });
   if (!parsed.input) redirect(UPLOAD_ERROR);
 
@@ -57,6 +58,7 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
       mime_type: parsed.input.mimeType,
       storage_path: storagePath,
       size_bytes: parsed.input.sizeBytes,
+      topic_slug: parsed.input.topicSlug,
     });
     if (insertError) {
       await supabase.storage.from("teacher-materials").remove([storagePath]);
