@@ -5,8 +5,9 @@ import { PickLink } from "./pick-link";
 import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf, type Topic } from "./topics";
 import { iconTile, learnCard } from "./learn-home";
+import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 
-export function TopicPage({ topic }: { topic: Topic }) {
+export function TopicPage({ topic, teacherMaterials = [] }: { topic: Topic; teacherMaterials?: TeacherMaterialRecord[] }) {
   const lessons = lessonsOf(topic);
   const groups = examplesOf(topic);
   const at = TOPICS.indexOf(topic);
@@ -44,6 +45,25 @@ export function TopicPage({ topic }: { topic: Topic }) {
           ))}
         </ol>
       </section>
+
+      {teacherMaterials.length > 0 && (
+        <section className="mt-14" data-teacher-contributions>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-bold">Teacher-contributed lectures</h2>
+            <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-bold tracking-wide text-accent">COMMUNITY UPLOADS</span></div>
+          <p className="mt-1 text-sm text-muted-foreground">Additional material shared by teachers in your enrolled classrooms. These are not official HeapHop lessons.</p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {teacherMaterials.map((material) => <li key={material.id} className="flex">
+              <article className={`${learnCard} flex-1`} data-teacher-uploaded-material={material.id}>
+                <span className="self-start rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">Teacher-uploaded</span>
+                <h3 className="mt-3 font-semibold">{material.title}</h3>
+                {material.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{material.description}</p>}
+                <p className="mt-2 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
+                <a href={"/materials/" + material.id + "/download"} className="mt-4 inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open lecture</a>
+              </article>
+            </li>)}
+          </ul>
+        </section>
+      )}
 
       {groups.length > 0 && (
         <section className="mt-14" data-topic-examples>
