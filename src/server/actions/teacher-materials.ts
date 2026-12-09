@@ -39,7 +39,9 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
     const supabase = await serverSupabase();
     const id = randomUUID();
     const storagePath = viewer.id + "/" + id + "." + parsed.input.extension;
-    const uploadBody = new Blob([bytes], { type: parsed.input.mimeType });
+    const uploadBuffer = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(uploadBuffer).set(bytes);
+    const uploadBody = new Blob([uploadBuffer], { type: parsed.input.mimeType });
     const { error: uploadError } = await supabase.storage.from("teacher-materials").upload(
       storagePath, uploadBody, { contentType: parsed.input.mimeType, upsert: false },
     );
