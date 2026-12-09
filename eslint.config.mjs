@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
     // This Deno Edge Function is type-checked and bundled by Supabase, not Next.js ESLint.
     "supabase/functions/admin-create-teacher/index.ts",
     "supabase/functions/teacher-password-change/index.ts",
+    "supabase/functions/admin-delete-teacher/index.ts",
   ]),
 ]);
 
