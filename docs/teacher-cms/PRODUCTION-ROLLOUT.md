@@ -76,37 +76,33 @@ The Supabase organization is on the Free plan and has no spare active-project sl
 
 Do not add production credentials to the feature staging workflow. It remains branch-restricted and explicitly refuses the production project ref.
 
-## Authentication email template gate — 2026-12-09
 
-A separate OTP-based invitation/password setup fix is being prepared on branch
-`fix/teacher-invite-otp-session-isolation`. It requires two hosted Auth email templates in the
-existing Supabase project before the new application release is safe:
+## Teacher account provisioning redesign — 2026-12-09
 
-- **Invite user** → copy `supabase/templates/invite.html`
-- **Reset Password** → copy `supabase/templates/recovery.html`
+The previous OTP invitation and custom email-template proposal has been superseded on the existing feature branch and PR #8. The replacement uses an administrator-entered initial password and no teacher invitation email.
 
-Use the exact dashboard steps in `docs/teacher-cms/AUTH-EMAIL-TEMPLATES.md`. Both templates must
-show `{{ .Token }}` and link to `{{ .RedirectTo }}`. Do not use `{{ .ConfirmationURL }}` for
-these two flows. The repository contains the templates and local Supabase config, but the
-connected Supabase tools do not expose hosted Auth email-template read/write operations; this
-Production setting cannot be applied or verified through the current integration.
+### Branch implementation
 
-**Do not merge/deploy the new invite-acceptance app flow to Production until both hosted templates
-have been saved.** The current Production app and its existing email templates remain unchanged
-during this branch work.
+- The Admin panel lists **Teachers Accounts** separately above **Users Accounts**. Both sections provide role-scoped Enable/Disable and email-confirmed Delete actions. Teacher deletion cascades through that teacher's private CMS workspace and content.
+- The administrator enters and confirms an initial password for each teacher. Choose a different strong password for every teacher and share it using a separate secure channel. HeapHop does not send, store or log the password.
+- Supabase Auth Admin creates the account with email confirmation enabled and a trusted `app_metadata.must_change_password` marker. The administrator must first verify the email against an official staff record because setting `email_confirm: true` does not prove inbox ownership.
+- A teacher who signs in with the initial password can only reach the mandatory password-change page. The server-side function updates the password and removes the trusted marker in one privileged operation, then signs out the old session. A fresh login is required.
+- Proxy authorization, server actions and teacher-owned database/Storage RLS policies enforce the first-login gate. The marker is never stored in user-editable metadata.
+- Normal forgotten-password recovery is restored to Supabase's standard reset-link flow and default Auth templates; the OTP templates, manual invite page and template override configuration are removed.
 
-## Required deployment order for the OTP invitation fix
+### Deployment and audit boundary
 
-1. Save both hosted Auth email templates and add the exact redirect URLs listed in
-   `AUTH-EMAIL-TEMPLATES.md`.
-2. Deploy the updated `admin-create-teacher` Supabase Edge Function from this branch
-   (the redirect validator accepts both the new activation page and the exact legacy callback).
-   Do this before updating the Vercel app: the current production Edge Function version only
-   allows the legacy callback redirect.
-3. Merge the reviewed PR and verify Vercel Production is deployed from the merge commit.
-4. Test one designated teacher invitation end-to-end in a separate browser profile. Confirm
-   the new teacher's password works, the original administrator session remains unchanged,
-   and an already-consumed OTP cannot be replayed.
+- Existing PR: **#8** on `fix/teacher-invite-otp-session-isolation`. Continue modifying this branch; do not create a duplicate PR.
+- No merge to `main`, Production Vercel deployment, Edge Function deployment or SQL migration application is authorized by this work.
+- The new `admin-create-teacher` and `teacher-password-change` Edge Function code must be deployed only after the complete CI/security review and explicit owner approval.
+- The new migration `20261209100000_teacher_initial_password_gate.sql` is repository-only and must be reviewed against the current production schema before a separately approved migration rollout.
+- Hosted Supabase staging is unavailable under the current Free-plan project limit. The preview must continue to fail closed against the production Supabase project; local disposable Supabase and SQL/RLS tests are required.
+- The earlier Supabase development-branch inventory was empty, so there was no Supabase branch to remove. The previous Vercel Preview deployment is a completed deployment and the connected integration does not expose a delete action; it remains separate from Production. Do not treat this old Preview as a release or a validation of the newly committed changes.
 
-The Edge Function deployment is code-only and requires no database migration. Do not send new
-invitations from the new app until both hosted templates are saved.
+### Required gates before merge or deployment
+
+1. Green current-commit GitHub workflows, including website typecheck/build/browser tests, extension checks, local Supabase migrations and database/RLS assertions.
+2. Review the full PR diff and confirm no secrets, passwords, or user-editable trusted flags are introduced.
+3. Verify teacher account creation, first-login blocking, successful password rotation and re-login, teacher-specific enable/disable/delete, and that existing admin/student accounts remain unaffected.
+4. Confirm the Preview cannot connect to Production Supabase. Hosted test-project deployment remains skipped unless a dedicated test project becomes available.
+5. Obtain explicit approval before merging PR #8. Obtain separate approval before applying the migration or deploying Supabase Edge Functions/Production Vercel.
