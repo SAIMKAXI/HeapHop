@@ -17,7 +17,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 );
 
-// Keep this page short and true to what the site does (accounts, the &quot;I am human&quot; check, the rate
+// Keep this page short and true to what the site does (accounts, the "I am human" check, the rate
 // limits, admins disabling accounts, code staying in the browser). Change the date when anything changes.
 export default function TermsPage() {
   return (
@@ -45,7 +45,7 @@ export default function TermsPage() {
         </Section>
         <Section title="Fair use">
           <p>
-            Do not try to get into other people&apos;s accounts, overload or attack the site, get around the "I am human" check
+            Do not try to get into other people&apos;s accounts, overload or attack the site, get around the &quot;I am human&quot; check
             or the limits on attempts, upload malware or harmful files, infringe someone else&apos;s rights, or use HeapHop to
             harm anyone. We may restrict access, remove material or disable an account when needed to protect users,
             rights holders or the service.
