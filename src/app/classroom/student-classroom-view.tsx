@@ -41,7 +41,7 @@ export function StudentClassroomView({ classrooms, lessons, materials, notice }:
             {ownMaterials.length ? <ul className="mt-2 divide-y divide-card-border">{ownMaterials.map((material) => <li key={material.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div><p className="text-sm font-medium">{material.title}</p><p className="text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
                 {material.description && <p className="mt-1 text-xs text-muted-foreground">{material.description}</p>}</div>
-              <a href={"/materials/" + material.id + "/download"} className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Download</a>
+              <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-open-material-preview>Open file</a>
             </li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No files have been shared yet.</p>}
           </div>
         </section>;
