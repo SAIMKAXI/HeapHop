@@ -68,7 +68,7 @@ export function TeacherClassroomView({ name, inviteCode, members, lessons, mater
           <article key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-share-material={material.id}>
             <div><h3 className="font-semibold">{material.title}</h3><p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB · {material.shared_at ? "Shared with your classroom" : "Private"}</p></div>
             <div className="flex items-center gap-2">
-              <a href={"/materials/" + material.id + "/download"} className={button}>Open file</a>
+              <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className={button}>Open file</a>
               <form action={shareTeacherMaterial}><input type="hidden" name="materialId" value={material.id} />
                 <input type="hidden" name="shared" value={material.shared_at ? "0" : "1"} />
                 <button type="submit" className={button} data-toggle-material-sharing>{material.shared_at ? "Stop sharing" : "Share with class"}</button></form>
