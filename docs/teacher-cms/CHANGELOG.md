@@ -406,7 +406,7 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 
 ## 2026-12-09 — teacher material preview and Learn visibility
 
-**Status:** implemented on \`fix/teacher-material-preview-and-learn-visibility\`; CI and Production deployment verification pending.
+**Status:** implemented on `fix/teacher-material-preview-and-learn-visibility`; CI and Production deployment verification pending.
 
 - Added an authenticated preview route for teacher materials. PDFs open inline, C++/header/TXT files render as text, and DOCX files render a safe text-only preview extracted from the private document package. The original remains available through an explicit Download original action.
 - The preview route reads metadata and Storage objects through the signed-in Supabase client. Existing row-level and Storage policies continue to decide whether the owner or an enrolled student with access may view a file.
