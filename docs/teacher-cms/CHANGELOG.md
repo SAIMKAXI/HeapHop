@@ -396,3 +396,10 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 - An additive migration adds a constrained topic slug, query index, insert-column grant and bucket size update.
 - README was rewritten to describe the current admin-managed initial-password account flow, private teacher workspace, upload/sharing rules and module placement.
 - FAQ, Privacy Policy and Terms were reviewed but not changed pending owner approval; proposed edits are listed in the release response.
+
+
+### Release follow-up
+
+- PR #9 merged to main as merge commit 5197ef38915978ed4caf95a037e921edb70c3075. The Production Storage bucket and topic_slug schema change were applied and verified before application deployment.
+- The first Vercel build exposed a TypeScript BlobPart typing mismatch (the validated bytes used ArrayBufferLike). Fixed by copying into a concrete ArrayBuffer; the follow-up Production build and GitHub check are running on main commit 3d7f4b6e97bffc9df1823630e518ac377bb408bd.
+- The E2E option-count assertion was also corrected to count all matching option elements.
