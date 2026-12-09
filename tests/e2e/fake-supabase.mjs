@@ -211,7 +211,7 @@ export function startFakeSupabase() {
 
     // ---- REST (profiles and functions), imitating the RLS rules of the real project
     const isAdmin = me && profiles.get(me.id)?.role === "admin" && !profiles.get(me.id)?.disabled;
-    if (p === "/functions/v1/admin-create-teacher" && req.method === "POST") {
+    if (p === "/functions/v1/admin-create-teacher-v2" && req.method === "POST") {
       if (!isAdmin) return send(403, { ok: false, code: "forbidden" });
       const email = String(json.email ?? "").toLowerCase();
       if ([...users.values()].some((u) => u.email === email)) return send(409, { ok: false, code: "email_exists" });

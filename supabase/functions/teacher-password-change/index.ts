@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { validateTeacherPassword } from "../admin-create-teacher/validation.ts";
+import { validateTeacherPassword } from "../_shared/teacher-validation.ts";
 
 type Result = { ok: boolean; code?: string };
 const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };

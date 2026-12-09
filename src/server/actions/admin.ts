@@ -40,7 +40,7 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
       return { error: "Your admin session has expired. Sign in again and retry.", values };
     }
     const { data: result, error } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
-      "admin-create-teacher",
+      "admin-create-teacher-v2",
       {
         body: { fullName: fullName.value, email: email.value, university: university.value, password },
         headers: { Authorization: `Bearer ${accessToken}` },

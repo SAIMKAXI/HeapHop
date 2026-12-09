@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateTeacherAccountPayload, validateTeacherPassword } from "../../supabase/functions/admin-create-teacher/validation";
+import { validateTeacherAccountPayload, validateTeacherPassword } from "../../supabase/functions/_shared/teacher-validation";
 
 test("teacher account payload normalizes identity fields and accepts a strong admin-issued password", () => {
   assert.deepEqual(validateTeacherAccountPayload({

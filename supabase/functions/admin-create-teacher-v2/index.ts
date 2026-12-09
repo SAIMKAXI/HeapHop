@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { validateTeacherAccountPayload } from "./validation.ts";
+import { validateTeacherAccountPayload } from "../_shared/teacher-validation.ts";
 
 type Result = { ok: boolean; code?: string };
 const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -31,7 +31,7 @@ Deno.serve(async (request: Request) => {
   const publishableKey = readDefaultKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
   const secretKey = readDefaultKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !publishableKey || !secretKey) {
-    console.error("[admin-create-teacher] Supabase runtime keys are unavailable.");
+    console.error("[admin-create-teacher-v2] Supabase runtime keys are unavailable.");
     return reply({ ok: false, code: "server_configuration" }, 500);
   }
 
@@ -47,7 +47,7 @@ Deno.serve(async (request: Request) => {
   const { data: caller, error: callerError } = await admin.from("profiles")
     .select("role, disabled").eq("id", userData.user.id).maybeSingle();
   if (callerError) {
-    console.error("[admin-create-teacher] profile-check:", callerError.code ?? "error");
+    console.error("[admin-create-teacher-v2] profile-check:", callerError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
   if (!caller || caller.role !== "admin" || caller.disabled) return reply({ ok: false, code: "forbidden" }, 403);
@@ -57,7 +57,7 @@ Deno.serve(async (request: Request) => {
     p_key: toHex(bucketDigest), p_max: 5, p_window_seconds: 3600,
   });
   if (rateError) {
-    console.error("[admin-create-teacher] rate-limit:", rateError.code ?? "error");
+    console.error("[admin-create-teacher-v2] rate-limit:", rateError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
   if (allowed !== true) return reply({ ok: false, code: "rate_limited" }, 429);
@@ -69,13 +69,13 @@ Deno.serve(async (request: Request) => {
 
   const { error: workspaceTableError } = await admin.from("teacher_workspaces").select("id").limit(1);
   if (workspaceTableError) {
-    console.error("[admin-create-teacher] workspace-preflight:", workspaceTableError.code ?? "error");
+    console.error("[admin-create-teacher-v2] workspace-preflight:", workspaceTableError.code ?? "error");
     return reply({ ok: false, code: "workspace_not_ready" }, 503);
   }
   const { data: existing, error: lookupError } = await admin.from("profiles")
     .select("id").eq("email", values.email).maybeSingle();
   if (lookupError) {
-    console.error("[admin-create-teacher] email-lookup:", lookupError.code ?? "error");
+    console.error("[admin-create-teacher-v2] email-lookup:", lookupError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
   if (existing) return reply({ ok: false, code: "email_exists" }, 409);
@@ -91,7 +91,7 @@ Deno.serve(async (request: Request) => {
     app_metadata: { must_change_password: true },
   });
   if (createError || !created.user) {
-    if (createError) console.error("[admin-create-teacher] create-user:", createError.code ?? "error", createError.status ?? "-");
+    if (createError) console.error("[admin-create-teacher-v2] create-user:", createError.code ?? "error", createError.status ?? "-");
     if (createError?.code === "user_already_exists" || createError?.status === 422) return reply({ ok: false, code: "email_exists" }, 409);
     if (createError?.code === "weak_password") return reply({ ok: false, code: "weak_password" }, 400);
     return reply({ ok: false, code: "server_error" }, 500);
@@ -101,18 +101,18 @@ Deno.serve(async (request: Request) => {
   const { data: promoted, error: promoteError } = await admin.from("profiles")
     .update({ role: "teacher" }).eq("id", teacherId).select("id").maybeSingle();
   if (promoteError || !promoted) {
-    if (promoteError) console.error("[admin-create-teacher] promotion:", promoteError.code ?? "error");
+    if (promoteError) console.error("[admin-create-teacher-v2] promotion:", promoteError.code ?? "error");
     const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-    if (cleanupError) console.error("[admin-create-teacher] create-cleanup:", cleanupError.code ?? "error");
+    if (cleanupError) console.error("[admin-create-teacher-v2] create-cleanup:", cleanupError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
 
   const { data: workspace, error: workspaceError } = await admin.from("teacher_workspaces")
     .select("id").eq("teacher_id", teacherId).maybeSingle();
   if (workspaceError || !workspace) {
-    if (workspaceError) console.error("[admin-create-teacher] workspace-check:", workspaceError.code ?? "error");
+    if (workspaceError) console.error("[admin-create-teacher-v2] workspace-check:", workspaceError.code ?? "error");
     const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-    if (cleanupError) console.error("[admin-create-teacher] create-cleanup:", cleanupError.code ?? "error");
+    if (cleanupError) console.error("[admin-create-teacher-v2] create-cleanup:", cleanupError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
   return reply({ ok: true });
