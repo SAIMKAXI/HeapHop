@@ -196,7 +196,7 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.ok(await admin.$("[data-admin-link]"), "the admin's menu has Admin");
   await admin.keyboard.press("Escape");
   const stats = await admin.$eval("[data-admin-stats]", (e) => e.textContent);
-  assert.match(stats, /Users\d+/);
+  assert.match(stats, /Accounts\d+/);
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
   await admin.click(`[data-user-row="${victim.email}"] button`);
