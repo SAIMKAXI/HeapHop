@@ -84,7 +84,7 @@ const DISABLED = "Your account has been disabled.";
 export async function logIn(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   const password = form.get("password");
-  const next = safeNext(form.get("next"));
+  let next = safeNext(form.get("next"));
   const values = { email: email.value };
   if (email.error || typeof password !== "string" || !password) return { error: "Enter your email and password.", values };
   if (password.length > 200) return { error: "Email or password is wrong.", values };
@@ -112,6 +112,9 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
       await supabase.auth.signOut();
       const reference = await referenceFor(data.user.email ?? email.value);
       return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewMailto(reference) } };
+    }
+    if (data.user.app_metadata?.must_change_password === true) {
+      next = "/change-password";
     }
     mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
   } catch (e) {
