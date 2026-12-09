@@ -29,6 +29,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
   const downloadHref = "/materials/" + id + "/download?download=1";
   let textPreview: string | null = null;
   let previewError = false;
+  let textTruncated = false;
   if (material.mime_type === "text/plain") {
     textPreview = await file.text();
   } else if (material.mime_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
@@ -38,6 +39,12 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
     } catch {
       previewError = true;
     }
+  }
+
+
+  if (textPreview !== null && textPreview.length > 200_000) {
+    textPreview = textPreview.slice(0, 200_000);
+    textTruncated = true;
   }
 
   return (
@@ -59,6 +66,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
           <section className="mt-5 overflow-hidden rounded-2xl border-2 border-card-border bg-card">
             <div className="border-b border-card-border px-4 py-3 text-xs font-semibold text-muted-foreground">TEXT PREVIEW</div>
             <pre className="max-h-[78dvh] overflow-auto whitespace-pre-wrap break-words p-5 font-mono text-sm leading-6">{textPreview}</pre>
+            {textTruncated && <p className="border-t border-card-border px-5 py-3 text-xs text-muted-foreground">Preview shortened to the first 200,000 characters. Download the original file to read the remainder.</p>}
           </section>
         ) : (
           <section className="mt-5 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6">
@@ -67,6 +75,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
               ? <p className="mt-2 text-sm text-muted-foreground">This document could not be converted into a text preview. Download the original file to view it.</p>
               : <p className="mt-2 text-sm text-muted-foreground">A readable text preview is shown below. Complex Word formatting, images and embedded objects are not reproduced.</p>}
             {textPreview && <pre className="mt-4 max-h-[78dvh] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-card-border bg-background p-4 font-sans text-sm leading-7">{textPreview}</pre>}
+            {textTruncated && <p className="mt-3 text-xs text-muted-foreground">Preview shortened to the first 200,000 characters. Download the original file to read the remainder.</p>}
           </section>
         )}
       </div>
