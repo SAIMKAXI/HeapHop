@@ -52,10 +52,15 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer | null
 
   let supabase;
   try { supabase = await serverSupabase(); } catch { return null; }
-  const { data: claimsData } = await supabase.auth.getClaims();
+  const [{ data: claimsData }, { data: authData }] = await Promise.all([
+    supabase.auth.getClaims(),
+    supabase.auth.getUser(),
+  ]);
   const sub = context?.kind === "subject" ? context.sub : claimsData?.claims?.sub;
   if (!sub) return null;
-  const appMetadata = claimsData?.claims?.app_metadata as Record<string, unknown> | undefined;
+  const appMetadata = authData.user?.id === sub
+    ? authData.user.app_metadata as Record<string, unknown>
+    : claimsData?.claims?.app_metadata as Record<string, unknown> | undefined;
   const [{ data: profile }, { data: aal }] = await Promise.all([
     supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub).maybeSingle(),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
