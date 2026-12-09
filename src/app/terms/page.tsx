@@ -24,7 +24,7 @@ export default function TermsPage() {
     <PageFrame
       current="terms"
       title="Terms of service"
-      intro="Last updated 30 November 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and treat what it shows as help for learning."
+      intro="Last updated 9 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
       scene={<PageScene name="terms" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -36,19 +36,62 @@ export default function TermsPage() {
         </Section>
         <Section title="Your account">
           <p>
-            Use your own name and an email address that is yours, and make one account per person. Keep your password to
-            yourself: you are responsible for what is done with your account. You can have it deleted at any time, as the{" "}
-            <a href="/privacy" className={link}>privacy policy</a> explains.
+            Students create their own accounts. Teacher accounts are provisioned by a HeapHop administrator, who sets an
+            initial password that the teacher must change at first login. Use your own name and an email address that is
+            yours, and make one account per person. Keep your password to yourself: you are responsible for what is done
+            with your account. You can request account deletion as the <a href="/privacy" className={link}>privacy policy</a>{" "}
+            explains.
           </p>
         </Section>
         <Section title="Fair use">
           <p>
-            Do not try to get into other people&apos;s accounts, overload or attack the site, get around the &ldquo;I am
-            human&rdquo; check or the limits on attempts, or use HeapHop to harm anyone. We may disable an account that does.
+            Do not try to get into other people&apos;s accounts, overload or attack the site, get around the &quot;I am human&quot; check
+            or the limits on attempts, upload malware or harmful files, infringe someone else&apos;s rights, or use HeapHop to
+            harm anyone. We may restrict access, remove material or disable an account when needed to protect users,
+            rights holders or the service.
           </p>
         </Section>
-        <Section title="Your code">
-          <p>Programs you write stay yours. They run only in your browser, and we never receive them.</p>
+        <Section title="Your code and lesson drafts">
+          <p>
+            Programs you type or paste into the website Editor remain yours and run in your browser; they are not uploaded
+            as part of an Editor run. The VS Code extension runs locally in VS Code. This does not apply to content you
+            deliberately save in the Teacher workspace: teacher lesson drafts and their code, inputs and checkpoints are
+            sent to HeapHop and stored so the workspace can provide editing and preview features.
+          </p>
+        </Section>
+
+        <Section title="Teacher-uploaded materials">
+          <p>
+            Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX, C++ source/header
+            and TXT, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
+            the teacher explicitly shares them with students enrolled in that teacher&apos;s classroom.
+          </p>
+          <p>
+            You keep ownership of material you upload. By uploading it, you give HeapHop a limited, non-exclusive
+            permission to receive, store, process, preview and deliver that material only as needed to operate the Teacher
+            workspace and, when you choose to share it, make it available to students enrolled in your classroom. This
+            permission applies while the material is stored for the service, including technical copies needed for service
+            operation and provider retention described in the <a href="/privacy" className={link}>privacy policy</a>.
+          </p>
+          <p>
+            Upload only material you created or are authorised to use and share. You are responsible for having any
+            permissions, licences and consents that are needed. Do not upload copyrighted or confidential material without
+            permission, personal information you are not authorised to disclose, malware, exploit files, or content that is
+            illegal, harmful or violates another person&apos;s rights.
+          </p>
+          <p>
+            A teacher can stop sharing or delete a file. Stopping sharing removes future access through HeapHop, but it
+            cannot retrieve copies students already downloaded or otherwise saved.
+          </p>
+        </Section>
+
+        <Section title="Classroom sharing">
+          <p>
+            Classroom sharing is controlled by the teacher. A file or teacher-created lesson is available to students only
+            when the teacher explicitly shares it and the student is enrolled in that teacher&apos;s classroom. Choosing a Learn
+            module is only a category selection; it does not publish or share the file. Shared teacher material is labelled
+            as teacher-uploaded and is not presented as official HeapHop course content.
+          </p>
         </Section>
         <Section title="What the pictures are for">
           <p>
@@ -59,8 +102,8 @@ export default function TermsPage() {
         <Section title="No guarantee">
           <p>
             HeapHop is offered free and as it is. It may change, have mistakes or be unavailable at times, and as far as the
-            law allows, the team is not responsible for any loss from using it. The site, its code and its content belong
-            to the HeapHop team.
+            law allows, the team is not responsible for any loss from using it. The site, its code and its original course content belong
+            to the HeapHop team. Users retain ownership of their own uploaded materials under the terms above.
           </p>
         </Section>
         <Section title="Changes and contact">

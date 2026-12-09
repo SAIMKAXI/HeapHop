@@ -6,7 +6,7 @@ import { PageScene } from "@/ui/three/page-scene";
 import { EXTENSION_HREF, supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
 
-export const metadata: Metadata = { title: "FAQ", description: "Questions about HeapHop: what it runs, where your code goes, and what the pictures mean." };
+export const metadata: Metadata = { title: "FAQ", description: "Questions about HeapHop: what it runs, where your code goes, and how teacher materials work." };
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
 
@@ -24,8 +24,8 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account, which keeps only your name, email and university. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
   },
   {
-    q: "Is my code sent to a server?",
-    a: <>No. Your program is run inside your own browser, in a background thread of the page. It is never uploaded. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
+    q: "Does my code leave my device?",
+    a: <>Programs typed or pasted into the website <a href="/editor" className={link}>Editor</a> run in your browser and are not uploaded as part of a run. Editor programs are saved in this browser&apos;s local storage. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> also runs locally in VS Code and does not need an account. The Teacher workspace is different: teacher lesson drafts and files deliberately uploaded there are sent to HeapHop and stored for the teaching service. Uploaded files stay private unless the teacher explicitly shares them. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
   },
   {
     q: "Can it run any C++ program?",
@@ -33,7 +33,19 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Can I use HeapHop in VS Code?",
-    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and pointer arithmetic. It has the visualizer only: the lessons stay on this website.</>,
+    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
+  },
+  {
+    q: "How do teachers get a HeapHop account?",
+    a: "Teacher accounts are created by a HeapHop administrator from the Admin Dashboard, not through public student sign-up. The administrator sets an initial password. A teacher must change it at first login before opening the private Teacher workspace.",
+  },
+  {
+    q: "Which files can teachers upload?",
+    a: "Teachers can upload PDF, DOCX, C++ source files (.cpp, .cc, .cxx), C++ headers (.h, .hpp), and TXT files. Each file can be up to 20 MiB. The file is validated and stored in private storage; it is not made public by uploading it.",
+  },
+  {
+    q: "Where do teacher uploads appear in Learn?",
+    a: "During upload, a teacher can choose one of the nine Learn modules or leave the file in the private library only. The teacher can see their own uploads in the Learn teaching library and in the selected module. Students see a file only after the teacher explicitly shares it and the student is enrolled in that teacher's classroom. Student-facing files are marked Teacher-uploaded so they are distinct from official HeapHop lessons.",
   },
   {
     q: "My program stopped with “is not supported yet”. What now?",

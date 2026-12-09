@@ -26,48 +26,93 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 30 November 2026. HeapHop keeps only what an account needs. Your code never leaves your browser, and there is no tracking or advertising."
+      intro="Last updated 9 December 2026. HeapHop stores account details and, for teachers, teaching drafts and uploaded materials. Website Editor programs run in your browser; teacher uploads are stored privately unless explicitly shared."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
-        <Section title="Your code">
-          <p>Programs you write or open run inside your own browser. They are never uploaded, and we cannot see them.</p>
+        <Section title="Website Editor code and VS Code">
+          <p>
+            Programs typed or pasted into the website Editor are executed in your browser. The code is not uploaded as part
+            of an Editor run, and Editor programs are saved in local storage in that browser on that device. The VS Code
+            extension also runs locally inside VS Code and does not require an account.
+          </p>
+          <p>
+            This is different from the Teacher workspace. Teacher lesson drafts and files deliberately uploaded by teachers
+            are sent to HeapHop so the workspace can store, preview and, when the teacher chooses, share them with enrolled
+            students.
+          </p>
         </Section>
         <Section title="What we store">
           <p>
-            Your name, email address and university, and your password stored only as a one-way hash that nobody can read.
-            If you turn on two-step sign-in, the secret for your authenticator app is stored too.
+            Account information includes your name, email address and university. Supabase Auth manages your password;
+            HeapHop does not store a readable/plaintext password. If you enable two-step sign-in, the authenticator factor
+            information needed to verify it is stored by the authentication service.
           </p>
-          <p>We use this only to sign you in and to count how many students use HeapHop at each university.</p>
-        </Section>
-        <Section title="Who can see it">
           <p>
-            You, in Account settings, and the HeapHop admins, who can see your name, email and university. Nobody can see
-            your password. We never sell or share your information.
+            Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
+            and uploaded teaching files. For each uploaded file, HeapHop stores the file itself and related metadata such as
+            its title, description, original file name, type, size, selected Learn module, owner and sharing status.
+          </p>
+          <p>
+            When a student joins a teacher&apos;s classroom, HeapHop stores the classroom membership and join time. The teacher&apos;s
+            classroom roster shows the enrolled student&apos;s name and university; it does not expose the student&apos;s account email
+            through that roster.
+          </p>
+        </Section>
+        <Section title="Who can see your information">
+          <p>
+            You can access your own account and, as a teacher, your own drafts and uploaded materials. HeapHop administrators
+            can see account details needed to manage accounts, such as name, email, university and account status. The
+            administrator dashboard does not provide a browser view of private teacher lesson drafts or uploaded file
+            contents.
+          </p>
+          <p>
+            A teacher can see the names and universities of students enrolled in that teacher&apos;s classroom. A student can
+            access a teacher&apos;s lesson or file only when that teacher explicitly shares it and the student is enrolled in
+            that teacher&apos;s classroom. Students do not see unshared files, and other teachers cannot browse another
+            teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
+          </p>
+          <p>
+            We do not sell personal information or use it for advertising. We use service providers to operate the website,
+            authentication, database, private file storage and bot checks, as described below.
           </p>
         </Section>
         <Section title="Cookies">
           <p>
-            Only to keep you signed in. There are no advertising or tracking cookies. Your Editor programs and settings
-            stay in your browser on your device.
+            Authentication cookies keep you signed in. There are no advertising cookies or third-party analytics tracking.
+            Website Editor programs and local settings remain in browser storage on your device; they are not part of the
+            teacher file-storage service.
           </p>
         </Section>
         <Section title="Services we use">
           <p>
-            <a href="https://supabase.com/privacy" className={link}>Supabase</a> stores accounts (in Mumbai, India) and
-            sends sign-up and password-reset emails. <a href="https://vercel.com/legal/privacy-policy" className={link}>Vercel</a>{" "}
-            hosts the website.
+            <a href="https://supabase.com/privacy" className={link}>Supabase</a> provides authentication, the database and
+            private object storage. <a href="https://vercel.com/legal/privacy-policy" className={link}>Vercel</a> hosts
+            the website and processes requests made to it, including teacher-material upload requests.
           </p>
           <p>
-            hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the
-            check runs, it receives your IP address and basic information about your browser and device. It is run by
+            hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
+            runs, it receives your IP address and basic information about your browser and device. It is run by
             Intuition Machines, Inc.; see their <a href="https://www.hcaptcha.com/privacy" className={link}>privacy policy</a>.
           </p>
         </Section>
-        <Section title="Deleting your account">
+        <Section title="Deleting your files and account">
           <p>
-            Email us to ask for deletion, from the email address of the account so we know it is yours. We then delete your
-            account and everything stored with it. Never send your password.
+            Teachers can delete their own uploaded materials from the Teacher workspace. HeapHop removes the material
+            record and requests removal of the stored file; if the storage service reports a cleanup error, the file may
+            need administrator follow-up. Teachers can also stop sharing a material; that removes future access through
+            HeapHop for classroom students, but it cannot remove a copy someone already downloaded.
+          </p>
+          <p>
+            To request account deletion, email us from the email address associated with the account so we can verify the
+            request. When a teacher account is deleted, the deletion process disables access, removes the teacher&apos;s uploaded
+            objects from private storage, and deletes the account and related teacher workspace records. If storage cleanup
+            cannot be completed, the account remains disabled while the deletion issue is resolved.
+          </p>
+          <p>
+            Deleting an account does not clear website Editor programs stored locally in browsers on your devices; remove
+            those separately from the browser&apos;s site data. Service-provider security records or backups may be retained
+            under the provider&apos;s own retention terms.
           </p>
           <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
         </Section>

@@ -1,7 +1,7 @@
 # What C++ HeapHop supports
 
-HeapHop does not compile C++. It runs the part of C++ used by the linked-list, stack, queue
-and tree programs of a first data-structures course. Anything outside that part stops with a
+HeapHop does not compile C++. It runs the part of C++ used by the linked-list, stack, queue, tree and graph
+programs of a first data-structures course. Anything outside that part stops with a
 message that names the line, so a picture is never drawn from code HeapHop did not understand.
 
 **yes**: works. **no**: not supported yet; the program stops with an "is not supported yet"
