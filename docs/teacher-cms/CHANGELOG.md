@@ -352,18 +352,19 @@ Files changed:
 
 Security note: Supabase injects its secret API key into the Edge Function runtime. The privileged key stays inside Supabase and is never sent to the browser or stored in Vercel. The Edge gateway's `verify_jwt` check is disabled to avoid rejecting the project's asymmetric ES256 session tokens. The function itself extracts the bearer token and validates it with `auth.getUser()`; only then does it check the active admin role and disabled status before using the privileged client. The function rejects missing/invalid tokens and is not an unauthenticated invite endpoint.
 
-## 2026-12-09 — OTP-based teacher invitation and password setup
 
-**Status:** implementation on `fix/teacher-invite-otp-session-isolation`; Production release held until the hosted Supabase Invite user and Reset Password email templates are updated.
+## 2026-12-09 — Teacher account and first-login password redesign
 
-- `src/app/accept-teacher-invitation/**` — public teacher activation page with email, six-digit invitation code, and new password fields. It is outside the protected `/teacher/**` route tree.
-- `src/server/actions/auth.ts` — validates the OTP and active teacher profile, then sets the password through a throwaway Supabase client. The visitor's existing browser session cookies are not read, replaced, or cleared.
-- `src/app/reset-password/**`, `src/app/forgot-password/**` — move password recovery to the same code-entry model, so a teacher whose first invite was already accepted can request a password recovery code.
-- `src/server/rate-limit.ts` — adds separate IP and email limits for OTP verification.
-- `src/server/validate.ts` — makes reset-password code entry public and adds six-digit email-code validation.
-- `src/ui/auth/form-bits.tsx`, `src/ui/site/app-header.tsx` — permit session controls to be hidden on activation/recovery pages, avoiding confusion from an account already open in that browser.
-- `src/server/actions/admin.ts`, `supabase/functions/admin-create-teacher/validation.ts` — new invitations target `/accept-teacher-invitation`; the exact legacy callback redirect remains temporarily allowlisted for rollback compatibility.
-- `supabase/templates/invite.html`, `supabase/templates/recovery.html`, `supabase/config.toml` — provide scanner-safe email templates using `{{ .Token }}` and `{{ .RedirectTo }}`, never `{{ .ConfirmationURL }}`.
-- `docs/teacher-cms/AUTH-EMAIL-TEMPLATES.md` — production Dashboard steps and rollout gate.
+**Status:** implemented on `fix/teacher-invite-otp-session-isolation` in existing PR #8. CI/audit pending. No merge, Supabase production function deployment, migration application or Vercel Production deployment has been performed for this redesign.
 
-Security boundary: neither OTP acceptance nor password recovery adopts an existing administrator session. A successful teacher setup only updates the teacher's password; the teacher must sign in explicitly afterwards. No user/profile/workspace is deleted or recreated by this change.
+- `src/app/admin/admin-view.tsx`, `src/app/admin/page.tsx` — render a dedicated **Teachers Accounts** section above **Users Accounts**. Each section has its own enable/disable and confirmed-delete controls.
+- `src/server/actions/admin.ts` — create teachers with an administrator-entered, confirmed initial password. Separate teacher and non-teacher actions reject targets from the other roster.
+- `supabase/functions/admin-create-teacher/index.ts` — uses Auth Admin `createUser` with `email_confirm: true` and trusted `app_metadata.must_change_password = true`; sends no invitation email. The Auth service stores the password hash; the app does not persist or log the initial password. Workspace provisioning is verified and incomplete accounts are cleaned up.
+- `src/app/change-password/**`, `src/server/actions/auth.ts`, `supabase/functions/teacher-password-change/index.ts`, `src/server/session.ts`, `src/proxy.ts` — enforce a one-time teacher password change; password update and trusted marker removal are one privileged Auth operation. The old session is cleared and the teacher must log in again for a fresh JWT.
+- `supabase/migrations/20261209100000_teacher_initial_password_gate.sql` — extends teacher-owned workspace, lesson, classroom helper, material and Storage RLS policies so a teacher holding the initial-password marker cannot access or modify their CMS resources.
+- Restored the standard Supabase recovery-link flow. Removed the custom invitation/recovery OTP pages and custom email templates, their config overrides, and the manual email-template setup guide. Existing signup and password recovery continue to use the standard callback and default Auth templates.
+- Updated the browser fake and tests for no-email account creation, teacher/user roster isolation, enable/disable controls, first-login redirection and password rotation.
+
+**Credential handling note:** the administrator must verify the teacher's email address against an official staff record before account creation. `email_confirm: true` marks the address confirmed; it does not independently prove ownership. The UI instructs the administrator to use a different initial password for each teacher. Passwords are not retained in HeapHop, so cross-account password uniqueness is an administrator responsibility rather than a database comparison.
+
+**Release boundary:** the new Edge Function code and SQL migration are repository changes only. Production still has its earlier deployed `admin-create-teacher` implementation; the new function and migration must not be deployed/applied until PR #8 has passed CI and review, and the owner explicitly approves the production rollout.
