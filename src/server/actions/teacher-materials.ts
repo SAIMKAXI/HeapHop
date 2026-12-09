@@ -16,6 +16,7 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
   if (viewer.role !== "teacher") redirect("/teacher");
   const file = form.get("file");
   if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") redirect(UPLOAD_ERROR);
+  if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > 20 * 1024 * 1024) redirect("/teacher/materials/new?error=size");
 
   let bytes: Uint8Array;
   try {
@@ -37,8 +38,9 @@ export async function uploadTeacherMaterial(form: FormData): Promise<void> {
     const supabase = await serverSupabase();
     const id = randomUUID();
     const storagePath = viewer.id + "/" + id + "." + parsed.input.extension;
+    const uploadBody = new Blob([bytes], { type: parsed.input.mimeType });
     const { error: uploadError } = await supabase.storage.from("teacher-materials").upload(
-      storagePath, file, { contentType: parsed.input.mimeType, upsert: false },
+      storagePath, uploadBody, { contentType: parsed.input.mimeType, upsert: false },
     );
     if (uploadError) {
       console.warn("[teacher] material-upload: " + (uploadError.name ?? uploadError.message));
