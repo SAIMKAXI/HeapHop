@@ -284,6 +284,12 @@ test("admin creates a teacher with a unique initial password, controls the separ
   assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
   await submitLogin(page, { ...teacher, password: "Teacher-Private-92!" }, "/teacher");
   assert.equal(new URL(page.url()).pathname, "/teacher", "fresh login with the new password reaches the teacher workspace");
+  await admin.click(`${row} [data-delete-row="${teacher.email}"] summary`);
+  await admin.type(`${row} [data-delete-row="${teacher.email}"] input[name="confirmEmail"]`, teacher.email);
+  await admin.click(`${row} [data-delete-row="${teacher.email}"] button[type="submit"]`);
+  await admin.waitForFunction((email) => !document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`), {}, teacher.email);
+  assert.equal(await admin.$(row), null, "teacher account is removed from the teacher roster");
+
   assert.deepEqual(admin.errors, []);
   assert.deepEqual(page.errors, []);
   await admin.close();
