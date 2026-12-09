@@ -1,6 +1,6 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import { TEACHER_MATERIAL_MAX_BYTES } from "@/core/teacher-materials";
+import { TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TOPICS } from "@/core/teacher-materials";
 import { uploadTeacherMaterial } from "@/server/actions/teacher-materials";
 
 const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent";
@@ -25,6 +25,14 @@ export function TeacherMaterialForm({ error }: { error?: string }) {
         <div>
           <label htmlFor="material-description" className="mb-1.5 block text-sm font-semibold">Description <span className="font-normal text-muted-foreground">(optional)</span></label>
           <textarea id="material-description" name="description" className={field} maxLength={500} rows={3} placeholder="What should students know before opening this file?" />
+        </div>
+        <div>
+          <label htmlFor="material-topic" className="mb-1.5 block text-sm font-semibold">Add to a Learn module <span className="font-normal text-muted-foreground">(optional)</span></label>
+          <select id="material-topic" name="topicSlug" defaultValue="" className={field}>
+            <option value="">Private library only — do not add to Learn</option>
+            {TEACHER_MATERIAL_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
+          </select>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">Choose where this lecture belongs. It appears in that module for your enrolled students only after you explicitly share it with your classroom.</p>
         </div>
         <div>
           <label htmlFor="material-file" className="mb-1.5 block text-sm font-semibold">File</label>
