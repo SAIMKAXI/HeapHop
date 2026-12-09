@@ -287,7 +287,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/teacher_lessons") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });
       const profile = profiles.get(me.id);
-      const activeTeacher = profile?.role === "teacher" && !profile.disabled;
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true;
       const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
       const isObject = (req.headers.accept ?? "").includes("vnd.pgrst.object");
