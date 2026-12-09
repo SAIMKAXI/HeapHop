@@ -95,9 +95,9 @@ The previous OTP invitation and custom email-template proposal has been supersed
 ### Deployment and audit boundary
 
 - Existing PR: **#8** on `fix/teacher-invite-otp-session-isolation`. Continue modifying this branch; do not create a duplicate PR.
-- No merge to `main`, Production Vercel deployment, Edge Function deployment or SQL migration application is authorized by this work.
-- The new `admin-create-teacher` and `teacher-password-change` Edge Function code must be deployed only after the complete CI/security review and explicit owner approval.
-- The new migration `20261209100000_teacher_initial_password_gate.sql` is repository-only and must be reviewed against the current production schema before a separately approved migration rollout.
+- The first-login SQL migration is now applied to Production under the owner's instruction. No merge to `main` or Vercel Production deployment has occurred.
+- The new `teacher-password-change` and `admin-delete-teacher` functions are additive and still pending deployment. The replacement `admin-create-teacher` currently has an incompatible request contract with the live app, which still sends the legacy invitation payload. Keep Production's version 3 endpoint until a backward-compatible or versioned cutover has been prepared and validated. Do not overwrite it prematurely.
+- The first-login migration `20261209052850_teacher_initial_password_gate.sql` has been applied to Production. Supabase recorded version `20261209052850`; the repository file uses the same version so future CLI migration checks remain aligned.
 - Hosted Supabase staging is unavailable under the current Free-plan project limit. The preview must continue to fail closed against the production Supabase project; local disposable Supabase and SQL/RLS tests are required.
 - The earlier Supabase development-branch inventory was empty, so there was no Supabase branch to remove. The previous Vercel Preview deployment is a completed deployment and the connected integration does not expose a delete action; it remains separate from Production. Do not treat this old Preview as a release or a validation of the newly committed changes.
 
@@ -107,4 +107,4 @@ The previous OTP invitation and custom email-template proposal has been supersed
 2. Review the full PR diff and confirm no secrets, passwords, or user-editable trusted flags are introduced.
 3. Verify teacher account creation, first-login blocking, successful password rotation and re-login, teacher-specific enable/disable/delete, and that existing admin/student accounts remain unaffected.
 4. Confirm the Preview cannot connect to Production Supabase. Hosted test-project deployment remains skipped unless a dedicated test project becomes available.
-5. Obtain explicit approval before merging PR #8. Obtain separate approval before applying the migration or deploying Supabase Edge Functions/Production Vercel.
+5. The first-login migration has been applied and verified. Obtain explicit approval before merging PR #8 or deploying the Supabase Edge Functions and Vercel Production app.
