@@ -54,8 +54,8 @@ export default function PrivacyPage() {
             its title, description, original file name, type, size, selected Learn module, owner and sharing status.
           </p>
           <p>
-            When a student joins a teacher's classroom, HeapHop stores the classroom membership and join time. The teacher's
-            classroom roster shows the enrolled student's name and university; it does not expose the student's account email
+            When a student joins a teacher&apos;s classroom, HeapHop stores the classroom membership and join time. The teacher&apos;s
+            classroom roster shows the enrolled student&apos;s name and university; it does not expose the student&apos;s account email
             through that roster.
           </p>
         </Section>
@@ -67,10 +67,10 @@ export default function PrivacyPage() {
             contents.
           </p>
           <p>
-            A teacher can see the names and universities of students enrolled in that teacher's classroom. A student can
-            access a teacher's lesson or file only when that teacher explicitly shares it and the student is enrolled in
-            that teacher's classroom. Students do not see unshared files, and other teachers cannot browse another
-            teacher's private workspace. Shared files are marked as teacher-uploaded in Learn.
+            A teacher can see the names and universities of students enrolled in that teacher&apos;s classroom. A student can
+            access a teacher&apos;s lesson or file only when that teacher explicitly shares it and the student is enrolled in
+            that teacher&apos;s classroom. Students do not see unshared files, and other teachers cannot browse another
+            teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
           </p>
           <p>
             We do not sell personal information or use it for advertising. We use service providers to operate the website,
@@ -105,14 +105,14 @@ export default function PrivacyPage() {
           </p>
           <p>
             To request account deletion, email us from the email address associated with the account so we can verify the
-            request. When a teacher account is deleted, the deletion process disables access, removes the teacher's uploaded
+            request. When a teacher account is deleted, the deletion process disables access, removes the teacher&apos;s uploaded
             objects from private storage, and deletes the account and related teacher workspace records. If storage cleanup
             cannot be completed, the account remains disabled while the deletion issue is resolved.
           </p>
           <p>
             Deleting an account does not clear website Editor programs stored locally in browsers on your devices; remove
-            those separately from the browser's site data. Service-provider security records or backups may be retained
-            under the provider's own retention terms.
+            those separately from the browser&apos;s site data. Service-provider security records or backups may be retained
+            under the provider&apos;s own retention terms.
           </p>
           <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
         </Section>
