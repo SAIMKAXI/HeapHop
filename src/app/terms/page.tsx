@@ -17,7 +17,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 );
 
-// Keep this page short and true to what the site does (accounts, the "I am human" check, the rate
+// Keep this page short and true to what the site does (accounts, the &quot;I am human&quot; check, the rate
 // limits, admins disabling accounts, code staying in the browser). Change the date when anything changes.
 export default function TermsPage() {
   return (
@@ -45,8 +45,8 @@ export default function TermsPage() {
         </Section>
         <Section title="Fair use">
           <p>
-            Do not try to get into other people's accounts, overload or attack the site, get around the "I am human" check
-            or the limits on attempts, upload malware or harmful files, infringe someone else's rights, or use HeapHop to
+            Do not try to get into other people&apos;s accounts, overload or attack the site, get around the "I am human" check
+            or the limits on attempts, upload malware or harmful files, infringe someone else&apos;s rights, or use HeapHop to
             harm anyone. We may restrict access, remove material or disable an account when needed to protect users,
             rights holders or the service.
           </p>
@@ -64,7 +64,7 @@ export default function TermsPage() {
           <p>
             Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX, C++ source/header
             and TXT, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
-            the teacher explicitly shares them with students enrolled in that teacher's classroom.
+            the teacher explicitly shares them with students enrolled in that teacher&apos;s classroom.
           </p>
           <p>
             You keep ownership of material you upload. By uploading it, you give HeapHop a limited, non-exclusive
@@ -77,7 +77,7 @@ export default function TermsPage() {
             Upload only material you created or are authorised to use and share. You are responsible for having any
             permissions, licences and consents that are needed. Do not upload copyrighted or confidential material without
             permission, personal information you are not authorised to disclose, malware, exploit files, or content that is
-            illegal, harmful or violates another person's rights.
+            illegal, harmful or violates another person&apos;s rights.
           </p>
           <p>
             A teacher can stop sharing or delete a file. Stopping sharing removes future access through HeapHop, but it
@@ -88,7 +88,7 @@ export default function TermsPage() {
         <Section title="Classroom sharing">
           <p>
             Classroom sharing is controlled by the teacher. A file or teacher-created lesson is available to students only
-            when the teacher explicitly shares it and the student is enrolled in that teacher's classroom. Choosing a Learn
+            when the teacher explicitly shares it and the student is enrolled in that teacher&apos;s classroom. Choosing a Learn
             module is only a category selection; it does not publish or share the file. Shared teacher material is labelled
             as teacher-uploaded and is not presented as official HeapHop course content.
           </p>
