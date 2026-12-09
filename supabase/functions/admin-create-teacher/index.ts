@@ -1,40 +1,29 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { isSafeTeacherInviteRedirect, validateTeacherInvitePayload } from "./validation.ts";
+import { validateTeacherAccountPayload } from "./validation.ts";
 
-type InviteResult = { ok: boolean; code?: string };
-
-const JSON_HEADERS = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store",
-};
-
-function reply(result: InviteResult, status = 200): Response {
-  return new Response(JSON.stringify(result), { status, headers: JSON_HEADERS });
+type Result = { ok: boolean; code?: string };
+const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+function reply(result: Result, status = 200) {
+  return new Response(JSON.stringify(result), { status, headers: HEADERS });
 }
-
 function readDefaultKey(pluralName: string, legacyName: string): string | undefined {
   const raw = Deno.env.get(pluralName);
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (typeof parsed.default === "string" && parsed.default.length > 0) return parsed.default;
-    } catch {
-      // Fall through to the legacy runtime key for older Supabase projects.
-    }
+      if (typeof parsed.default === "string" && parsed.default) return parsed.default;
+    } catch { /* use the legacy environment name */ }
   }
   return Deno.env.get(legacyName) || undefined;
 }
-
-function toHex(bytes: ArrayBuffer): string {
+function toHex(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return reply({ ok: false, code: "method_not_allowed" }, 405);
-
-  const authorization = request.headers.get("authorization") ?? "";
-  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  const tokenMatch = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i);
   const accessToken = tokenMatch?.[1];
   if (!accessToken) return reply({ ok: false, code: "unauthorized" }, 401);
 
@@ -43,7 +32,7 @@ Deno.serve(async (request: Request) => {
   const secretKey = readDefaultKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !publishableKey || !secretKey) {
     console.error("[admin-create-teacher] Supabase runtime keys are unavailable.");
-    return reply({ ok: false, code: "server_configuration" });
+    return reply({ ok: false, code: "server_configuration" }, 500);
   }
 
   const userClient = createClient(supabaseUrl, publishableKey, {
@@ -55,122 +44,76 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("role, disabled")
-    .eq("id", userData.user.id)
-    .maybeSingle();
-  if (profileError) {
-    console.error("[admin-create-teacher] profile-check:", profileError.code ?? "error");
-    return reply({ ok: false, code: "server_error" });
+  const { data: caller, error: callerError } = await admin.from("profiles")
+    .select("role, disabled").eq("id", userData.user.id).maybeSingle();
+  if (callerError) {
+    console.error("[admin-create-teacher] profile-check:", callerError.code ?? "error");
+    return reply({ ok: false, code: "server_error" }, 500);
   }
-  if (!profile || profile.role !== "admin" || profile.disabled === true) {
-    return reply({ ok: false, code: "forbidden" }, 403);
-  }
+  if (!caller || caller.role !== "admin" || caller.disabled) return reply({ ok: false, code: "forbidden" }, 403);
 
-  // Enforce a second rate limit inside the privileged endpoint, so direct authenticated
-  // calls cannot bypass the limit applied by the Next.js server action.
-  const bucketDigest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`adminCreateTeacher:${userData.user.id}`),
-  );
+  const bucketDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`adminCreateTeacher:${userData.user.id}`));
   const { data: allowed, error: rateError } = await admin.rpc("rate_limit_hit", {
-    p_key: toHex(bucketDigest),
-    p_max: 5,
-    p_window_seconds: 3600,
+    p_key: toHex(bucketDigest), p_max: 5, p_window_seconds: 3600,
   });
   if (rateError) {
     console.error("[admin-create-teacher] rate-limit:", rateError.code ?? "error");
-    return reply({ ok: false, code: "server_error" });
+    return reply({ ok: false, code: "server_error" }, 500);
   }
-  if (allowed !== true) return reply({ ok: false, code: "rate_limited" });
+  if (allowed !== true) return reply({ ok: false, code: "rate_limited" }, 429);
 
   let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return reply({ ok: false, code: "invalid_request" });
-  }
+  try { body = await request.json(); } catch { return reply({ ok: false, code: "invalid_request" }, 400); }
+  const values = validateTeacherAccountPayload(body);
+  if (!values) return reply({ ok: false, code: "invalid_request" }, 400);
 
-  const values = validateTeacherInvitePayload(body);
-  const redirectTo = body && typeof body === "object"
-    ? (body as Record<string, unknown>).redirectTo
-    : undefined;
-  if (!values || !isSafeTeacherInviteRedirect(redirectTo)) {
-    return reply({ ok: false, code: "invalid_request" });
-  }
-
-  // Refuse to invite anyone until the production CMS workspace schema is available.
-  const { error: workspaceTableError } = await admin
-    .from("teacher_workspaces")
-    .select("id")
-    .limit(1);
+  const { error: workspaceTableError } = await admin.from("teacher_workspaces").select("id").limit(1);
   if (workspaceTableError) {
     console.error("[admin-create-teacher] workspace-preflight:", workspaceTableError.code ?? "error");
-    return reply({ ok: false, code: "workspace_not_ready" });
+    return reply({ ok: false, code: "workspace_not_ready" }, 503);
   }
-
-  const { data: existing, error: lookupError } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("email", values.email)
-    .maybeSingle();
+  const { data: existing, error: lookupError } = await admin.from("profiles")
+    .select("id").eq("email", values.email).maybeSingle();
   if (lookupError) {
     console.error("[admin-create-teacher] email-lookup:", lookupError.code ?? "error");
-    return reply({ ok: false, code: "server_error" });
+    return reply({ ok: false, code: "server_error" }, 500);
   }
-  if (existing) return reply({ ok: false, code: "email_exists" });
+  if (existing) return reply({ ok: false, code: "email_exists" }, 409);
 
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(values.email, {
-    data: { full_name: values.fullName, university: values.university },
-    redirectTo,
+  // Auth stores only its password hash. No invitation or confirmation email is sent.
+  // email_confirm marks the account as confirmed; the administrator must verify the address
+  // against an official staff record before creating it.
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: values.email,
+    password: values.password,
+    email_confirm: true,
+    user_metadata: { full_name: values.fullName, university: values.university },
+    app_metadata: { must_change_password: true },
   });
-  if (inviteError || !invited.user) {
-    if (inviteError) {
-      console.error(
-        "[admin-create-teacher] invite:",
-        inviteError.code ?? "error",
-        inviteError.status ?? "-",
-      );
-    }
-    if (inviteError?.status === 429 || inviteError?.code === "over_email_send_rate_limit") {
-      return reply({ ok: false, code: "email_send_rate_limit" });
-    }
-    if (inviteError?.code === "user_already_exists" || inviteError?.status === 422) {
-      return reply({ ok: false, code: "email_exists" });
-    }
-    return reply({ ok: false, code: "server_error" });
+  if (createError || !created.user) {
+    if (createError) console.error("[admin-create-teacher] create-user:", createError.code ?? "error", createError.status ?? "-");
+    if (createError?.code === "user_already_exists" || createError?.status === 422) return reply({ ok: false, code: "email_exists" }, 409);
+    if (createError?.code === "weak_password") return reply({ ok: false, code: "weak_password" }, 400);
+    return reply({ ok: false, code: "server_error" }, 500);
   }
 
-  const teacherId = invited.user.id;
-  const { data: promoted, error: promoteError } = await admin
-    .from("profiles")
-    .update({ role: "teacher" })
-    .eq("id", teacherId)
-    .select("id")
-    .maybeSingle();
-
+  const teacherId = created.user.id;
+  const { data: promoted, error: promoteError } = await admin.from("profiles")
+    .update({ role: "teacher" }).eq("id", teacherId).select("id").maybeSingle();
   if (promoteError || !promoted) {
     if (promoteError) console.error("[admin-create-teacher] promotion:", promoteError.code ?? "error");
     const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-    if (cleanupError) console.error("[admin-create-teacher] invite-cleanup:", cleanupError.code ?? "error");
-    return reply({ ok: false, code: "server_error" });
+    if (cleanupError) console.error("[admin-create-teacher] create-cleanup:", cleanupError.code ?? "error");
+    return reply({ ok: false, code: "server_error" }, 500);
   }
 
-  // The profile trigger provisions the teacher's private workspace when the role is promoted.
-  const { data: workspace, error: workspaceError } = await admin
-    .from("teacher_workspaces")
-    .select("id")
-    .eq("teacher_id", teacherId)
-    .maybeSingle();
-
+  const { data: workspace, error: workspaceError } = await admin.from("teacher_workspaces")
+    .select("id").eq("teacher_id", teacherId).maybeSingle();
   if (workspaceError || !workspace) {
     if (workspaceError) console.error("[admin-create-teacher] workspace-check:", workspaceError.code ?? "error");
     const { error: cleanupError } = await admin.auth.admin.deleteUser(teacherId);
-    if (cleanupError) console.error("[admin-create-teacher] invite-cleanup:", cleanupError.code ?? "error");
-    return reply({ ok: false, code: "server_error" });
+    if (cleanupError) console.error("[admin-create-teacher] create-cleanup:", cleanupError.code ?? "error");
+    return reply({ ok: false, code: "server_error" }, 500);
   }
-
   return reply({ ok: true });
 });
