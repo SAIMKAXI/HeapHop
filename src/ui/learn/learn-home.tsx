@@ -11,7 +11,13 @@ export const learnCard = "group relative flex flex-col overflow-hidden rounded-2
 export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export function LearnHome({ materials = [] }: { materials?: TeacherMaterialRecord[] }) {
+export function LearnHome({
+  materials = [], materialAudience,
+}: {
+  materials?: TeacherMaterialRecord[];
+  materialAudience?: "teacher" | "student";
+}) {
+  const isTeacher = materialAudience === "teacher";
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:py-12">
       <section data-learn-hero className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
@@ -61,27 +67,57 @@ export function LearnHome({ materials = [] }: { materials?: TeacherMaterialRecor
         })}
       </ul>
 
-      {materials.length > 0 && (
-        <section className="mt-8 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-classroom-materials>
+      {(materials.length > 0 || isTeacher) && (
+        <section className="mt-8 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6"
+          data-classroom-materials={!isTeacher ? "true" : undefined}
+          data-teaching-library={isTeacher ? "true" : undefined}>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-xs font-semibold tracking-wide text-accent">YOUR CLASSROOM</p>
-              <h2 className="mt-1 text-xl font-bold">Classroom materials</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Files your enrolled teachers have chosen to share with you.</p></div>
-            <a href="/classroom" className="text-sm font-semibold text-accent hover:underline">Open classroom →</a>
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-accent">{isTeacher ? "YOUR TEACHING LIBRARY" : "YOUR CLASSROOM"}</p>
+              <h2 className="mt-1 text-xl font-bold">{isTeacher ? "My teaching materials" : "Classroom materials"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {isTeacher
+                  ? "Your uploaded files, including private materials and files you have shared with your classroom."
+                  : "Files your enrolled teachers have chosen to share with you."}
+              </p>
+            </div>
+            {isTeacher
+              ? <a href="/teacher/materials/new" className="text-sm font-semibold text-accent hover:underline">Upload material →</a>
+              : <a href="/classroom" className="text-sm font-semibold text-accent hover:underline">Open classroom →</a>}
           </div>
-          <ul className="mt-4 divide-y divide-card-border">
-            {materials.map((material) => (
-              <li key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0"><h3 className="font-semibold">{material.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
-                  {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}</div>
-                <a href={"/materials/" + material.id + "/download"} className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent" data-download-material>Open file</a>
-              </li>
-            ))}
-          </ul>
+          {materials.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-muted-foreground">
+              {isTeacher ? "No materials uploaded yet. " : "No shared classroom materials yet."}
+              {isTeacher && <a href="/teacher/materials/new" className="font-semibold text-accent hover:underline">Upload your first file.</a>}
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-card-border">
+              {materials.map((material) => {
+                const topic = TOPICS.find((item) => item.topic === material.topic_slug);
+                return (
+                  <li key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-learn-material={material.id}>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold">{material.title}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
+                      {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {topic
+                          ? <a href={"/learn/" + topic.slug} className="font-medium text-accent hover:underline">{topic.title}</a>
+                          : "Private library only"}
+                        {" · "}
+                        {isTeacher ? (material.shared_at ? "Shared with class" : "Private") : "Teacher-uploaded"}
+                      </p>
+                    </div>
+                    <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent"
+                      data-open-material-preview>Open file</a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       )}
-
       <div data-reveal-children className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className={`${learnCard} sm:flex-row sm:items-center sm:gap-5 hover:translate-y-0`} data-learn-practice>
           <span className={iconTile}><SquareTerminal size={20} aria-hidden /></span>
