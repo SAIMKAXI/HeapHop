@@ -227,7 +227,10 @@ export async function changeTeacherPassword(_prev: FormState, form: FormData): P
     if (result.code === "rate_limited") return { error: TOO_MANY };
     if (result.code === "same_password") return { fields: { password: "Choose a password different from the initial password." } };
     if (result.code === "invalid_password") return { fields: { password: "Choose a stronger password." } };
-    if (result.code === "not_required") redirect("/teacher");
+    if (result.code === "not_required") {
+      await supabase.auth.signOut({ scope: "local" });
+      redirect("/login?passwordChanged=1", RedirectType.replace);
+    }
     return { error: BROKEN };
   }
 
