@@ -68,11 +68,18 @@ test("teacher material metadata is normalised and bounded", () => {
   assert.match(check("notes.txt", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a material title/);
 });
 
-test("teacher material file size is capped at four MiB and must match the byte content", () => {
-  assert.equal(TEACHER_MATERIAL_MAX_BYTES, 4 * 1024 * 1024);
+test("teacher material file size is capped at twenty MiB and must match the byte content", () => {
+  assert.equal(TEACHER_MATERIAL_MAX_BYTES, 20 * 1024 * 1024);
   const bytes = new TextEncoder().encode("hello");
-  assert.match(check("notes.txt", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /4 MiB/);
+  assert.match(check("notes.txt", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /20 MiB/);
   assert.match(check("notes.txt", bytes, { fileSize: bytes.length + 1 }).errors.file ?? "", /did not match/);
+});
+
+test("teacher materials accept only existing Learn module categories", () => {
+  const bytes = new TextEncoder().encode("int main() {}");
+  assert.equal(check("lecture.cpp", bytes, { topicSlug: "graphs" }).input?.topicSlug, "graphs");
+  assert.equal(check("lecture.cpp", bytes).input?.topicSlug, null);
+  assert.match(check("lecture.cpp", bytes, { topicSlug: "unlisted-topic" }).errors.file ?? "", /valid Learn module/);
 });
 
 test("teacher material upload and delete operations have independent hourly limits", () => {
