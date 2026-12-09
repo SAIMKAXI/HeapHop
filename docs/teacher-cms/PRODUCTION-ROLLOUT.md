@@ -85,9 +85,11 @@ The previous OTP invitation and custom email-template proposal has been supersed
 
 - The Admin panel lists **Teachers Accounts** separately above **Users Accounts**. Both sections provide role-scoped Enable/Disable and email-confirmed Delete actions. Teacher deletion cascades through that teacher's private CMS workspace and content.
 - The administrator enters and confirms an initial password for each teacher. Choose a different strong password for every teacher and share it using a separate secure channel. HeapHop does not send, store or log the password.
+- Teacher deletion first disables the account, removes all files in the teacher's private Storage prefix using the Supabase Storage API, and then deletes the Auth user. A cleanup failure leaves the account disabled for a safe retry.
 - Supabase Auth Admin creates the account with email confirmation enabled and a trusted `app_metadata.must_change_password` marker. The administrator must first verify the email against an official staff record because setting `email_confirm: true` does not prove inbox ownership.
 - A teacher who signs in with the initial password can only reach the mandatory password-change page. The server-side function updates the password and removes the trusted marker in one privileged operation, then signs out the old session. A fresh login is required.
-- Proxy authorization, server actions and teacher-owned database/Storage RLS policies enforce the first-login gate. The marker is never stored in user-editable metadata.
+- Proxy authorization, server actions and teacher-owned database/Storage RLS policies enforce the first-login gate. Direct SECURITY DEFINER classroom invite-code, rotation and roster RPCs check the same marker. The marker is never stored in user-editable metadata.
+- The local-Supabase workflow now runs a dedicated Module 10 test for the first-login marker and Deno type-checks the Edge Functions.
 - Normal forgotten-password recovery is restored to Supabase's standard reset-link flow and default Auth templates; the OTP templates, manual invite page and template override configuration are removed.
 
 ### Deployment and audit boundary
