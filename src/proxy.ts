@@ -84,6 +84,11 @@ export async function proxy(request: NextRequest) {
     for (const c of response.cookies.getAll()) res.cookies.set(c);
     return finish(res);
   };
+  const appMetadata = data?.claims?.app_metadata as Record<string, unknown> | undefined;
+  const mustChangePassword = appMetadata?.must_change_password === true;
+  if (sub && mustChangePassword && path !== "/change-password" && !path.startsWith("/login/mfa") && path !== "/auth/logout") {
+    return redirectTo("/change-password");
+  }
   const here = path + request.nextUrl.search;
   const isAdminPath = path === "/admin" || path.startsWith("/admin/");
   const isTeacherPath = path === "/teacher" || path.startsWith("/teacher/");
@@ -132,6 +137,7 @@ export async function proxy(request: NextRequest) {
         fullName: profile.full_name,
         university: profile.university,
         role: profile.role,
+        mustChangePassword,
         hasMfa: aal?.nextLevel === "aal2",
         mfaDone: aal?.nextLevel !== "aal2" || aal?.currentLevel === "aal2",
       }))}`);
