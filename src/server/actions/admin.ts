@@ -85,11 +85,36 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
   if (!targetRow) return { error: requiredRole === "teacher" ? "That teacher no longer exists." : "That user no longer exists or is listed under Teacher Accounts." };
   if (confirmEmail.trim().toLowerCase() !== targetRow.email.toLowerCase()) return { error: "The email you typed doesn't match this account." };
   if (!(await allow("adminDelete", viewer.id))) return { error: TOO_MANY };
-  const { error } = await (await serverSupabase()).rpc("admin_delete_user", { target });
-  if (error) {
-    if (error.code === "42501") return { error: "Not allowed." };
-    if (error.code === "P0002") return { error: "That account no longer exists." };
-    return { error: "Couldn't delete that account." };
+  const supabase = await serverSupabase();
+  if (requiredRole === "teacher") {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionError || !accessToken) return { error: "Your admin session has expired. Sign in again and retry." };
+    const { data: result, error } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
+      "admin-delete-teacher",
+      { body: { targetId: target, confirmEmail: confirmEmail.trim() }, headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (error || !result) {
+      console.warn(`[admin] teacher-delete-function: ${error?.name ?? "no-response"}`);
+      return { error: "Couldn't safely delete that teacher account. It has been disabled if storage cleanup had started; retry after checking the account." };
+    }
+    if (!result.ok) {
+      if (result.code === "rate_limited") return { error: TOO_MANY };
+      if (result.code === "email_mismatch") return { error: "The email you typed doesn't match this account." };
+      if (result.code === "teacher_not_found") return { error: "That teacher no longer exists." };
+      if (result.code === "forbidden" || result.code === "unauthorized") return { error: "Not allowed." };
+      if (result.code === "storage_cleanup_failed" || result.code === "auth_delete_failed") {
+        return { error: "The teacher has been disabled, but their account or files could not be fully removed. Retry Delete after reviewing the storage configuration." };
+      }
+      return { error: "Couldn't safely delete that teacher account." };
+    }
+  } else {
+    const { error } = await supabase.rpc("admin_delete_user", { target });
+    if (error) {
+      if (error.code === "42501") return { error: "Not allowed." };
+      if (error.code === "P0002") return { error: "That account no longer exists." };
+      return { error: "Couldn't delete that account." };
+    }
   }
   revalidatePath("/admin");
   return { ok: true, message: `Deleted ${targetRow.email}.` };
