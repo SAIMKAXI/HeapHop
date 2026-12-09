@@ -1,51 +1,45 @@
 const UNSAFE = /[<>{}\[\]\x60$\\\u0000-\u001f\u007f]/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const EMAIL_UNSAFE = /[<>"'\x60\\\u0000-\u0020\u007f]/;
-
-function squash(value: string): string {
-  return value.normalize("NFC").replace(/\s+/g, " ").trim();
-}
+const COMMON = ["password", "12345678", "qwerty", "heaphop", "letmein", "welcome", "iloveyou", "admin", "abc123"];
 
 function cleanText(raw: unknown, min: number, max: number): string | null {
   if (typeof raw !== "string") return null;
-  const value = squash(raw);
-  if (value.length < min || value.length > max || UNSAFE.test(value)) return null;
-  return value;
+  const value = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  return value.length >= min && value.length <= max && !UNSAFE.test(value) ? value : null;
 }
 
-export interface TeacherInviteValues {
+function passwordProblem(password: unknown, email: string): string | null {
+  if (typeof password !== "string" || password.length < 10) return "Use at least 10 characters.";
+  if (new TextEncoder().encode(password).length > 72) return "Keep the password under 72 bytes.";
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) => pattern.test(password)).length;
+  if (kinds < 3) return "Mix at least three of lowercase, uppercase, numbers and symbols.";
+  const lower = password.toLowerCase();
+  const local = email.split("@")[0]?.toLowerCase() ?? "";
+  if (local.length >= 3 && lower.includes(local)) return "Do not build the password from the email address.";
+  if (COMMON.some((word) => lower.includes(word)) || /^(.)\1+$/.test(password)) return "That password is too easy to guess.";
+  return null;
+}
+
+export interface TeacherAccountValues {
   fullName: string;
   email: string;
   university: string;
+  password: string;
 }
 
-export function validateTeacherInvitePayload(raw: unknown): TeacherInviteValues | null {
+export function validateTeacherAccountPayload(raw: unknown): TeacherAccountValues | null {
   if (!raw || typeof raw !== "object") return null;
   const input = raw as Record<string, unknown>;
   const fullName = cleanText(input.fullName, 2, 80);
   const university = cleanText(input.university, 2, 120);
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-
-  if (!fullName || !university || !email || email.length > 254 || !EMAIL.test(email) || EMAIL_UNSAFE.test(email)) {
-    return null;
-  }
-
-  return { fullName, email, university };
+  const password = input.password;
+  if (!fullName || !university || !email || email.length > 254 || !EMAIL.test(email) || EMAIL_UNSAFE.test(email)) return null;
+  if (passwordProblem(password, email)) return null;
+  return { fullName, email, university, password: password as string };
 }
 
-export function isSafeTeacherInviteRedirect(raw: unknown): raw is string {
-  if (typeof raw !== "string" || raw.length > 600) return false;
-  try {
-    const redirect = new URL(raw);
-    if (redirect.origin !== "https://heaphop.vercel.app" || redirect.hash !== "") return false;
-    const newInviteRoute =
-      redirect.pathname === "/accept-teacher-invitation" && redirect.search === "";
-    const legacyRoute =
-      redirect.pathname === "/auth/callback" &&
-      redirect.searchParams.size === 1 &&
-      redirect.searchParams.get("next") === "/reset-password";
-    return newInviteRoute || legacyRoute;
-  } catch {
-    return false;
-  }
+export function validateTeacherPassword(raw: unknown, email: string): string | null {
+  return passwordProblem(raw, email);
 }
