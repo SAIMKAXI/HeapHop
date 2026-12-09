@@ -383,3 +383,16 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 - `tests/server/teacher-invite-input.test.ts` — tests HMAC stability, secret/action separation and non-equivalence to the old predictable SHA-256 bucket.
 - Vercel Production variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` have been scoped to Production only. Preview/Development no longer receive credentials for the Production Supabase project.
 
+
+
+## 2026-12-09 — teacher material upload repair and Learn module placement
+
+**Status:** implementation prepared on the dedicated upload-fix branch. Production Storage logs confirmed the failure: Node/undici sent application/octet-stream for a File with an empty MIME type, and Storage rejected it as InvalidMimeType (HTTP 415 internally / HTTP 400 at the gateway). The 4 MiB application and bucket limits were also too restrictive; the Next.js multipart limit was only 5 MB.
+
+- The upload action now sends a Blob explicitly typed from the server-validated extension, preserving the private bucket MIME allow-list.
+- The application and private bucket limits are raised to 20 MiB; Next.js Server Actions allow 22 MB for multipart overhead. Oversize files are rejected before buffering.
+- Teachers can optionally assign uploads to one of the existing nine Learn modules or leave them in the private library.
+- Shared files appear in the matching module in a separate Teacher-contributed lectures section, clearly marked Teacher-uploaded. Existing RLS and classroom membership remain the access-control authority; categorising does not publish anything by itself.
+- An additive migration adds a constrained topic slug, query index, insert-column grant and bucket size update.
+- README was rewritten to describe the current admin-managed initial-password account flow, private teacher workspace, upload/sharing rules and module placement.
+- FAQ, Privacy Policy and Terms were reviewed but not changed pending owner approval; proposed edits are listed in the release response.
