@@ -32,7 +32,7 @@ export default function PrivacyPage() {
       <div data-reveal-children className="gap-5 md:columns-2">
         <Section title="Website Editor code and VS Code">
           <p>
-            Programs typed or pasted into the website Editor are executed in your browser. Code typed or pasted into the website Editor is never uploaded as part of an Editor run, and Editor programs are saved in local storage in that browser on that device. The VS Code
+            Programs typed or pasted into the website Editor run in your browser and are never uploaded as part of an Editor run. They are saved in local storage in that browser on that device. The VS Code
             extension also runs locally inside VS Code and does not require an account.
           </p>
           <p>
