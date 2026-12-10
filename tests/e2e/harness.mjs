@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { clickRun, launchBrowser, setEditorCode } from "../../scripts/browser.mjs";
-import { startFakeSupabase } from "./fake-supabase.mjs";
+import { FAKE_RATE_LIMIT_SECRET, startFakeSupabase } from "./fake-supabase.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const FIXTURES = join(import.meta.dirname, "..", "fixtures");
@@ -30,7 +30,7 @@ export async function startSite(supabase) {
   const port = await freePort();
   const child = spawn(join(ROOT, "node_modules", ".bin", "next"), ["start", "-p", String(port), "-H", "localhost"], {
     cwd: ROOT,
-    env: { ...process.env, SUPABASE_URL: supabase.origin, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: "x".repeat(40), NODE_ENV: "production" },
+    env: { ...process.env, SUPABASE_URL: supabase.origin, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: FAKE_RATE_LIMIT_SECRET, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.output = "";
