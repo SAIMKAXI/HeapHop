@@ -221,7 +221,7 @@ export function startFakeSupabase() {
         return send(401, { allowed: false });
       }
       if (!/^[0-9a-f]{64}$/.test(signature)) return send(401, { allowed: false });
-      const expected = createHmac("sha256", FAKE_RATE_LIMIT_SECRET).update(\`${timestamp}.${body}\`).digest();
+      const expected = createHmac("sha256", FAKE_RATE_LIMIT_SECRET).update(`${timestamp}.${body}`).digest();
       const supplied = Buffer.from(signature, "hex");
       if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
         return send(401, { allowed: false });
