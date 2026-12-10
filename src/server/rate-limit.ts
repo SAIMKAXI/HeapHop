@@ -55,7 +55,8 @@ export async function allow(rule: RateLimitRule, who: string): Promise<boolean> 
 
   const { url, key } = supabaseEnv();
   const timestamp = Math.floor(Date.now() / 1000).toString();
-  const rawBody = JSON.stringify({ rule, who, max: policy.max, seconds: policy.seconds });
+  // Hash the identity before it leaves Vercel. The Edge Function sees only the opaque bucket key.
+  const rawBody = JSON.stringify({ rule, key: bucketKey(secret, rule, who), max: policy.max, seconds: policy.seconds });
   const signature = signRateLimitRequest(secret, timestamp, rawBody);
   const endpoint = new URL("functions/v1/rate-limit", url.endsWith("/") ? url : `${url}/`);
 
