@@ -46,6 +46,36 @@ function constantTimeHexEqual(left: string, right: string): boolean {
   return mismatch === 0;
 }
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return reply(false, 405);
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
@@ -60,8 +90,8 @@ Deno.serve(async (request: Request) => {
     return reply(false, 503);
   }
 
-  const rawBody = await request.text();
-  if (!rawBody || rawBody.length > 4096) return reply(false, 400);
+  const rawBody = await readBoundedBody(request, 4096);
+  if (!rawBody) return reply(false, 400);
 
   const timestamp = request.headers.get("x-heaphop-timestamp") ?? "";
   const signature = request.headers.get("x-heaphop-signature") ?? "";
