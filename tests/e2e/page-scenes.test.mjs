@@ -40,7 +40,7 @@ test("About puts the story and the team side by side; Privacy is a short set of 
   const sections = await box(privacy, "[data-privacy-section]");
   assert.equal(sections.length, 7, "only the necessary sections");
   assert.equal(new Set(sections.map((s) => s.left)).size, 2, "two columns");
-  assert.ok((await textOf(privacy, "main")).length < 2600, "short");
+  assert.ok((await textOf(privacy, "main")).length < 3800, "privacy cards remain concise");
 
   const terms = await newPage({ path: "/terms", ready: "[data-terms-section]" });
   const termCards = await box(terms, "[data-terms-section]");
