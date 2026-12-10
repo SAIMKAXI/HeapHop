@@ -1,8 +1,8 @@
 # Rate-limit RPC hardening
 
 The public `rate_limit_hit` RPC must not be called with the publishable key. It is a
-`SECURITY DEFINER` function that writes to the private rate-limit table and is now
-the migration in this branch restricts to the Supabase `service_role`.
+`SECURITY DEFINER` function that writes to the private rate-limit table. The migration
+in this branch restricts execution to the Supabase `service_role`.
 
 The website uses the `rate-limit` Edge Function instead. It accepts only POST requests
 with a fresh (60-second) timestamp and an HMAC-SHA256 signature over the exact JSON
