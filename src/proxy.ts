@@ -164,6 +164,12 @@ export async function proxy(request: NextRequest) {
       return finish(res);
     }
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
+    // Teachers and admins must set up two-factor sign-in before anything else. The database
+    // also refuses their CMS and admin data without an aal2 session.
+    const staff = profile.role === "teacher" || profile.role === "admin";
+    if (staff && aal?.nextLevel !== "aal2" && path !== "/account" && path !== "/change-password") {
+      return redirectTo("/account?mfa=required");
+    }
     if (isAdminPath && profile.role !== "admin") return notFound();
     // The CMS is only for teacher accounts; admins manage accounts rather than authoring lessons.
     if (isTeacherPath && profile.role !== "teacher") return notFound();

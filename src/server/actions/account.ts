@@ -79,6 +79,9 @@ export async function confirmMfa(_prev: FormState, form: FormData): Promise<Form
 export async function removeMfa(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/account");
   const factorId = form.get("factorId");
+  if (viewer.role !== "student") {
+    return { error: "Two-factor authentication is required for teacher and admin accounts, so it can't be turned off." };
+  }
   if (!isUuid(factorId) || !viewer.mfaDone) return { error: BROKEN };
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.mfa.unenroll({ factorId });

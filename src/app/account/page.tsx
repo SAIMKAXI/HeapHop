@@ -6,8 +6,9 @@ import { AccountForms } from "./account-forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await requireViewer("/account");
+  const staff = viewer.role === "teacher" || viewer.role === "admin";
   const [{ data: factors }, universities] = await Promise.all([(await serverSupabase()).auth.mfa.listFactors(), listUniversities()]);
   const factor = factors?.totp.find((f) => f.status === "verified");
   return (
@@ -18,6 +19,9 @@ export default async function AccountPage() {
       universities={universities}
       admin={viewer.role === "admin"}
       mfaFactorId={factor?.id ?? null}
+      mfaRequired={staff}
+      mfaPrompt={staff && !factor && (await searchParams).mfa === "required"}
+      continueTo={viewer.role === "admin" ? "/admin" : viewer.role === "teacher" ? "/teacher" : null}
     />
   );
 }
