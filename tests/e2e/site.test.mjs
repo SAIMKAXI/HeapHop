@@ -50,7 +50,7 @@ test("About lists the five team members, FAQ answers open, Privacy says the code
   assert.equal(await page.$eval("[data-faq]", (d) => d.open), true);
   await page.goto(origin() + "/privacy");
   const privacy = await textOf(page, "main");
-  assert.match(privacy, /website Editor is never uploaded as part of an Editor run/i);
+  assert.match(privacy, /website Editor code.*never uploaded as part of an Editor run/i);
   for (const must of [
     /What we store/,
     /one-way keyed hashes/i,
