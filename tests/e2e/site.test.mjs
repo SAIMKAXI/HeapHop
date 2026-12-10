@@ -68,7 +68,7 @@ test("About lists the five team members, FAQ answers open, Privacy says the code
   for (const stale of [/no accounts/i, /no cookies/i, /no personal information/i]) assert.doesNotMatch(privacy, stale);
   await page.goto(origin() + "/terms");
   const terms = await textOf(page, "main");
-  for (const must of [/Terms of service/, /Your account/, /Fair use/, /I am\s+human/, /never receive them/, /not a compiler/, /No guarantee/, /heaphop\.support@gmail\.com/]) assert.match(terms, must);
+  for (const must of [/Terms of service/, /Your account/, /Fair use/, /I am\s+human/, /Keep your password to yourself/, /not a compiler/, /No guarantee/, /heaphop\.support@gmail\.com/]) assert.match(terms, must);
   assert.match(await page.$eval("main a[href='/privacy']", (a) => a.textContent), /privacy policy/);
   await page.goto(origin() + "/about");
   assert.doesNotMatch(await textOf(page, "main"), /no accounts|does not collect any data/i);
