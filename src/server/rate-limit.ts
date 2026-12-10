@@ -35,6 +35,11 @@ export function signRateLimitRequest(secret: string, timestamp: string, rawBody:
   return createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
 }
 
+/** Stable HMAC bucket key retained for existing privileged-action tests and callers. */
+export function bucketKey(secret: string, rule: string, who: string): string {
+  return createHmac("sha256", secret).update(`${rule}\\u0000${who}`).digest("hex");
+}
+
 /** The visitor's IP as Vercel reports it (the first x-forwarded-for entry). */
 export async function clientIp(): Promise<string> {
   const h = await headers();
