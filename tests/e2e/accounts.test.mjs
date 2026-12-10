@@ -283,12 +283,35 @@ test("admin creates a teacher with a unique initial password, controls the separ
   assert.equal(new URL(page.url()).pathname, "/login", "the initial password no longer works");
   assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
   await submitLogin(page, { ...teacher, password: "Teacher-Private-92!" }, "/teacher");
-  assert.equal(new URL(page.url()).pathname, "/teacher", "fresh login with the new password reaches the teacher workspace");
+  assert.equal(path(page), "/account?mfa=required", "after the new password, a teacher must set up two-factor sign-in");
+  assert.ok(await page.$("[data-mfa-required]"), "the account page explains why");
+  await page.goto(origin() + "/teacher", { waitUntil: "load" });
+  assert.equal(path(page), "/account?mfa=required", "the workspace stays closed until two-factor sign-in is on");
+  await page.click("[data-mfa-start]");
+  await page.waitForSelector("[data-mfa-qr]");
+  const secret = await page.$eval("[data-account-mfa] code", (c) => c.textContent);
+  await page.type("[data-account-mfa] #f-code", totp(secret));
+  await page.click("[data-account-mfa] button[type=submit]");
+  await page.waitForSelector("[data-mfa-continue]");
+  assert.ok(await page.$("[data-mfa-locked]"), "teachers cannot turn two-factor sign-in off");
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-mfa-continue]")]);
+  assert.equal(new URL(page.url()).pathname, "/teacher", "with two-factor sign-in on, the teacher reaches the workspace");
+
+  // Deleting a teacher first hands their classrooms, lessons and files to another active teacher.
+  const receiver = { email: "receiving.teacher@heaphop.test", password: "Receiving-Teacher-93!", fullName: "Receiving Teacher", university: "Air University", role: "teacher", mfa: "session" };
+  await env.supabase().addUser(receiver);
+  await admin.reload({ waitUntil: "load" });
   await admin.click(`${row} [data-delete-row="${teacher.email}"] summary`);
+  await admin.select(`${row} [data-delete-row="${teacher.email}"] [data-receiver-select]`,
+    await admin.$eval(`${row} [data-delete-row="${teacher.email}"] [data-receiver-select] option:last-child`, (o) => o.value));
   await admin.type(`${row} [data-delete-row="${teacher.email}"] input[name="confirmEmail"]`, teacher.email);
   await admin.click(`${row} [data-delete-row="${teacher.email}"] button[type="submit"]`);
   await admin.waitForFunction((email) => !document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`), {}, teacher.email);
   assert.equal(await admin.$(row), null, "teacher account is removed from the teacher roster");
+  assert.match(await admin.$eval("[data-admin-teachers] [data-delete-banner]", (e) => e.textContent), /Moved .*receiving\.teacher@heaphop\.test/);
+  await admin.reload({ waitUntil: "load" });
+  const auditText = await admin.$eval("[data-admin-audit]", (e) => e.textContent);
+  for (const action of [/Created teacher account/, /Transferred teacher content/, /Deleted teacher account/, /Disabled account/]) assert.match(auditText, action);
 
   assert.deepEqual(admin.errors, []);
   assert.deepEqual(page.errors, []);

@@ -55,6 +55,32 @@ export function startFakeSupabase() {
   const workspaces = new Map(); // teacher id -> private workspace row
   const teacherLessons = new Map(); // private teacher-owned lesson drafts
   const teacherMaterials = new Map(); // private teacher-owned files; storage operations are covered by disposable DB tests
+  const classrooms = new Map(); // id -> { id, teacher_id, name, join_code, join_code_expires_at, archived_at, created_at }
+  const memberships = []; // { classroom_id, student_id, joined_at }
+  const joinRequests = []; // { classroom_id, student_id, requested_at }
+  const lessonShares = []; // { classroom_id, lesson_id, shared_at }
+  const materialShares = []; // { classroom_id, material_id, shared_at }
+  const auditLog = [];
+  let auditId = 0;
+  const audit = (actorId, action, targetType, targetId, details = {}) => {
+    auditLog.push({ id: ++auditId, occurred_at: new Date(Date.now() + auditId).toISOString(), actor_id: actorId, action, target_type: targetType, target_id: targetId, details });
+  };
+  const joinCode = () => randomBytes(5).toString("hex").toUpperCase();
+  const newClassroom = (teacherId, name = "My Classroom", expiresAt = null) => {
+    const row = { id: randomUUID(), teacher_id: teacherId, name, join_code: joinCode(), join_code_expires_at: expiresAt, archived_at: null, created_at: new Date().toISOString() };
+    classrooms.set(row.id, row);
+    return row;
+  };
+  const refreshShared = () => {
+    for (const lesson of teacherLessons.values()) {
+      const times = lessonShares.filter((x) => x.lesson_id === lesson.id).map((x) => x.shared_at).sort();
+      lesson.shared_at = times[0] ?? null;
+    }
+    for (const material of teacherMaterials.values()) {
+      const times = materialShares.filter((x) => x.material_id === material.id).map((x) => x.shared_at).sort();
+      material.shared_at = times[0] ?? null;
+    }
+  };
   const refresh = new Map(); // refresh token -> { id, aal }
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
@@ -105,12 +131,19 @@ export function startFakeSupabase() {
     refresh.set(rt, { id: u.id, aal });
     return { access_token: access, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: rt, user: userJson(u) };
   };
-  const addUser = ({ email, password, fullName, university, role = "student", confirmed = true, mustChangePassword = false }) => {
+  // mfa: "session" gives a staff fixture a verified authenticator and signs it in straight to an
+  // aal2 session, as if the code step had been completed. The real code step is covered by the
+  // account MFA tests and by classroom-governance.test.mjs.
+  const addUser = ({ email, password, fullName, university, role = "student", confirmed = true, mustChangePassword = false, mfa }) => {
     const id = randomUUID();
-    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors: [], created_at: new Date().toISOString() };
+    const factors = mfa === "session" ? [{ id: randomUUID(), status: "verified", name: "fixture", secret: "JBSWY3DPEHPK3PXP" }] : [];
+    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors, sessionAal: mfa === "session" ? "aal2" : undefined, created_at: new Date().toISOString() };
     users.set(id, u);
     profiles.set(id, resolve({ id, full_name: fullName, university, email: u.email, role, disabled: false, created_at: u.created_at }));
-    if (role === "teacher") workspaces.set(id, { id: randomUUID(), teacher_id: id, created_at: u.created_at });
+    if (role === "teacher") {
+      workspaces.set(id, { id: randomUUID(), teacher_id: id, created_at: u.created_at });
+      newClassroom(id);
+    }
     return u;
   };
 
@@ -132,6 +165,14 @@ export function startFakeSupabase() {
     // ---- test controls
     if (p === "/__test/users" && req.method === "POST") return send(200, userJson(addUser(json)));
     if (p === "/__test/reset" && req.method === "POST") { limits.clear(); return send(200, {}); }
+    if (p === "/__test/lesson" && req.method === "POST") {
+      const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
+      const now = new Date().toISOString();
+      const row = { id: randomUUID(), teacher_id: owner.id, title: json.title, summary: json.summary ?? "", topic: "lists",
+        code: "int main() { return 0; }", program_input: "", checkpoints: [], shared_at: null, created_at: now, updated_at: now };
+      teacherLessons.set(row.id, row);
+      return send(200, row);
+    }
     if (p === "/__test/state") return send(200, { users: [...users.values()].map((u) => ({ email: u.email, confirmed: u.confirmed, factors: u.factors })), profiles: [...profiles.values()], log });
     if (p === "/__test/confirm" && req.method === "POST") {
       const u = [...users.values()].find((x) => x.email === json.email);
@@ -169,7 +210,7 @@ export function startFakeSupabase() {
       if (!u || u.password !== json.password) return fail(400, "invalid_credentials", "Invalid login credentials");
       if (!u.confirmed) return fail(400, "email_not_confirmed", "Email not confirmed");
       if (u.banned) return fail(400, "user_banned", "User is banned");
-      return send(200, session(u));
+      return send(200, session(u, u.sessionAal ?? "aal1"));
     }
     if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
       const r = refresh.get(json.refresh_token);
@@ -231,9 +272,10 @@ export function startFakeSupabase() {
         passwordUser: [5, 600], resetIp: [5, 3600], resetEmail: [3, 3600],
         teacherPasswordChange: [5, 3600], adminDelete: [10, 600], adminCreateTeacher: [5, 3600],
         teacherCreateLesson: [20, 3600], teacherWriteLesson: [60, 3600], teacherDeleteLesson: [10, 3600],
-        teacherRotateClassroomCode: [5, 3600], teacherShareLesson: [30, 3600], studentJoinClassroom: [10, 3600],
+        teacherRotateClassroomCode: [15, 3600], teacherShareLesson: [30, 3600], studentJoinClassroom: [10, 3600],
         teacherUploadMaterial: [20, 3600], teacherDeleteMaterial: [10, 3600], teacherShareMaterial: [30, 3600],
-        teacherRemoveClassroomMember: [20, 3600],
+        teacherRemoveClassroomMember: [20, 3600], teacherCreateClassroom: [10, 3600], teacherUpdateClassroom: [30, 3600],
+        teacherDecideJoinRequest: [100, 3600], studentCancelJoinRequest: [20, 3600],
       };
       const keys = Object.keys(json).sort().join(",");
       const policy = typeof json.rule === "string" ? policies[json.rule] : undefined;
@@ -255,13 +297,24 @@ export function startFakeSupabase() {
     }
 
     // ---- REST (profiles and functions), imitating the RLS rules of the real project
-    const isAdmin = me && profiles.get(me.id)?.role === "admin" && !profiles.get(me.id)?.disabled;
+    // Like private.is_admin() and private.teacher_password_ready(): staff data needs an aal2 session.
+    const aal2 = bearer?.aal === "aal2";
+    const isAdmin = me && profiles.get(me.id)?.role === "admin" && !profiles.get(me.id)?.disabled && aal2;
+    const myProfile = me && profiles.get(me.id);
+    const isTeacher = Boolean(me && myProfile?.role === "teacher" && !myProfile.disabled && me.app_metadata?.must_change_password !== true && aal2);
+    const isStudent = Boolean(me && myProfile?.role === "student" && !myProfile.disabled);
+    const teacherActive = (id) => profiles.get(id)?.role === "teacher" && !profiles.get(id)?.disabled;
+    const myClassroom = (id) => { const c = classrooms.get(id); return isTeacher && c && c.teacher_id === me.id ? c : null; };
+    const studentIn = (classroomId) => isStudent && memberships.some((m) => m.classroom_id === classroomId && m.student_id === me.id)
+      && teacherActive(classrooms.get(classroomId)?.teacher_id);
+    const rpcError = (status, code, message) => send(status, { code, message });
     if (p === "/functions/v1/admin-create-teacher-v2" && req.method === "POST") {
       if (!isAdmin) return send(403, { ok: false, code: "forbidden" });
       const email = String(json.email ?? "").toLowerCase();
       if ([...users.values()].some((u) => u.email === email)) return send(409, { ok: false, code: "email_exists" });
       if (!json.password || String(json.password).length < 10) return send(400, { ok: false, code: "weak_password" });
-      addUser({ email, password: json.password, fullName: json.fullName, university: json.university, role: "teacher", confirmed: true, mustChangePassword: true });
+      const created = addUser({ email, password: json.password, fullName: json.fullName, university: json.university, role: "teacher", confirmed: true, mustChangePassword: true });
+      audit(me.id, "teacher.created", "account", created.id, { email });
       return send(200, { ok: true });
     }
     if (p === "/functions/v1/admin-delete-teacher" && req.method === "POST") {
@@ -270,12 +323,18 @@ export function startFakeSupabase() {
       const target = profiles.get(targetId);
       if (!target || target.role !== "teacher") return send(404, { ok: false, code: "teacher_not_found" });
       if (String(json.confirmEmail ?? "").toLowerCase() !== target.email.toLowerCase()) return send(400, { ok: false, code: "email_mismatch" });
+      const receiverId = json.receiverId;
+      if (receiverId === targetId || !teacherActive(receiverId)) return send(400, { ok: false, code: "receiver_invalid" });
       target.disabled = true;
+      // Transfer classrooms (with members and shares), lessons and files before deleting.
+      for (const row of classrooms.values()) if (row.teacher_id === targetId) row.teacher_id = receiverId;
+      for (const row of teacherLessons.values()) if (row.teacher_id === targetId) row.teacher_id = receiverId;
+      for (const row of teacherMaterials.values()) if (row.teacher_id === targetId) row.teacher_id = receiverId;
+      audit(me.id, "teacher.content_transferred", "account", targetId, { to_teacher: receiverId });
+      audit(me.id, "teacher.deleted", "account", targetId, { email: target.email });
       users.delete(targetId);
       profiles.delete(targetId);
       workspaces.delete(targetId);
-      for (const [id, row] of teacherLessons) if (row.teacher_id === targetId) teacherLessons.delete(id);
-      for (const [id, row] of teacherMaterials) if (row.teacher_id === targetId) teacherMaterials.delete(id);
       for (const [token, entry] of refresh) if (entry.id === targetId) refresh.delete(token);
       return send(200, { ok: true });
     }
@@ -322,7 +381,7 @@ export function startFakeSupabase() {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_workspaces" });
       const own = profiles.get(me.id);
       let rows = [...workspaces.values()].filter((row) =>
-        isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled && me.app_metadata?.must_change_password !== true)
+        isAdmin || (row.teacher_id === me.id && own?.role === "teacher" && !own.disabled && me.app_metadata?.must_change_password !== true && aal2)
       );
       const teacherId = url.searchParams.get("teacher_id")?.replace(/^eq\./, "");
       if (teacherId) rows = rows.filter((row) => row.teacher_id === teacherId);
@@ -338,8 +397,9 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/teacher_materials" && req.method === "GET") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_materials" });
       const profile = profiles.get(me.id);
-      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true;
-      let rows = activeTeacher ? [...teacherMaterials.values()].filter((row) => row.teacher_id === me.id) : [];
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true && aal2;
+      let rows = activeTeacher ? [...teacherMaterials.values()].filter((row) => row.teacher_id === me.id)
+        : [...teacherMaterials.values()].filter((row) => materialShares.some((x) => x.material_id === row.id && studentIn(x.classroom_id)));
       if (url.searchParams.get("order") === "created_at.desc") rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
       return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
@@ -347,7 +407,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/teacher_lessons") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });
       const profile = profiles.get(me.id);
-      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true;
+      const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true && aal2;
       const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
       const isObject = (req.headers.accept ?? "").includes("vnd.pgrst.object");
@@ -363,7 +423,8 @@ export function startFakeSupabase() {
       };
 
       if (req.method === "GET") {
-        let rows = activeTeacher ? [...teacherLessons.values()].filter((row) => row.teacher_id === me.id) : [];
+        let rows = activeTeacher ? [...teacherLessons.values()].filter((row) => row.teacher_id === me.id)
+          : [...teacherLessons.values()].filter((row) => lessonShares.some((x) => x.lesson_id === row.id && studentIn(x.classroom_id)));
         if (idEq) rows = rows.filter((row) => row.id === idEq);
         if (url.searchParams.get("order") === "updated_at.desc") rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
         return respond(rows);
@@ -399,6 +460,183 @@ export function startFakeSupabase() {
         return respond([row]);
       }
     }
+    // ---- Classrooms, join requests and per-classroom sharing (see 20261210190000_classroom_governance.sql)
+    const rpc = (name) => p === `/rest/v1/rpc/${name}` && req.method === "POST";
+    const eqParam = (name) => url.searchParams.get(name)?.replace(/^eq\./, "");
+    const pick = (rows) => {
+      const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
+      return rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]])));
+    };
+    const expiry = (days) => {
+      if (days === null || days === undefined || days === 0) return null;
+      if (![1, 7, 14, 30].includes(days)) return undefined;
+      return new Date(Date.now() + days * 86400000).toISOString();
+    };
+    if (rpc("teacher_classrooms_overview")) {
+      if (!isTeacher) return rpcError(403, "42501", "not allowed");
+      return send(200, [...classrooms.values()].filter((c) => c.teacher_id === me.id)
+        .sort((a, b) => Number(Boolean(a.archived_at)) - Number(Boolean(b.archived_at)) || a.created_at.localeCompare(b.created_at))
+        .map((c) => ({ classroom_id: c.id, name: c.name, join_code: c.join_code, join_code_expires_at: c.join_code_expires_at,
+          archived_at: c.archived_at, created_at: c.created_at,
+          member_count: memberships.filter((m) => m.classroom_id === c.id).length,
+          pending_count: joinRequests.filter((r) => r.classroom_id === c.id).length })));
+    }
+    if (rpc("create_teacher_classroom")) {
+      if (!isTeacher) return rpcError(403, "42501", "not allowed");
+      const name = String(json.p_name ?? "").replace(/\s+/g, " ").trim();
+      const expiresAt = expiry(json.p_expiry_days);
+      if (name.length < 2 || name.length > 80 || expiresAt === undefined) return rpcError(400, "22023", "invalid input");
+      if ([...classrooms.values()].filter((c) => c.teacher_id === me.id && !c.archived_at).length >= 5) return rpcError(400, "23514", "limit");
+      const row = newClassroom(me.id, name, expiresAt);
+      audit(me.id, "classroom.created", "classroom", row.id, { name });
+      return send(200, row.id);
+    }
+    if (rpc("rename_teacher_classroom")) {
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      const name = String(json.p_name ?? "").replace(/\s+/g, " ").trim();
+      if (name.length < 2 || name.length > 80) return rpcError(400, "22023", "invalid input");
+      audit(me.id, "classroom.renamed", "classroom", c.id, { from: c.name, to: name });
+      c.name = name;
+      return send(204);
+    }
+    if (rpc("rotate_teacher_classroom_code")) {
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      if (c.archived_at) return rpcError(400, "55000", "archived");
+      const expiresAt = expiry(json.p_expiry_days);
+      if (expiresAt === undefined) return rpcError(400, "22023", "invalid input");
+      c.join_code = joinCode();
+      c.join_code_expires_at = expiresAt;
+      audit(me.id, "classroom.code_rotated", "classroom", c.id, { expires_at: expiresAt });
+      return send(200, c.join_code);
+    }
+    if (rpc("set_teacher_classroom_archived")) {
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      if (json.p_archived && !c.archived_at) {
+        for (let i = joinRequests.length - 1; i >= 0; i--) if (joinRequests[i].classroom_id === c.id) joinRequests.splice(i, 1);
+        c.archived_at = new Date().toISOString();
+        audit(me.id, "classroom.archived", "classroom", c.id, { name: c.name });
+      } else if (!json.p_archived && c.archived_at) {
+        if ([...classrooms.values()].filter((x) => x.teacher_id === me.id && !x.archived_at).length >= 5) return rpcError(400, "23514", "limit");
+        c.archived_at = null;
+        audit(me.id, "classroom.restored", "classroom", c.id, { name: c.name });
+      }
+      return send(204);
+    }
+    if (rpc("teacher_pending_join_requests") || rpc("teacher_classroom_rosters")) {
+      if (!isTeacher) return rpcError(403, "42501", "not allowed");
+      const pending = rpc("teacher_pending_join_requests");
+      return send(200, (pending ? joinRequests : memberships)
+        .filter((r) => classrooms.get(r.classroom_id)?.teacher_id === me.id)
+        .map((r) => ({ classroom_id: r.classroom_id, student_id: r.student_id, full_name: profiles.get(r.student_id)?.full_name,
+          university: profiles.get(r.student_id)?.university, ...(pending ? { requested_at: r.requested_at } : { joined_at: r.joined_at }) })));
+    }
+    if (rpc("decide_classroom_join_request")) {
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      if (json.p_approve && c.archived_at) return rpcError(400, "55000", "archived");
+      const index = joinRequests.findIndex((r) => r.classroom_id === c.id && r.student_id === json.p_student_id);
+      if (index < 0) return rpcError(404, "P0002", "join request not found");
+      joinRequests.splice(index, 1);
+      if (json.p_approve) memberships.push({ classroom_id: c.id, student_id: json.p_student_id, joined_at: new Date().toISOString() });
+      audit(me.id, json.p_approve ? "classroom.join_approved" : "classroom.join_rejected", "classroom", c.id, { student_id: json.p_student_id });
+      return send(204);
+    }
+    if (rpc("set_classroom_lesson_share") || rpc("set_classroom_material_share")) {
+      const lesson = rpc("set_classroom_lesson_share");
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      if (c.archived_at) return rpcError(400, "55000", "archived");
+      const itemId = lesson ? json.p_lesson_id : json.p_material_id;
+      const item = (lesson ? teacherLessons : teacherMaterials).get(itemId);
+      if (!item || item.teacher_id !== me.id) return rpcError(404, "P0002", "not found");
+      const list = lesson ? lessonShares : materialShares;
+      const key = lesson ? "lesson_id" : "material_id";
+      const at = list.findIndex((x) => x.classroom_id === c.id && x[key] === itemId);
+      if (json.p_shared && at < 0) list.push({ classroom_id: c.id, [key]: itemId, shared_at: new Date().toISOString() });
+      if (!json.p_shared && at >= 0) list.splice(at, 1);
+      refreshShared();
+      audit(me.id, `${lesson ? "lesson" : "material"}.${json.p_shared ? "shared" : "unshared"}`, lesson ? "lesson" : "material", itemId, { classroom_id: c.id });
+      return send(204);
+    }
+    if ((p === "/rest/v1/teacher_classroom_lesson_shares" || p === "/rest/v1/teacher_classroom_material_shares") && req.method === "GET") {
+      if (!me) return rpcError(401, "42501", "permission denied");
+      const list = p.endsWith("lesson_shares") ? lessonShares : materialShares;
+      let rows = list.filter((x) => myClassroom(x.classroom_id) || studentIn(x.classroom_id));
+      const classroomId = eqParam("classroom_id");
+      if (classroomId) rows = rows.filter((x) => x.classroom_id === classroomId);
+      return send(200, pick(rows));
+    }
+    if (rpc("join_teacher_classroom")) {
+      if (!isStudent) return rpcError(403, "42501", "only active students may join a classroom");
+      const code = String(json.p_join_code ?? "").toUpperCase();
+      if (!/^[A-F0-9]{10}$/.test(code)) return rpcError(400, "22023", "invalid classroom code");
+      const c = [...classrooms.values()].find((x) => x.join_code === code && !x.archived_at && teacherActive(x.teacher_id)
+        && (!x.join_code_expires_at || x.join_code_expires_at > new Date().toISOString()));
+      if (!c) return rpcError(404, "P0002", "classroom code not found or expired");
+      if (!memberships.some((m) => m.classroom_id === c.id && m.student_id === me.id)
+        && !joinRequests.some((r) => r.classroom_id === c.id && r.student_id === me.id)) {
+        joinRequests.push({ classroom_id: c.id, student_id: me.id, requested_at: new Date().toISOString() });
+        audit(me.id, "classroom.join_requested", "classroom", c.id, { student_id: me.id });
+      }
+      return send(200, c.id);
+    }
+    if (rpc("student_teacher_classrooms") || rpc("student_pending_join_requests")) {
+      if (!isStudent) return rpcError(403, "42501", "not allowed");
+      const pending = rpc("student_pending_join_requests");
+      return send(200, (pending ? joinRequests : memberships)
+        .filter((r) => r.student_id === me.id && (pending || teacherActive(classrooms.get(r.classroom_id)?.teacher_id)))
+        .map((r) => {
+          const c = classrooms.get(r.classroom_id);
+          const t = profiles.get(c.teacher_id);
+          return pending
+            ? { classroom_id: c.id, classroom_name: c.name, teacher_name: t?.full_name, teacher_university: t?.university, requested_at: r.requested_at }
+            : { classroom_id: c.id, classroom_name: c.name, teacher_id: c.teacher_id, teacher_name: t?.full_name, teacher_university: t?.university, joined_at: r.joined_at, archived_at: c.archived_at };
+        }));
+    }
+    if (p === "/rest/v1/teacher_classroom_memberships") {
+      if (!me) return rpcError(401, "42501", "permission denied");
+      const classroomId = eqParam("classroom_id");
+      const studentId = eqParam("student_id");
+      const visible = memberships.filter((m) => (myClassroom(m.classroom_id) || (isStudent && m.student_id === me.id))
+        && (!classroomId || m.classroom_id === classroomId) && (!studentId || m.student_id === studentId));
+      if (req.method === "DELETE") {
+        const removable = visible.filter((m) => myClassroom(m.classroom_id));
+        for (const m of removable) {
+          memberships.splice(memberships.indexOf(m), 1);
+          audit(me.id, "classroom.member_removed", "classroom", m.classroom_id, { student_id: m.student_id });
+        }
+        return send(200, pick(removable));
+      }
+      return send(200, pick(visible));
+    }
+    if (p === "/rest/v1/teacher_classroom_join_requests" && req.method === "DELETE") {
+      if (!isStudent) return rpcError(403, "42501", "permission denied");
+      const classroomId = eqParam("classroom_id");
+      for (let i = joinRequests.length - 1; i >= 0; i--) {
+        if (joinRequests[i].student_id === me.id && joinRequests[i].classroom_id === classroomId) {
+          joinRequests.splice(i, 1);
+          audit(me.id, "classroom.join_cancelled", "classroom", classroomId, { student_id: me.id });
+        }
+      }
+      return send(204);
+    }
+    if (rpc("admin_audit_log")) {
+      if (!isAdmin) return rpcError(403, "42501", "not allowed");
+      const before = json.p_before;
+      return send(200, auditLog.filter((e) => !before || e.occurred_at < before)
+        .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).slice(0, Math.min(json.p_limit ?? 100, 200))
+        .map((e) => {
+          const actor = e.actor_id ? profiles.get(e.actor_id) : null;
+          const label = e.target_type === "account" ? profiles.get(e.target_id)?.email ?? e.details.email
+            : e.target_type === "classroom" ? classrooms.get(e.target_id)?.name
+            : (teacherLessons.get(e.target_id) ?? teacherMaterials.get(e.target_id))?.title;
+          return { ...e, actor_name: actor?.full_name ?? null, actor_email: actor?.email ?? null, actor_role: actor?.role ?? "system", target_label: label ?? null };
+        }));
+    }
+
     if (p === "/rest/v1/universities" && req.method === "GET") {
       const cols = (url.searchParams.get("select") ?? "id,name,aliases").split(",").map((c) => c.trim());
       const rows = [...universities].sort((a, b) => a.name.localeCompare(b.name)).map((u) => Object.fromEntries(cols.map((c) => [c, u[c]])));
@@ -434,6 +672,7 @@ export function startFakeSupabase() {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
       const row = profiles.get(json.target);
       if (!row) return send(404, { code: "P0002", message: "no such user" });
+      if (row.disabled !== json.value) audit(me.id, json.value ? "account.disabled" : "account.enabled", "account", row.id, { email: row.email });
       row.disabled = json.value;
       // Like the real function: no Auth ban; disabling deletes the account's sessions.
       if (json.value) for (const [token, r] of refresh) if (r.id === json.target) refresh.delete(token);
@@ -485,6 +724,7 @@ export function startFakeSupabase() {
         confirm: (email) => fetch(`${origin}/__test/confirm`, { method: "POST", body: JSON.stringify({ email }) }),
         linkCode: (email) => fetch(`${origin}/__test/link?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((j) => j.code),
         resetLimits: () => fetch(`${origin}/__test/reset`, { method: "POST" }),
+        addLesson: (lesson) => fetch(`${origin}/__test/lesson`, { method: "POST", body: JSON.stringify(lesson) }).then((r) => r.json()),
         close: () => new Promise((r) => server.close(r)),
       });
     });
