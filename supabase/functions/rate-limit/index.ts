@@ -65,7 +65,7 @@ Deno.serve(async (request: Request) => {
 
   const timestamp = request.headers.get("x-heaphop-timestamp") ?? "";
   const signature = request.headers.get("x-heaphop-signature") ?? "";
-  if (!/^\\d{10}$/.test(timestamp)) return reply(false, 401);
+  if (!/^\d{10}$/.test(timestamp)) return reply(false, 401);
   const timestampSeconds = Number(timestamp);
   if (!Number.isSafeInteger(timestampSeconds) || Math.abs(Math.floor(Date.now() / 1000) - timestampSeconds) > 60) {
     return reply(false, 401);
@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
   const { rule, who, max, seconds } = payload;
   if (
     typeof rule !== "string" || !ALLOWED_RULES.has(rule) ||
-    typeof who !== "string" || who.length < 1 || who.length > 320 || /[\\u0000-\\u001f\\u007f]/.test(who) ||
+    typeof who !== "string" || who.length < 1 || who.length > 320 || /[\u0000-\u001f\u007f]/.test(who) ||
     !Number.isInteger(max) || (max as number) < 1 || (max as number) > 100 ||
     !Number.isInteger(seconds) || (seconds as number) < 10 || (seconds as number) > 86400
   ) return reply(false, 400);
