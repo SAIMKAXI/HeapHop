@@ -50,8 +50,21 @@ test("About lists the five team members, FAQ answers open, Privacy says the code
   assert.equal(await page.$eval("[data-faq]", (d) => d.open), true);
   await page.goto(origin() + "/privacy");
   const privacy = await textOf(page, "main");
-  assert.match(privacy, /never\s+uploaded/);
-  for (const must of [/What we store/, /one-way hash/, /Who can see it/, /Cookies/, /Supabase/, /Mumbai/, /Vercel/, /hCaptcha/, /IP address/, /Intuition Machines/, /Deleting your account/, /heaphop\.support@gmail\.com/, /never send your password/i]) assert.match(privacy, must);
+  assert.match(privacy, /website Editor is never uploaded as part of an Editor run/i);
+  for (const must of [
+    /What we store/,
+    /one-way keyed hashes/i,
+    /Who can see your information/,
+    /Cookies/,
+    /Supabase/,
+    /Vercel/,
+    /hCaptcha/,
+    /IP address/,
+    /Intuition Machines/,
+    /Deleting your files and account/,
+    /heaphop\.support@gmail\.com/,
+    /never ask you to send your password/i,
+  ]) assert.match(privacy, must);
   for (const stale of [/no accounts/i, /no cookies/i, /no personal information/i]) assert.doesNotMatch(privacy, stale);
   await page.goto(origin() + "/terms");
   const terms = await textOf(page, "main");
