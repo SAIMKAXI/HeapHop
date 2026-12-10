@@ -6,10 +6,12 @@ in this branch restricts execution to the Supabase `service_role`.
 
 The website uses the `rate-limit` Edge Function instead. It accepts only POST requests
 with a fresh (60-second) timestamp and an HMAC-SHA256 signature over the exact JSON
-request body. The function validates the rule and limits, computes the HMAC bucket key
-inside Supabase, and invokes the database RPC with the server-only Supabase key. The
-publishable key is used only to reach the Edge Function gateway; it cannot authorize a
-rate-limit write by itself.
+request body. The website computes the HMAC bucket key before sending the request, so raw email
+addresses and IP addresses do not leave Vercel in the rate-limit payload. The Edge
+Function verifies the request signature, freshness, bucket-key format, rule allowlist
+and exact per-rule limits, then invokes the database RPC with the server-only Supabase
+key. The publishable key is used only to reach the Edge Function gateway; it cannot
+authorize a rate-limit write by itself.
 
 ## One-time production configuration
 
