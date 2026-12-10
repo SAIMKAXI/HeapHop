@@ -3,7 +3,7 @@
 // logout, TOTP MFA, profiles, the university list, the rate-limit and admin functions), so the tests exercise the real
 // server code. The database rules themselves (RLS, grants, checks) are tested against the real
 // project with SQL; here they are imitated just enough.
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -17,6 +17,8 @@ export const uniKey = (t) => tokens(t).join("");
 export const uniShortKey = (t) => tokens(t).filter((w) => !FILLER.has(w)).join("");
 
 const SECRET = "fake-supabase-jwt-secret-for-tests-only";
+// Shared only by the local E2E server and its test fixture; never used in production.
+export const FAKE_RATE_LIMIT_SECRET = "x".repeat(40);
 const b64url = (b) => Buffer.from(b).toString("base64url");
 
 function sign(payload) {
@@ -209,6 +211,49 @@ export function startFakeSupabase() {
       }
     }
 
+    // ---- Signed rate-limit Edge Function (the public RPC is intentionally unavailable).
+    if (p === "/functions/v1/rate-limit") {
+      if (req.method !== "POST") return send(405, { allowed: false });
+      const timestamp = req.headers["x-heaphop-timestamp"] ?? "";
+      const signature = req.headers["x-heaphop-signature"] ?? "";
+      const at = /^\d{10}$/.test(timestamp) ? Number(timestamp) : NaN;
+      if (!Number.isSafeInteger(at) || Math.abs(Math.floor(Date.now() / 1000) - at) > 60) {
+        return send(401, { allowed: false });
+      }
+      if (!/^[0-9a-f]{64}$/.test(signature)) return send(401, { allowed: false });
+      const expected = createHmac("sha256", FAKE_RATE_LIMIT_SECRET).update(\`${timestamp}.${body}\`).digest();
+      const supplied = Buffer.from(signature, "hex");
+      if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+        return send(401, { allowed: false });
+      }
+      const policies = {
+        signupIp: [5, 3600], loginIp: [20, 600], loginEmail: [8, 600], mfaUser: [10, 600],
+        passwordUser: [5, 600], resetIp: [5, 3600], resetEmail: [3, 3600],
+        teacherPasswordChange: [5, 3600], adminDelete: [10, 600], adminCreateTeacher: [5, 3600],
+        teacherCreateLesson: [20, 3600], teacherWriteLesson: [60, 3600], teacherDeleteLesson: [10, 3600],
+        teacherRotateClassroomCode: [5, 3600], teacherShareLesson: [30, 3600], studentJoinClassroom: [10, 3600],
+        teacherUploadMaterial: [20, 3600], teacherDeleteMaterial: [10, 3600], teacherShareMaterial: [30, 3600],
+        teacherRemoveClassroomMember: [20, 3600],
+      };
+      const keys = Object.keys(json).sort().join(",");
+      const policy = typeof json.rule === "string" ? policies[json.rule] : undefined;
+      if (
+        keys !== "key,max,rule,seconds" ||
+        !policy ||
+        typeof json.key !== "string" ||
+        !/^[0-9a-f]{64}$/.test(json.key) ||
+        json.max !== policy[0] ||
+        json.seconds !== policy[1]
+      ) return send(400, { allowed: false });
+      const e = limits.get(json.key);
+      const now = Date.now();
+      const next = !e || now - e.start > json.seconds * 1000
+        ? { start: now, hits: 1 }
+        : { start: e.start, hits: e.hits + 1 };
+      limits.set(json.key, next);
+      return send(200, { allowed: next.hits <= json.max });
+    }
+
     // ---- REST (profiles and functions), imitating the RLS rules of the real project
     const isAdmin = me && profiles.get(me.id)?.role === "admin" && !profiles.get(me.id)?.disabled;
     if (p === "/functions/v1/admin-create-teacher-v2" && req.method === "POST") {
@@ -381,14 +426,9 @@ export function startFakeSupabase() {
       rematch();
       return send(200, id);
     }
+    // Client-facing RPC access is deliberately denied: callers must use the signed Edge Function.
     if (p === "/rest/v1/rpc/rate_limit_hit") {
-      const { p_key: key, p_max: max, p_window_seconds: win } = json;
-      if (!/^[0-9a-f]{64}$/.test(key)) return send(400, { code: "22023", message: "bad rate limit request" });
-      const e = limits.get(key);
-      const now = Date.now();
-      const next = !e || now - e.start > win * 1000 ? { start: now, hits: 1 } : { start: e.start, hits: e.hits + 1 };
-      limits.set(key, next);
-      return send(200, next.hits <= max);
+      return send(403, { code: "42501", message: "rate-limit RPC is server-only" });
     }
     if (p === "/rest/v1/rpc/admin_set_disabled") {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
