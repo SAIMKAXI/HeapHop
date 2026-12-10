@@ -32,8 +32,7 @@ export default function PrivacyPage() {
       <div data-reveal-children className="gap-5 md:columns-2">
         <Section title="Website Editor code and VS Code">
           <p>
-            Programs typed or pasted into the website Editor are executed in your browser. The code is not uploaded as part
-            of an Editor run, and Editor programs are saved in local storage in that browser on that device. The VS Code
+            Programs typed or pasted into the website Editor are executed in your browser. Code typed or pasted into the website Editor is never uploaded as part of an Editor run, and Editor programs are saved in local storage in that browser on that device. The VS Code
             extension also runs locally inside VS Code and does not require an account.
           </p>
           <p>
@@ -46,7 +45,7 @@ export default function PrivacyPage() {
           <p>
             Account information includes your name, email address and university. Supabase Auth manages your password;
             HeapHop does not store a readable/plaintext password. If you enable two-step sign-in, the authenticator factor
-            information needed to verify it is stored by the authentication service.
+            information needed to verify it is stored by the authentication service. For abuse prevention, IP and email identifiers used for rate limiting are transformed into one-way keyed hashes before rate-limit requests are sent to Supabase.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
@@ -119,7 +118,7 @@ export default function PrivacyPage() {
         <Section title="Changes and contact">
           <p>
             Changes are published on this page with a new date. Questions about your account or this policy can be sent to
-            our support email.
+            our support email. Our support team will never ask you to send your password or authenticator codes.
           </p>
           <SupportEmail mailto={CONTACT_EMAIL} mark="contact" />
         </Section>
