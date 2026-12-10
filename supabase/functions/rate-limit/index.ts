@@ -1,7 +1,6 @@
 /// <reference lib="deno.ns" />
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { rateLimitBucket } from "../_shared/rate-limit.ts";
 
 const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RULES = {
@@ -123,22 +122,21 @@ Deno.serve(async (request: Request) => {
   try { body = JSON.parse(rawBody); } catch { return reply(false, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply(false, 400);
   const payload = body as Record<string, unknown>;
-  if (Object.keys(payload).sort().join(",") !== "max,rule,seconds,who") return reply(false, 400);
+  if (Object.keys(payload).sort().join(",") !== "key,max,rule,seconds") return reply(false, 400);
 
-  const { rule, who, max, seconds } = payload;
+  const { rule, key, max, seconds } = payload;
   const policy = typeof rule === "string" ? RULES[rule as keyof typeof RULES] : undefined;
   if (
     !policy ||
-    typeof who !== "string" || who.length < 1 || who.length > 320 || /[\u0000-\u001f\u007f]/.test(who) ||
+    typeof key !== "string" || !/^[0-9a-f]{64}$/.test(key) ||
     max !== policy.max || seconds !== policy.seconds
   ) return reply(false, 400);
 
   const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const bucket = await rateLimitBucket(rateLimitSecret, rule, who);
   const { data, error } = await admin.rpc("rate_limit_hit", {
-    p_key: bucket,
+    p_key: key,
     p_max: max,
     p_window_seconds: seconds,
   });
