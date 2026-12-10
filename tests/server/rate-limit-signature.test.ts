@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signRateLimitRequest } from "../../src/server/rate-limit";
-import { RULES } from "../../src/server/rate-limit";
+import { RULES, signRateLimitRequest } from "../../src/server/rate-limit";
 
 const SECRET = "unit-test-secret-that-is-never-used-outside-tests-123456";
 
