@@ -4,13 +4,28 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { rateLimitBucket } from "../_shared/rate-limit.ts";
 
 const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const ALLOWED_RULES = new Set([
-  "signupIp", "loginIp", "loginEmail", "mfaUser", "passwordUser", "resetIp", "resetEmail",
-  "teacherPasswordChange", "adminDelete", "adminCreateTeacher", "teacherCreateLesson",
-  "teacherWriteLesson", "teacherDeleteLesson", "teacherRotateClassroomCode", "teacherShareLesson",
-  "studentJoinClassroom", "teacherUploadMaterial", "teacherDeleteMaterial", "teacherShareMaterial",
-  "teacherRemoveClassroomMember",
-]);
+const RULES = {
+  signupIp: { max: 5, seconds: 3600 },
+  loginIp: { max: 20, seconds: 600 },
+  loginEmail: { max: 8, seconds: 600 },
+  mfaUser: { max: 10, seconds: 600 },
+  passwordUser: { max: 5, seconds: 600 },
+  resetIp: { max: 5, seconds: 3600 },
+  resetEmail: { max: 3, seconds: 3600 },
+  teacherPasswordChange: { max: 5, seconds: 3600 },
+  adminDelete: { max: 10, seconds: 600 },
+  adminCreateTeacher: { max: 5, seconds: 3600 },
+  teacherCreateLesson: { max: 20, seconds: 3600 },
+  teacherWriteLesson: { max: 60, seconds: 3600 },
+  teacherDeleteLesson: { max: 10, seconds: 3600 },
+  teacherRotateClassroomCode: { max: 5, seconds: 3600 },
+  teacherShareLesson: { max: 30, seconds: 3600 },
+  studentJoinClassroom: { max: 10, seconds: 3600 },
+  teacherUploadMaterial: { max: 20, seconds: 3600 },
+  teacherDeleteMaterial: { max: 10, seconds: 3600 },
+  teacherShareMaterial: { max: 30, seconds: 3600 },
+  teacherRemoveClassroomMember: { max: 20, seconds: 3600 },
+} as const;
 
 function reply(allowed: boolean, status = 200) {
   return new Response(JSON.stringify({ allowed }), { status, headers: HEADERS });
@@ -111,11 +126,11 @@ Deno.serve(async (request: Request) => {
   if (Object.keys(payload).sort().join(",") !== "max,rule,seconds,who") return reply(false, 400);
 
   const { rule, who, max, seconds } = payload;
+  const policy = typeof rule === "string" ? RULES[rule as keyof typeof RULES] : undefined;
   if (
-    typeof rule !== "string" || !ALLOWED_RULES.has(rule) ||
+    !policy ||
     typeof who !== "string" || who.length < 1 || who.length > 320 || /[\u0000-\u001f\u007f]/.test(who) ||
-    !Number.isInteger(max) || (max as number) < 1 || (max as number) > 100 ||
-    !Number.isInteger(seconds) || (seconds as number) < 10 || (seconds as number) > 86400
+    max !== policy.max || seconds !== policy.seconds
   ) return reply(false, 400);
 
   const admin = createClient(supabaseUrl, secretKey, {
