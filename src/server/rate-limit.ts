@@ -1,9 +1,10 @@
-// Rate limits for sign-up, login, MFA codes and password changes, counted in the database.
-// The bucket key is an HMAC of (what, who) made with a server-only secret, so the database
-// never stores IP addresses or emails, and nobody can fill another person's bucket.
+// Rate limits for sign-up, login, MFA codes and privileged writes.
+// The database RPC is restricted to service_role. This server signs the exact request
+// sent to the rate-limit Edge Function; the Edge Function verifies it before using its
+// server-only Supabase key to call the RPC. The browser never receives the signing secret.
 import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
-import { bareSupabase } from "./supabase";
+import { supabaseEnv } from "./supabase";
 
 export const RULES = {
   signupIp: { max: 5, seconds: 3600 },
@@ -28,8 +29,10 @@ export const RULES = {
   teacherRemoveClassroomMember: { max: 20, seconds: 3600 },
 } as const;
 
-export function bucketKey(secret: string, rule: string, who: string): string {
-  return createHmac("sha256", secret).update(`${rule}\u0000${who}`).digest("hex");
+export type RateLimitRule = keyof typeof RULES;
+
+export function signRateLimitRequest(secret: string, timestamp: string, rawBody: string): string {
+  return createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
 }
 
 /** The visitor's IP as Vercel reports it (the first x-forwarded-for entry). */
@@ -38,12 +41,36 @@ export async function clientIp(): Promise<string> {
   return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
 }
 
-/** True if this attempt is allowed. Fails closed: if the limiter cannot be reached, the attempt is refused. */
-export async function allow(rule: keyof typeof RULES, who: string): Promise<boolean> {
+/** True if this attempt is allowed. Fails closed if configuration or the signed endpoint is unavailable. */
+export async function allow(rule: RateLimitRule, who: string): Promise<boolean> {
   const secret = process.env.RATE_LIMIT_SECRET;
   if (!secret || secret.length < 32) throw new Error("RATE_LIMIT_SECRET is not configured.");
-  const { max, seconds } = RULES[rule];
-  const { data, error } = await bareSupabase().rpc("rate_limit_hit", { p_key: bucketKey(secret, rule, who), p_max: max, p_window_seconds: seconds });
-  if (error) return false;
-  return data === true;
+  const policy = RULES[rule];
+  if (!policy || typeof who !== "string" || who.length < 1 || who.length > 320 || /[\\u0000-\\u001f\\u007f]/.test(who)) return false;
+
+  const { url, key } = supabaseEnv();
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const rawBody = JSON.stringify({ rule, who, max: policy.max, seconds: policy.seconds });
+  const signature = signRateLimitRequest(secret, timestamp, rawBody);
+  const endpoint = new URL("functions/v1/rate-limit", url.endsWith("/") ? url : `${url}/`);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        apikey: key,
+        "content-type": "application/json",
+        "x-heaphop-timestamp": timestamp,
+        "x-heaphop-signature": signature,
+      },
+      body: rawBody,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const result: unknown = await response.json();
+    return typeof result === "object" && result !== null && "allowed" in result && result.allowed === true;
+  } catch {
+    return false;
+  }
 }
