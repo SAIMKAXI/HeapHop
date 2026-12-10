@@ -55,6 +55,12 @@ jobs:
       - name: Apply the complete migration chain to the local database
         run: supabase db reset --local
 
+      - name: Verify privileged RPC execution is server-only
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/rate-limit-rpc-privileges.sql
+
       - name: Verify teacher schema and security boundary
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
