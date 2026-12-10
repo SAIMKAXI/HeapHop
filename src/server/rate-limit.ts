@@ -46,7 +46,7 @@ export async function allow(rule: RateLimitRule, who: string): Promise<boolean> 
   const secret = process.env.RATE_LIMIT_SECRET;
   if (!secret || secret.length < 32) throw new Error("RATE_LIMIT_SECRET is not configured.");
   const policy = RULES[rule];
-  if (!policy || typeof who !== "string" || who.length < 1 || who.length > 320 || /[\\u0000-\\u001f\\u007f]/.test(who)) return false;
+  if (!policy || typeof who !== "string" || who.length < 1 || who.length > 320 || /[\u0000-\u001f\u007f]/.test(who)) return false;
 
   const { url, key } = supabaseEnv();
   const timestamp = Math.floor(Date.now() / 1000).toString();
