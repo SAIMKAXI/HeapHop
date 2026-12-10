@@ -63,7 +63,7 @@ export function TopicPage({
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isTeacher
-              ? "Only you can see your private files. Students see them here only after you share them with your classroom."
+              ? "Only you can see your private files. Students see them here only after you share them with a classroom they are enrolled in."
               : "Additional material shared by teachers in your enrolled classrooms. These are not official HeapHop lessons."}
           </p>
           {teacherMaterials.length === 0 ? (
@@ -75,7 +75,7 @@ export function TopicPage({
               {teacherMaterials.map((material) => <li key={material.id} className="flex">
                 <article className={learnCard + " flex-1"} data-teacher-uploaded-material={material.id}>
                   <span className="self-start rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
-                    {isTeacher ? (material.shared_at ? "Shared with class" : "Private") : "Teacher-uploaded"}
+                    {isTeacher ? (material.shared_at ? "Shared with a classroom" : "Private") : "Teacher-uploaded"}
                   </span>
                   <h3 className="mt-3 font-semibold">{material.title}</h3>
                   {material.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{material.description}</p>}

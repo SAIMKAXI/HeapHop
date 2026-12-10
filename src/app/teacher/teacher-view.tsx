@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookOpen, FileCode2, LockKeyhole, Plus, Sparkles, FileText } from "lucide-react";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
@@ -35,7 +36,7 @@ export function TeacherView({
         {notice && <Banner kind="ok">{notice}</Banner>}
 
         <div className="mb-5 flex flex-wrap gap-2">
-          <a href="/teacher/classroom" className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-manage-classroom>Manage classroom and sharing →</a>
+          <Link href="/teacher/classroom" className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-manage-classroom>Manage classrooms and sharing →</Link>
           <a href="/teacher/materials/new" className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90" data-upload-material>Upload material</a>
         </div>
 
@@ -75,7 +76,7 @@ export function TeacherView({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold">{lesson.title}</h3>
-                          <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{lesson.shared_at ? "Shared with class" : "Private draft"}</span>
+                          <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{lesson.shared_at ? "Shared with a classroom" : "Private draft"}</span>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">{topicLabels.get(lesson.topic) ?? lesson.topic} · Updated {new Date(lesson.updated_at).toLocaleDateString()}</p>
                         {lesson.summary && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{lesson.summary}</p>}
@@ -108,7 +109,7 @@ export function TeacherView({
               <h2 className="text-lg font-bold">Private workspace</h2>
             </div>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Students, admins and other teachers cannot browse your private drafts or files. You choose exactly which lessons and files become visible to students enrolled in your classroom.
+              Students, admins and other teachers cannot browse your private drafts or files. You choose exactly which lessons and files become visible to students enrolled in the classrooms you choose.
             </p>
             <p className="mt-5 border-t border-card-border pt-4 text-xs text-muted-foreground">
               Workspace created <span className="font-medium text-foreground">{createdLabel}</span>
@@ -133,7 +134,7 @@ export function TeacherView({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{material.title}</h3>
-                      <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] text-muted-foreground">{material.shared_at ? "Shared with class" : "Private"}</span>
+                      <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] text-muted-foreground">{material.shared_at ? "Shared with a classroom" : "Private"}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
                     {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
@@ -153,7 +154,7 @@ export function TeacherView({
 
         <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground" data-teacher-next-stage>
           <Sparkles size={14} aria-hidden />
-          Lessons are private by default. Classroom sharing is always an explicit teacher action.
+          Lessons are private by default. Sharing is always an explicit teacher action, one classroom at a time.
         </div>
       </main>
     </div>

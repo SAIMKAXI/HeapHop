@@ -1,12 +1,23 @@
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
-import { StudentClassroomView } from "./student-classroom-view";
+import { StudentClassroomView, type StudentClassroom, type StudentLesson, type StudentMaterial, type PendingRequest } from "./student-classroom-view";
 
 export const dynamic = "force-dynamic";
 
-type StudentTeacherClassroomRow = { classroom_id: string; classroom_name: string; teacher_id: string; teacher_name: string; teacher_university: string };
-type StudentTeacherClassroom = { id: string; name: string; teacher_id: string; teacher_name: string; teacher_university: string };
+type ClassroomRow = { classroom_id: string; classroom_name: string; teacher_id: string; teacher_name: string; teacher_university: string; archived_at: string | null };
+
+const NOTICES: Record<string, { kind: "ok" | "error"; text: string }> = {
+  requested: { kind: "ok", text: "Request sent. You'll see the classroom here once your teacher approves it." },
+  already: { kind: "ok", text: "You're already enrolled in that classroom." },
+  cancelled: { kind: "ok", text: "Join request cancelled." },
+};
+const ERRORS: Record<string, string> = {
+  code: "That join code is invalid, has expired, or belongs to an archived classroom.",
+  full: "That classroom has too many pending requests. Ask your teacher to review them first.",
+  rate: "Too many attempts. Try again later.",
+  role: "Only student accounts can join classrooms.",
+};
 
 export default async function StudentClassroomPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -14,34 +25,44 @@ export default async function StudentClassroomPage({ searchParams }: {
   const viewer = await requireViewer("/classroom");
   if (viewer.role !== "student") notFound();
   const supabase = await serverSupabase();
-  const { data: classroomRows, error: classroomError } = await supabase.rpc("student_teacher_classrooms");
-  if (classroomError) notFound();
-  const classrooms: StudentTeacherClassroom[] = ((classroomRows ?? []) as StudentTeacherClassroomRow[]).map((row) => ({
-    id: row.classroom_id,
-    name: row.classroom_name,
-    teacher_id: row.teacher_id,
-    teacher_name: row.teacher_name,
-    teacher_university: row.teacher_university,
+  const [classroomResult, pendingResult] = await Promise.all([
+    supabase.rpc("student_teacher_classrooms"),
+    supabase.rpc("student_pending_join_requests"),
+  ]);
+  if (classroomResult.error || pendingResult.error) notFound();
+  const classrooms: StudentClassroom[] = ((classroomResult.data ?? []) as ClassroomRow[]).map((row) => ({
+    id: row.classroom_id, name: row.classroom_name, teacherName: row.teacher_name,
+    teacherUniversity: row.teacher_university, archived: Boolean(row.archived_at),
   }));
-  let visible: { id: string; teacher_id: string; title: string; summary: string; topic: string; shared_at: string | null }[] = [];
-  let visibleMaterials: { id: string; teacher_id: string; title: string; description: string; file_name: string; size_bytes: number; shared_at: string | null }[] = [];
+
+  let lessons: StudentLesson[] = [];
+  let materials: StudentMaterial[] = [];
   if (classrooms.length) {
-    const [
-      { data: lessonRows, error: lessonError },
-      { data: materialRows, error: materialError },
-    ] = await Promise.all([
-      supabase.from("teacher_lessons").select("id, teacher_id, title, summary, topic, shared_at").not("shared_at", "is", null).order("shared_at", { ascending: false }),
-      supabase.from("teacher_materials").select("id, teacher_id, title, description, file_name, size_bytes, shared_at").not("shared_at", "is", null).order("shared_at", { ascending: false }),
+    // RLS returns only items shared with classrooms this student belongs to, and only those share rows.
+    const [lessonRows, materialRows, lessonShares, materialShares] = await Promise.all([
+      supabase.from("teacher_lessons").select("id, title, summary").not("shared_at", "is", null),
+      supabase.from("teacher_materials").select("id, title, description, file_name, size_bytes").not("shared_at", "is", null),
+      supabase.from("teacher_classroom_lesson_shares").select("classroom_id, lesson_id, shared_at").order("shared_at", { ascending: false }),
+      supabase.from("teacher_classroom_material_shares").select("classroom_id, material_id, shared_at").order("shared_at", { ascending: false }),
     ]);
-    if (lessonError || materialError) notFound();
-    const teachers = new Set<string>(classrooms.map((classroom) => classroom.teacher_id));
-    visible = (lessonRows ?? []).filter((lesson) => teachers.has(lesson.teacher_id));
-    visibleMaterials = (materialRows ?? []).filter((material) => teachers.has(material.teacher_id));
+    if (lessonRows.error || materialRows.error || lessonShares.error || materialShares.error) notFound();
+    const lessonById = new Map((lessonRows.data ?? []).map((row) => [row.id as string, row]));
+    const materialById = new Map((materialRows.data ?? []).map((row) => [row.id as string, row]));
+    lessons = (lessonShares.data ?? []).flatMap((share) => {
+      const lesson = lessonById.get(share.lesson_id as string);
+      return lesson ? [{ classroomId: share.classroom_id as string, id: lesson.id, title: lesson.title, summary: lesson.summary ?? "" }] : [];
+    });
+    materials = (materialShares.data ?? []).flatMap((share) => {
+      const material = materialById.get(share.material_id as string);
+      return material ? [{ classroomId: share.classroom_id as string, id: material.id, title: material.title,
+        description: material.description ?? "", fileName: material.file_name, sizeBytes: material.size_bytes }] : [];
+    });
   }
+
+  const pending = ((pendingResult.data ?? []) as PendingRequest[]);
   const query = await searchParams;
-  const notice = query.joined === "1" ? "You joined the classroom."
-    : query.error === "code" ? "That invite code is invalid or has expired."
-    : query.error === "rate" ? "Too many join attempts. Try again later."
-    : query.error ? "Could not join that classroom." : undefined;
-  return <StudentClassroomView classrooms={classrooms ?? []} lessons={visible} materials={visibleMaterials} notice={notice} />;
+  const noticeKey = Object.keys(NOTICES).find((key) => query[key] === "1");
+  const errorKey = typeof query.error === "string" ? query.error : undefined;
+  const notice = noticeKey ? NOTICES[noticeKey] : errorKey ? { kind: "error" as const, text: ERRORS[errorKey] ?? "That classroom action could not be completed." } : undefined;
+  return <StudentClassroomView classrooms={classrooms} pending={pending} lessons={lessons} materials={materials} notice={notice} />;
 }
