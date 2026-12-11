@@ -9,6 +9,17 @@ import { Logo } from "./logo";
 import { ScrollReveal } from "./scroll-reveal";
 import { FOOTER_LINKS, type SitePage } from "./links";
 
+const FOOTER_GROUPS = [
+  { title: "Explore", labels: ["Learn", "Editor", "Supported C++"] },
+  { title: "Project", labels: ["About", "FAQ"] },
+  { title: "Information", labels: ["Privacy", "Terms"] },
+].map(({ title, labels }) => ({
+  title,
+  links: FOOTER_LINKS.filter(({ label }) => labels.includes(label)),
+}));
+
+const EXTENSION_LINK = FOOTER_LINKS.find(({ label }) => label === "VS Code extension");
+
 interface PageFrameProps {
   current: SitePage;
   title?: string;
@@ -46,19 +57,59 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
           </article>
         ) : children}
       </main>
-      <footer className="border-t-2 border-card-border bg-card px-5 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Logo size={22} />
-            <span><span className="font-bold text-foreground">HeapHop</span> · made by Cyber Security students at Air University</span>
-          </p>
-          <nav aria-label="More pages" className="flex flex-wrap gap-x-5 gap-y-0 text-sm lg:gap-y-2">
-            {FOOTER_LINKS.map((l) => (
-              <a key={l.href} href={l.href} aria-current={l.page && current === l.page ? "page" : undefined} className="inline-flex min-h-10 min-w-10 items-center justify-center text-muted-foreground underline-offset-4 hover:text-accent hover:underline lg:min-h-0 lg:min-w-0">
-                {l.label}
+      <footer className="relative overflow-hidden border-t border-card-border bg-card px-5 pb-6 pt-12 sm:pt-14">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 size-72 rounded-full bg-accent/5 blur-3xl" />
+        <div className="relative mx-auto max-w-6xl">
+          <div className="grid gap-12 border-b border-card-border pb-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-16 lg:pb-12">
+            <div className="max-w-sm">
+              <a href="/" aria-label="HeapHop home" className="group inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+                <span className="grid size-11 place-items-center rounded-xl border border-card-border bg-background/60 shadow-sm transition-colors group-hover:border-accent/40">
+                  <Logo size={30} />
+                </span>
+                <span className="text-xl font-bold tracking-tight text-foreground">HeapHop</span>
               </a>
-            ))}
-          </nav>
+              <p className="mt-4 max-w-xs text-sm leading-7 text-muted-foreground">
+                Made by Cyber Security students at Air University.
+              </p>
+              {EXTENSION_LINK && (
+                <a
+                  href={EXTENSION_LINK.href}
+                  className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Get the VS Code extension
+                  <span aria-hidden className="text-accent">↗</span>
+                </a>
+              )}
+            </div>
+
+            <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3">
+              {FOOTER_GROUPS.map((group) => (
+                <div key={group.title}>
+                  <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{group.title}</h2>
+                  <ul className="mt-4 space-y-3">
+                    {group.links.map((link) => (
+                      <li key={link.href}>
+                        <a
+                          href={link.href}
+                          aria-current={link.page && current === link.page ? "page" : undefined}
+                          className="inline-flex min-h-7 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                        >
+                          {link.page && current === link.page && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
+                          {link.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>HeapHop <span aria-hidden>·</span> Air University</span>
+            <span>Learn C++ by seeing how it works.</span>
+          </div>
         </div>
       </footer>
       <ScrollReveal />
