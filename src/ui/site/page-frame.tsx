@@ -93,7 +93,7 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
                         <a
                           href={link.href}
                           aria-current={link.page && current === link.page ? "page" : undefined}
-                          className="inline-flex min-h-7 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                          className="inline-flex min-h-10 min-w-10 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                         >
                           {link.page && current === link.page && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
                           {link.label}
