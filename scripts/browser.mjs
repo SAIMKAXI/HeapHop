@@ -63,7 +63,15 @@ export function launchBrowser() {
     if (!executablePath) throw new Error("Firefox was not found. Install it or set FIREFOX_PATH to its executable.");
     return puppeteer.launch({ browser: "firefox", executablePath, headless: true });
   }
-  return puppeteer.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox", "--disable-gpu"] });
+  return puppeteer.launch({
+    executablePath: chromePath(),
+    headless: true,
+    // Use CDP over a pipe rather than waiting for Chrome to print a websocket URL.
+    // This is more reliable on heavily loaded GitHub-hosted Linux runners.
+    pipe: true,
+    timeout: 60_000,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  });
 }
 
 /** Replace the editor's text the way React sees a user edit. */

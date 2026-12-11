@@ -63,6 +63,11 @@ export async function proxy(request: NextRequest) {
   if (!url || !key) return finish(isProtected(path) ? NextResponse.redirect(new URL("/login", request.url)) : response);
 
   const supabase = createServerClient(url, key, {
+    // Account status and other authorization data must be read live on every request.
+    // A cached profile response could let a newly disabled session keep using protected pages.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
     cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll: () => request.cookies.getAll(),
