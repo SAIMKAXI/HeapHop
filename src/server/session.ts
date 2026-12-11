@@ -74,10 +74,18 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer | null
   };
 });
 
+/** Teachers and admins must have a verified authenticator app (two-factor sign-in). */
+export const staffNeedsMfa = (viewer: Pick<Viewer, "role" | "hasMfa">) =>
+  (viewer.role === "teacher" || viewer.role === "admin") && !viewer.hasMfa;
+
+/** Pages a staff account may still open before it has set up two-factor sign-in. */
+export const MFA_SETUP_PATHS = ["/account", "/change-password"] as const;
+
 export async function requireViewer(path: string): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(path)}`);
   if (!viewer.mfaDone) redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
   if (viewer.mustChangePassword && path !== "/change-password") redirect("/change-password");
+  if (staffNeedsMfa(viewer) && !MFA_SETUP_PATHS.some((p) => p === path)) redirect("/account?mfa=required");
   return viewer;
 }

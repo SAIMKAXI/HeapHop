@@ -21,8 +21,8 @@ begin
      or has_column_privilege('authenticated', 'public.teacher_materials', 'created_at', 'UPDATE') then
     raise exception 'Material ownership, file identity and timestamps must be immutable to clients';
   end if;
-  if not has_column_privilege('authenticated', 'public.teacher_materials', 'shared_at', 'UPDATE') then
-    raise exception 'Teachers need the narrowly-scoped share toggle';
+  if has_column_privilege('authenticated', 'public.teacher_materials', 'shared_at', 'UPDATE') then
+    raise exception 'shared_at is derived; sharing must go through the per-classroom RPC';
   end if;
   select b.public, b.file_size_limit into bucket_public, bucket_limit
     from storage.buckets b where b.id = 'teacher-materials';
@@ -60,9 +60,16 @@ insert into public.teacher_materials (
    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
    'b2222222-2222-4222-8222-222222222222/22111111-1111-4111-8111-111111111111.docx', 256, null);
 
+-- Sharing is per classroom: the handout is shared with Teacher A's classroom.
+insert into public.teacher_classroom_material_shares (classroom_id, material_id)
+select classroom.id, '11111111-1111-4111-8111-111111111111'
+from public.teacher_classrooms classroom
+where classroom.teacher_id = 'a1111111-1111-4111-8111-111111111111';
+
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 2 then raise exception 'Teacher A must see both own private and shared materials'; end if;
@@ -72,6 +79,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
+select set_config('request.jwt.claims', '{"sub":"b2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 1 then raise exception 'Teacher B must see only their own materials'; end if;
@@ -81,6 +89,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 1 or not exists (select 1 from public.teacher_materials where id = '11111111-1111-4111-8111-111111111111') then
@@ -91,6 +100,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'f6666666-6666-4666-8666-666666666666', true);
+select set_config('request.jwt.claims', '{"sub":"f6666666-6666-4666-8666-666666666666","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 0 then raise exception 'Admin must not see teacher material contents'; end if;
@@ -100,6 +110,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd4444444-4444-4444-8444-444444444444', true);
+select set_config('request.jwt.claims', '{"sub":"d4444444-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 0 then raise exception 'Disabled teacher must not see stored materials'; end if;
@@ -109,12 +120,15 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-update public.teacher_materials set shared_at = null where id = '11111111-1111-4111-8111-111111111111';
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
+select public.set_classroom_material_share('11111111-1111-4111-8111-111111111111', c.id, false)
+from public.teacher_classrooms c;
 commit;
 
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$ declare n integer; begin
   select count(*) into n from public.teacher_materials;
   if n <> 0 then raise exception 'Unsharing must revoke student material access'; end if;
@@ -128,6 +142,7 @@ where id = 'a1111111-1111-4111-8111-111111111111';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin

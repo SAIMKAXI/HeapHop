@@ -17,13 +17,17 @@ const RULES = {
   teacherCreateLesson: { max: 20, seconds: 3600 },
   teacherWriteLesson: { max: 60, seconds: 3600 },
   teacherDeleteLesson: { max: 10, seconds: 3600 },
-  teacherRotateClassroomCode: { max: 5, seconds: 3600 },
+  teacherRotateClassroomCode: { max: 15, seconds: 3600 },
   teacherShareLesson: { max: 30, seconds: 3600 },
   studentJoinClassroom: { max: 10, seconds: 3600 },
   teacherUploadMaterial: { max: 20, seconds: 3600 },
   teacherDeleteMaterial: { max: 10, seconds: 3600 },
   teacherShareMaterial: { max: 30, seconds: 3600 },
   teacherRemoveClassroomMember: { max: 20, seconds: 3600 },
+  teacherCreateClassroom: { max: 10, seconds: 3600 },
+  teacherUpdateClassroom: { max: 30, seconds: 3600 },
+  teacherDecideJoinRequest: { max: 100, seconds: 3600 },
+  studentCancelJoinRequest: { max: 20, seconds: 3600 },
 } as const;
 
 function reply(allowed: boolean, status = 200) {

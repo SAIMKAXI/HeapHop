@@ -1,0 +1,49 @@
+// Classroom rules shared by the classroom pages, server actions and tests.
+// The database enforces the same limits; these keep forms and messages consistent.
+
+/** A teacher may have at most this many active (not archived) classrooms. */
+export const MAX_ACTIVE_CLASSROOMS = 5;
+
+/** Join-code lifetimes a teacher can choose. `null` means the code does not expire. */
+export const EXPIRY_OPTIONS: { days: number | null; label: string }[] = [
+  { days: 1, label: "1 day" },
+  { days: 7, label: "7 days" },
+  { days: 14, label: "14 days" },
+  { days: 30, label: "30 days" },
+  { days: null, label: "Never expires" },
+];
+
+/**
+ * Reads the expiry chosen in a form: 1, 7, 14 or 30 days, or "never" (returned as null).
+ * Anything else returns undefined, which callers treat as invalid input.
+ */
+export function parseExpiryDays(value: unknown): number | null | undefined {
+  if (value === "never" || value === "0") return null;
+  if (typeof value !== "string" || !/^\d{1,2}$/.test(value)) return undefined;
+  const days = Number(value);
+  return EXPIRY_OPTIONS.some((option) => option.days === days) ? days : undefined;
+}
+
+/** Human description of when a join code stops working. */
+export function describeExpiry(expiresAt: string | null, now: Date = new Date()): string {
+  if (!expiresAt) return "Never expires";
+  const at = new Date(expiresAt);
+  if (Number.isNaN(at.getTime())) return "Never expires";
+  if (at.getTime() <= now.getTime()) return "Expired: change the code to let students request to join";
+  return `Expires ${at.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`;
+}
+
+export function isCodeExpired(expiresAt: string | null, now: Date = new Date()): boolean {
+  return Boolean(expiresAt) && new Date(expiresAt as string).getTime() <= now.getTime();
+}
+
+/** Explains a ?error= value set by the classroom actions. */
+export function classroomErrorMessage(code: string | undefined): string | undefined {
+  if (!code) return undefined;
+  if (code === "limit") return `You already have ${MAX_ACTIVE_CLASSROOMS} active classrooms. Archive one before creating or restoring another.`;
+  if (code === "input") return "Check the classroom name (2 to 80 characters) and the code expiry, then try again.";
+  if (code === "archived") return "This classroom is archived, so it is read-only. Restore it first.";
+  if (code === "missing") return "That classroom, request or item no longer exists.";
+  if (code === "rate") return "Too many classroom changes. Try again later.";
+  return "That classroom change could not be completed.";
+}

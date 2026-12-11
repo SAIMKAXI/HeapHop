@@ -45,7 +45,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Where do teacher uploads appear in Learn?",
-    a: "During upload, a teacher can choose one of the nine Learn modules or leave the file in the private library only. The teacher can see their own uploads in the Learn teaching library and in the selected module. Students see a file only after the teacher explicitly shares it and the student is enrolled in that teacher's classroom. Student-facing files are marked Teacher-uploaded so they are distinct from official HeapHop lessons.",
+    a: "During upload, a teacher can choose one of the nine Learn modules or leave the file in the private library only. The teacher can see their own uploads in the Learn teaching library and in the selected module. Students see a file only after the teacher explicitly shares it with a classroom the student has been approved into. Student-facing files are marked Teacher-uploaded so they are distinct from official HeapHop lessons.",
   },
   {
     q: "My program stopped with “is not supported yet”. What now?",

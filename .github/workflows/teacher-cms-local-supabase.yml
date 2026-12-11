@@ -5,6 +5,7 @@ on:
     branches:
       - feat/teacher-cms-modules-1-8
       - fix/teacher-invite-otp-session-isolation
+      - feat/classroom-governance
   pull_request:
     branches:
       - main
@@ -90,3 +91,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-10-local-assertions.sql
+
+      - name: Verify classroom governance, staff 2FA, audit log and teacher transfer
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-11-local-assertions.sql

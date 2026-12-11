@@ -117,3 +117,17 @@ The previous OTP invitation and custom email-template proposal has been supersed
 - Vercel Production credentials `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `RATE_LIMIT_SECRET` are now targeted to Production only. Preview/Development will fail closed instead of connecting to Production Supabase.
 - The app PR still requires final source CI after the latest HMAC-based Edge Function rate limiting and global first-login session revocation changes. Do not mark the release complete until these checks pass.
 - Global sign-out revokes refresh sessions, not already-issued access JWTs. The original initial-password marker remains in those JWT claims and the CMS RLS gate denies access until the access tokens expire.
+
+## 2026-12-10 — classroom governance release checklist
+
+**Status: NOT APPLIED.** Merge PR #13 first; this branch is stacked on it.
+
+Order matters, because the migration makes the database require two-factor (`aal2`) sessions for teachers and admins:
+
+1. **Before anything else, the admin account must have two-factor authentication.** Sign in as the admin, open Account, and set up an authenticator app. Without it, the admin dashboard and every admin RPC stop working once the migration is applied. (If it is missed, the admin is redirected to Account to set it up; nothing is lost.)
+2. Deploy the updated Edge Functions: `rate-limit` (new rules), `admin-create-teacher-v2`, `admin-create-teacher`, `admin-delete-teacher`, `teacher-password-change`. They are backwards compatible with the current database except `admin-delete-teacher`, which needs the migration's transfer RPCs.
+3. Apply `20261210190000_classroom_governance.sql`. It is additive: it drops only the one-classroom-per-teacher unique constraint and replaces function and policy bodies. Existing classroom memberships and shares are preserved; each teacher's existing shares move into their existing classroom.
+4. Deploy the application immediately after the migration. Between steps 3 and 4 the old app still runs: student joins become pending requests the old UI cannot approve, and the old share toggle fails because `shared_at` is no longer client-updatable.
+5. Tell existing teachers they must set up two-factor authentication at their next sign-in.
+
+Rollback: redeploy the previous app and Edge Functions. Leave the schema in place (it is additive); to relax the `aal2` requirement temporarily, re-create `private.teacher_password_ready()` and `private.is_admin()` from `20261209052850` and `20261121174846`.

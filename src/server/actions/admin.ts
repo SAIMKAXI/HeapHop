@@ -56,6 +56,7 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
       if (result.code === "workspace_not_ready") return { error: "Teacher workspace setup is not available yet. Complete the CMS database migration first.", values };
       if (result.code === "weak_password" || result.code === "invalid_request") return { fields: { password: "Choose a strong initial password that meets the password rules." }, values };
       if (result.code === "unauthorized" || result.code === "forbidden") return { error: "Not allowed.", values };
+      if (result.code === "mfa_required") return { error: "Sign in again with your authenticator code, then retry.", values };
       return { error: TEACHER_BROKEN, values };
     }
     revalidatePath("/admin");
@@ -84,15 +85,23 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
   const targetRow = await targetAccount(target, requiredRole);
   if (!targetRow) return { error: requiredRole === "teacher" ? "That teacher no longer exists." : "That user no longer exists or is listed under Teacher Accounts." };
   if (confirmEmail.trim().toLowerCase() !== targetRow.email.toLowerCase()) return { error: "The email you typed doesn't match this account." };
+  let receiver: { id: string; email: string } | null = null;
+  if (requiredRole === "teacher") {
+    const receiverId = form.get("receiverId");
+    if (!isUuid(receiverId) || receiverId === target) return { error: "Choose the teacher who will receive this teacher's classrooms, lessons and files." };
+    const receiverRow = await targetAccount(receiverId, "teacher");
+    if (!receiverRow) return { error: "The receiving teacher no longer exists. Choose another teacher." };
+    receiver = { id: receiverRow.id, email: receiverRow.email };
+  }
   if (!(await allow("adminDelete", viewer.id))) return { error: TOO_MANY };
   const supabase = await serverSupabase();
-  if (requiredRole === "teacher") {
+  if (requiredRole === "teacher" && receiver) {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) return { error: "Your admin session has expired. Sign in again and retry." };
     const { data: result, error } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
       "admin-delete-teacher",
-      { body: { targetId: target, confirmEmail: confirmEmail.trim() }, headers: { Authorization: `Bearer ${accessToken}` } },
+      { body: { targetId: target, confirmEmail: confirmEmail.trim(), receiverId: receiver.id }, headers: { Authorization: `Bearer ${accessToken}` } },
     );
     if (error || !result) {
       console.warn(`[admin] teacher-delete-function: ${error?.name ?? "no-response"}`);
@@ -103,6 +112,11 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
       if (result.code === "email_mismatch") return { error: "The email you typed doesn't match this account." };
       if (result.code === "teacher_not_found") return { error: "That teacher no longer exists." };
       if (result.code === "forbidden" || result.code === "unauthorized") return { error: "Not allowed." };
+      if (result.code === "mfa_required") return { error: "Sign in again with your authenticator code, then retry." };
+      if (result.code === "receiver_invalid") return { error: "The receiving teacher must be an active teacher account. Choose another teacher." };
+      if (result.code === "transfer_failed") {
+        return { error: "The teacher has been disabled, but their content could not be fully transferred yet. Nothing was deleted. Retry Delete with the same receiving teacher." };
+      }
       if (result.code === "storage_cleanup_failed" || result.code === "auth_delete_failed") {
         return { error: "The teacher has been disabled, but their account or files could not be fully removed. Retry Delete after reviewing the storage configuration." };
       }
@@ -117,7 +131,12 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
     }
   }
   revalidatePath("/admin");
-  return { ok: true, message: `Deleted ${targetRow.email}.` };
+  return {
+    ok: true,
+    message: receiver
+      ? `Moved ${targetRow.email}'s classrooms, lessons and files to ${receiver.email}, then deleted the account.`
+      : `Deleted ${targetRow.email}.`,
+  };
 }
 
 export async function deleteUser(_prev: FormState, form: FormData): Promise<FormState> {

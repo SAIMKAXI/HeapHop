@@ -30,18 +30,46 @@ $$;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select public.teacher_classroom_invite_code() as invite_code \gset
 commit;
 
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 select public.join_teacher_classroom(:'invite_code');
 do $$
 declare n integer;
 begin
   select count(*) into n from public.teacher_classroom_memberships;
-  if n <> 1 then raise exception 'Student should see their own membership'; end if;
+  if n <> 0 then raise exception 'A join code must create a pending request, not a membership'; end if;
+  select count(*) into n from public.student_pending_join_requests() where teacher_name = 'Teacher A';
+  if n <> 1 then raise exception 'Student should see their pending join request'; end if;
+end
+$$;
+commit;
+
+-- The owning teacher approves the request; only then does the student become a member.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
+select public.decide_classroom_join_request(c.id, 'c3333333-3333-4333-8333-333333333333', true)
+from public.teacher_classrooms c limit 1;
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.teacher_classroom_join_requests;
+  if n <> 0 then raise exception 'Approval must clear the pending request'; end if;
+  select count(*) into n from public.teacher_classroom_memberships;
+  if n <> 1 then raise exception 'Student should see their own membership after approval'; end if;
   select count(*) into n from public.student_teacher_classrooms()
     where teacher_name = 'Teacher A' and teacher_university = 'Air University';
   if n <> 1 then raise exception 'Student should see the enrolled teacher name and university'; end if;
@@ -53,6 +81,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin
@@ -67,6 +96,7 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
+select set_config('request.jwt.claims', '{"sub":"b2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin
@@ -79,12 +109,16 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-update public.teacher_lessons set shared_at = now() where title = 'Teacher A private lesson';
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
+select public.set_classroom_lesson_share(l.id, c.id, true)
+from public.teacher_lessons l cross join public.teacher_classrooms c
+where l.title = 'Teacher A private lesson';
 commit;
 
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin
@@ -103,6 +137,7 @@ where id = 'a1111111-1111-4111-8111-111111111111';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 select set_config('app.teacher_cms_test_invite_code', :'invite_code', true);
 do $$
 declare n integer; rejected boolean := false;
@@ -131,6 +166,7 @@ where id = 'a1111111-1111-4111-8111-111111111111';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 select set_config('app.teacher_cms_test_invite_code', :'invite_code', true);
 do $$
 declare n integer; rejected boolean := false;
@@ -154,11 +190,15 @@ where id = 'a1111111-1111-4111-8111-111111111111';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
-update public.teacher_lessons set shared_at = null where title = 'Teacher A private lesson';
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
+select public.set_classroom_lesson_share(l.id, c.id, false)
+from public.teacher_lessons l cross join public.teacher_classrooms c
+where l.title = 'Teacher A private lesson';
 commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin
@@ -173,12 +213,14 @@ commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 delete from public.teacher_classroom_memberships
 where student_id = 'c3333333-3333-4333-8333-333333333333';
 commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare n integer;
 begin

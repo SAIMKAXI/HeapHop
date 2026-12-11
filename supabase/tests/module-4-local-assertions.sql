@@ -57,6 +57,7 @@ insert into public.teacher_lessons (teacher_id, title, topic, code) values
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 1 or not exists (select 1 from public.teacher_lessons where title = 'Teacher A private lesson') then
@@ -69,6 +70,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
+select set_config('request.jwt.claims', '{"sub":"b2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 1 or not exists (select 1 from public.teacher_lessons where title = 'Teacher B private lesson') then
@@ -81,6 +83,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Students must not see teacher drafts'; end if;
@@ -91,6 +94,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'f6666666-6666-4666-8666-666666666666', true);
+select set_config('request.jwt.claims', '{"sub":"f6666666-6666-4666-8666-666666666666","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Admins must not see private lesson contents'; end if;
@@ -101,6 +105,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd4444444-4444-4444-8444-444444444444', true);
+select set_config('request.jwt.claims', '{"sub":"d4444444-4444-4444-8444-444444444444","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Disabled teachers must not see drafts'; end if;
@@ -110,6 +115,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'e5555555-5555-4555-8555-555555555555', true);
+select set_config('request.jwt.claims', '{"sub":"e5555555-5555-4555-8555-555555555555","role":"authenticated","aal":"aal2"}', true);
 do $$ declare visible integer; begin
   select count(*) into visible from public.teacher_lessons;
   if visible <> 0 then raise exception 'Demoted teachers must not see drafts'; end if;
@@ -120,6 +126,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
+select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare blocked boolean := false;
 begin
@@ -137,6 +144,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c3333333-3333-4333-8333-333333333333', true);
+select set_config('request.jwt.claims', '{"sub":"c3333333-3333-4333-8333-333333333333","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare blocked boolean := false;
 begin
@@ -154,6 +162,7 @@ rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);
+select set_config('request.jwt.claims', '{"sub":"b2222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 do $$
 declare changed integer;
 begin

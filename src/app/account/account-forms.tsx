@@ -9,8 +9,13 @@ import type { University } from "@/ui/auth/university-search";
 
 const h2 = "mt-8 border-t border-card-border pt-6 text-lg font-bold first:mt-0 first:border-0 first:pt-0";
 
-export function AccountForms({ email, fullName, university, universities, admin, mfaFactorId }: {
+export function AccountForms({ email, fullName, university, universities, admin, mfaFactorId, mfaRequired = false, mfaPrompt = false, continueTo = null }: {
   email: string; fullName: string; university: string; universities: University[]; admin: boolean; mfaFactorId: string | null;
+  /** Teachers and admins must keep two-factor sign-in on. */
+  mfaRequired?: boolean;
+  /** The visitor was sent here because their staff account has no two-factor sign-in yet. */
+  mfaPrompt?: boolean;
+  continueTo?: string | null;
 }) {
   const [profile, saveProfile, savingProfile] = useActionState<FormState, FormData>(updateProfile, {});
   const [pw, savePw, savingPw] = useActionState<FormState, FormData>(changePassword, {});
@@ -21,6 +26,11 @@ export function AccountForms({ email, fullName, university, universities, admin,
   const mfaOn = (mfaFactorId && !removal.ok) || confirm.ok;
   return (
     <AuthCard wide title="Your account" intro={<>Signed in as <span className="font-semibold text-foreground">{email}</span>{admin && " · admin"}</>}>
+      {mfaPrompt && !mfaOn && (
+        <div className="mb-6" data-mfa-required>
+          <Banner kind="error">Teacher and admin accounts must use two-factor authentication. Set it up in the Two-factor authentication section below to continue.</Banner>
+        </div>
+      )}
       <section data-account-profile>
         <h2 className={h2}>Profile</h2>
         <form action={saveProfile} noValidate className="mt-4">
@@ -50,7 +60,15 @@ export function AccountForms({ email, fullName, university, universities, admin,
         {mfaOn ? (
           <div className="mt-4">
             <Banner kind="ok">{confirm.ok ? confirm.message : "MFA is on. You're asked for a code from your authenticator app when you log in."}</Banner>
-            {mfaFactorId && (
+            {confirm.ok && mfaRequired && continueTo && (
+              <a href={continueTo} className="mt-1 inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90" data-mfa-continue>
+                Continue to {continueTo === "/admin" ? "the admin dashboard" : "your teacher workspace"}
+              </a>
+            )}
+            {mfaRequired && (
+              <p className="mt-3 text-xs text-muted-foreground" data-mfa-locked>Two-factor authentication is required for teacher and admin accounts, so it can&apos;t be turned off. If you lose your authenticator app, contact a HeapHop administrator.</p>
+            )}
+            {mfaFactorId && !mfaRequired && (
               <form action={remove}>
                 {removal.error && <Banner kind="error">{removal.error}</Banner>}
                 <input type="hidden" name="factorId" value={mfaFactorId} />
