@@ -39,11 +39,12 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install dependencies
+      - name: Restore tracked lockfile and install dependencies
         run: |
+          git checkout HEAD -- package.json package-lock.json
           test -s "$GITHUB_WORKSPACE/package.json"
           test -s "$GITHUB_WORKSPACE/package-lock.json"
-          npm ci --prefix "$GITHUB_WORKSPACE"
+          npm ci
 
       - name: Build Phase 2 candidate
         run: npm run build
