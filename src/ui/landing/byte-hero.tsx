@@ -85,7 +85,6 @@ export function ByteHero() {
             width={900}
             height={900}
             data-byte-still="dark"
-            loading="lazy"
             decoding="async"
             fetchPriority={light ? "low" : "high"}
             className="hh-dark-only absolute inset-0 h-full w-full"
@@ -97,7 +96,6 @@ export function ByteHero() {
             width={900}
             height={900}
             data-byte-still="light"
-            loading="lazy"
             decoding="async"
             fetchPriority={light ? "high" : "low"}
             className="hh-light-only absolute inset-0 h-full w-full"
