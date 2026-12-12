@@ -3,7 +3,7 @@ name: performance baseline
 on:
   push:
     branches:
-      - perf/phase-1-baseline
+      - perf/phase-2-landing-optimization
     paths:
       - .github/workflows/performance-baseline.yml
   workflow_dispatch:
