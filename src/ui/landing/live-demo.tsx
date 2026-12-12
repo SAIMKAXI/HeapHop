@@ -3,7 +3,8 @@
 // The landing page's demo: a short program run through the real interpreter (in the
 // Worker, like any other program) and played on a loop with the real canvas. It pauses
 // on its own when the visitor prefers reduced motion, and has a pause button otherwise.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+// The interpreter and canvas are not started until the visitor scrolls the demo near view.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Trace } from "@/core/types";
 import { TraceModel } from "@/core/trace";
@@ -118,19 +119,51 @@ function Player({ trace }: { trace: Trace }) {
 }
 
 export function LiveDemo({ run }: { run: RunFn }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [shouldRun, setShouldRun] = useState(false);
   const [trace, setTrace] = useState<Trace | null>(null);
+
   useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+
+    if (!("IntersectionObserver" in window)) {
+      setShouldRun(true);
+      return;
+    }
+
+    // Start when the demo enters the upper half of the viewport, not while it sits
+    // below the fold during the initial landing-page render.
+    const lead = Math.round(window.innerHeight / 2);
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setShouldRun(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: `0px 0px -${lead}px 0px` });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!shouldRun) return;
     let current = true;
     void run(PROGRAM, { input: "" }).then((r) => { if (current && r.ok) setTrace(r.trace); });
     return () => { current = false; };
-  }, [run]);
+  }, [run, shouldRun]);
 
-  if (trace) return <Player trace={trace} />;
   return (
-    <DemoFrame
-      activeLine={0} step={0} steps={0} playing={false}
-      canvas={<span className="absolute inset-0 flex items-center justify-center text-sm text-muted">Starting…</span>}
-      caption={<span className="text-muted-foreground">Each step is explained here as the program runs.</span>}
-    />
+    <div ref={host} data-live-demo-lazy>
+      {trace ? (
+        <Player trace={trace} />
+      ) : (
+        <DemoFrame
+          activeLine={0} step={0} steps={0} playing={false}
+          canvas={<span className="absolute inset-0 flex items-center justify-center text-sm text-muted">{shouldRun ? "Starting…" : "The live visualizer starts when you reach it."}</span>}
+          caption={<span className="text-muted-foreground">{shouldRun ? "Each step is explained here as the program runs." : "Scroll to see a C++ program build, run and free a linked list."}</span>}
+        />
+      )}
+    </div>
   );
 }
