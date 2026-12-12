@@ -57,11 +57,11 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
           </article>
         ) : children}
       </main>
-      <footer className="relative overflow-hidden border-t border-card-border bg-card px-5 pb-6 pt-12 sm:pt-14">
+      <footer className="relative overflow-hidden border-t border-card-border bg-card px-5 pb-5 pt-8 sm:pt-10">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 size-72 rounded-full bg-accent/5 blur-3xl" />
         <div className="relative mx-auto max-w-6xl">
-          <div className="grid gap-12 border-b border-card-border pb-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-16 lg:pb-12">
+          <div className="grid gap-8 border-b border-card-border pb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-12 lg:pb-8">
             <div className="max-w-sm">
               <a href="/" aria-label="HeapHop home" className="group inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
                 <span className="grid size-11 place-items-center rounded-xl border border-card-border bg-background/60 shadow-sm transition-colors group-hover:border-accent/40">
@@ -69,25 +69,25 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
                 </span>
                 <span className="text-xl font-bold tracking-tight text-foreground">HeapHop</span>
               </a>
-              <p className="mt-4 max-w-xs text-sm leading-7 text-muted-foreground">
+              <p className="mt-3 max-w-xs text-sm leading-6 text-muted-foreground">
                 Made by Cyber Security students at Air University.
               </p>
               {EXTENSION_LINK && (
                 <a
                   href={EXTENSION_LINK.href}
-                  className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-4 inline-flex min-h-10 items-center gap-3 rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Get the VS Code extension
-                  <span aria-hidden className="text-accent">↗</span>
+                  
                 </a>
               )}
             </div>
 
-            <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3">
+            <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-8 gap-y-7 sm:grid-cols-3">
               {FOOTER_GROUPS.map((group) => (
                 <div key={group.title}>
                   <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{group.title}</h2>
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-3 space-y-2">
                     {group.links.map((link) => (
                       <li key={link.href}>
                         <a
@@ -106,7 +106,7 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
             </nav>
           </div>
 
-          <div className="flex flex-col gap-2 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>HeapHop <span aria-hidden>·</span> Air University</span>
             <span>Learn C++ by seeing how it works.</span>
           </div>
