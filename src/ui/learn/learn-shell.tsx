@@ -9,7 +9,7 @@ import { EXAMPLES } from "@content/examples";
 import { LESSONS } from "@content/lessons";
 import type { RunFn } from "@/ui/editor/editor-shell";
 import { PageFrame } from "@/ui/site/page-frame";
-import { Visualizer } from "@/ui/visualizer/visualizer";
+import { LazyVisualizer } from "@/ui/visualizer/lazy-visualizer";
 import { backToList, hrefOf, usePick, type Pick } from "./address";
 import { LearnHome } from "./learn-home";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
@@ -62,7 +62,7 @@ export function LearnShell({
 
   if (!pick) return <PageFrame current="learn">{topic ? <TopicPage topic={topic} teacherMaterials={topicMaterials} materialAudience={materialAudience} /> : <LearnHome materials={materials} materialAudience={materialAudience} />}</PageFrame>;
   if (shown?.href === hrefOf(pick) && "trace" in shown) {
-    return <Visualizer key={shown.href} trace={shown.trace} lesson={shown.lesson} current="learn" backLabel={topic?.title ?? "Learn"} onBack={backToList} />;
+    return <LazyVisualizer key={shown.href} trace={shown.trace} lesson={shown.lesson} current="learn" backLabel={topic?.title ?? "Learn"} onBack={backToList} />;
   }
   const failed = shown?.href === hrefOf(pick) && "error" in shown ? shown.error : null;
   return (

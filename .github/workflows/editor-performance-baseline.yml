@@ -4,8 +4,22 @@ on:
   push:
     branches:
       - perf/phase-2-landing-optimization
+      - perf/phase-3-editor-runtime
     paths:
       - .github/workflows/editor-performance-baseline.yml
+      - src/app/editor/**
+      - src/app/learn/**
+      - src/app/live-demo-player.tsx
+      - src/runtime/**
+      - src/ui/editor/**
+      - src/ui/learn/**
+      - src/ui/visualizer/**
+      - tests/e2e/editor.test.mjs
+      - tests/e2e/learn-topics.test.mjs
+      - tests/e2e/lazy-loading.test.mjs
+      - scripts/perf.mjs
+      - package.json
+      - package-lock.json
   workflow_dispatch:
 
 permissions:

@@ -5,7 +5,7 @@
 // webview) each pass in their own way of running a program.
 import { useState } from "react";
 import type { RunError, RunResult, Trace } from "@/core/types";
-import { Visualizer } from "@/ui/visualizer/visualizer";
+import { LazyVisualizer } from "@/ui/visualizer/lazy-visualizer";
 import { CodeEditor } from "./code-editor";
 
 export type RunFn = (code: string, options: { input: string }) => Promise<RunResult>;
@@ -26,6 +26,6 @@ export function EditorShell({ run }: { run: RunFn }) {
     else setError(result.error);
   }
 
-  if (trace) return <Visualizer trace={trace} current="editor" backLabel="Editor" onBack={() => setTrace(null)} />;
+  if (trace) return <LazyVisualizer trace={trace} current="editor" backLabel="Editor" onBack={() => setTrace(null)} />;
   return <CodeEditor onRun={start} input={input} onInputChange={setInput} error={error} isRunning={isRunning} />;
 }
