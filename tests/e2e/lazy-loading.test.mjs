@@ -39,3 +39,37 @@ test("the editor defers interpreter and visualizer chunks until a successful run
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+
+test("the landing page defers the live demo visualizer chunk until the demo approaches view", async () => {
+  const page = await browser().newPage();
+  const scriptBodies = [];
+  const bodyReads = [];
+  page.errors = [];
+  page.on("pageerror", (error) => page.errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") page.errors.push(message.text()); });
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "script" || !response.url().includes("/_next/")) return;
+    bodyReads.push(response.text().then((body) => scriptBodies.push(body)).catch(() => {}));
+  });
+
+  await page.goto(origin() + "/", { waitUntil: "load" });
+  await page.waitForSelector("[data-live-demo-lazy]");
+  await Promise.all(bodyReads);
+  assert.equal(
+    scriptBodies.join("\\n").includes("A three-node list, built, walked and freed"),
+    false,
+    "the landing demo player chunk must not be downloaded on initial page entry",
+  );
+
+  await page.$eval("[data-live-demo-lazy]", (element) => element.scrollIntoView({ block: "center" }));
+  await page.waitForSelector("[data-live-demo] .hh-node");
+  await Promise.all(bodyReads);
+  assert.equal(
+    scriptBodies.join("\\n").includes("A three-node list, built, walked and freed"),
+    true,
+    "the demo player chunk loads when the demo becomes visible",
+  );
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
