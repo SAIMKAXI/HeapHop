@@ -120,14 +120,19 @@ The previous OTP invitation and custom email-template proposal has been supersed
 
 ## 2026-12-10 — classroom governance release checklist
 
-**Status: NOT APPLIED.** Merge PR #13 first; this branch is stacked on it.
+**Status: APPLIED AND VERIFIED (2026-12-12).** PR #13 was merged as `901c5d4`, and the corresponding Vercel Production deployment is READY.
 
-Order matters, because the migration makes the database require two-factor (`aal2`) sessions for teachers and admins:
+Production preflight confirmed one active admin and one active teacher, each with one verified TOTP factor and no active staff account missing verified MFA. The `rate-limit`, `admin-create-teacher-v2`, `admin-create-teacher`, `admin-delete-teacher`, and `teacher-password-change` Edge Functions are active. The `rate-limit` function is version 1 with JWT verification disabled; HMAC authentication is enforced within the function.
 
-1. **Before anything else, the admin account must have two-factor authentication.** Sign in as the admin, open Account, and set up an authenticator app. Without it, the admin dashboard and every admin RPC stop working once the migration is applied. (If it is missed, the admin is redirected to Account to set it up; nothing is lost.)
-2. Deploy the updated Edge Functions: `rate-limit` (new rules), `admin-create-teacher-v2`, `admin-create-teacher`, `admin-delete-teacher`, `teacher-password-change`. They are backwards compatible with the current database except `admin-delete-teacher`, which needs the migration's transfer RPCs.
-3. Apply `20261210190000_classroom_governance.sql`. It is additive: it drops only the one-classroom-per-teacher unique constraint and replaces function and policy bodies. Existing classroom memberships and shares are preserved; each teacher's existing shares move into their existing classroom.
-4. Deploy the application immediately after the migration. Between steps 3 and 4 the old app still runs: student joins become pending requests the old UI cannot approve, and the old share toggle fails because `shared_at` is no longer client-updatable.
-5. Tell existing teachers they must set up two-factor authentication at their next sign-in.
+The migrations are applied and recorded under the exact versions below (the Supabase migration API generated these version IDs, and the repository filenames have been synchronized to match):
+
+1. `20261212110242_harden_rate_limit_rpc` — direct `anon` and `authenticated` execution of `public.rate_limit_hit()` revoked; `service_role` retains execute access. Direct API execution of `public.rls_auto_enable()` is also revoked.
+2. `20261212110259_classroom_governance` — admin and teacher database gates now require an AAL2 JWT; classroom join requests, multi-classroom support, classroom-specific sharing, archiving and audit logging are installed.
+
+Post-migration verification confirmed that `private.is_admin()`, `private.teacher_password_ready()` and `private.session_is_aal2()` check the JWT `aal` claim for `aal2`. The direct rate-limit RPC privilege check returned `false, false, true` for `anon`, `authenticated` and `service_role`. The two public rate-limit/RLS callback security advisories are no longer present.
+
+Existing content remained present after the migration: 1 classroom, 1 classroom membership, 1 teacher material and 0 lessons. The new classroom share tables exist (1 classroom-material share); join requests are initially empty. No teacher content rows were deleted.
+
+Separate Supabase advisory items remain: leaked-password protection is disabled, and a set of authenticated SECURITY DEFINER application RPCs are reported by the linter. These are outside the two migrations and remain follow-up review items; their intended application-side role/session checks should continue to be reviewed.
 
 Rollback: redeploy the previous app and Edge Functions. Leave the schema in place (it is additive); to relax the `aal2` requirement temporarily, re-create `private.teacher_password_ready()` and `private.is_admin()` from `20261209052850` and `20261121174846`.

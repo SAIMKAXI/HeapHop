@@ -2,6 +2,19 @@
 
 HeapHop is used to teach Cyber Security students, so we take reports seriously.
 
+## Security controls
+
+The production application uses layered controls:
+
+- **Rate limiting:** Sign-up, login, MFA verification, password recovery, and privileged teacher/admin actions use server-side limits. The Vercel server sends timestamped HMAC-SHA256 requests to the Supabase `rate-limit` Edge Function; the function validates the signature, freshness, payload bounds, allowed rule and exact policy before calling the database.
+- **Rate-limit database permissions:** `public.rate_limit_hit()` is executable only by `service_role`. Direct execution by `anon` and `authenticated` is revoked. The DDL callback `public.rls_auto_enable()` is also not executable through the public API.
+- **Staff MFA:** Admin and teacher database authorization requires an AAL2 (verified authenticator) session. The requirement is enforced in database authorization functions and teacher data-access gates, not only by page redirects.
+- **Teacher CMS isolation:** Teacher workspaces, lessons, classroom membership, classroom-specific sharing and uploaded materials are protected by database access policies. Classroom and account operations are recorded in the admin audit log.
+
+Deployment details and verification records:
+- [Rate-limit architecture and production verification](docs/security/rate-limit-rpc-hardening.md)
+- [Teacher CMS production rollout record](docs/teacher-cms/PRODUCTION-ROLLOUT.md)
+
 ## Reporting a vulnerability
 
 Please report security problems privately, using GitHub's
