@@ -1,0 +1,111 @@
+name: performance baseline
+
+on:
+  push:
+    branches:
+      - perf/phase-1-baseline
+    paths:
+      - .github/workflows/performance-baseline.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heaphop-performance-baseline
+  cancel-in-progress: false
+
+jobs:
+  lighthouse:
+    name: Lighthouse (${{ matrix.device }}) — ${{ matrix.page }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mobile, desktop]
+        include:
+          - page: home
+            url: https://heaphop.vercel.app/
+          - page: login
+            url: https://heaphop.vercel.app/login
+          - page: supported
+            url: https://heaphop.vercel.app/supported
+    steps:
+      - name: Check Chrome
+        run: google-chrome --version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run Lighthouse
+        env:
+          PAGE_URL: ${{ matrix.url }}
+          PAGE_NAME: ${{ matrix.page }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          mkdir -p artifacts
+          DEVICE_ARGS=()
+          if [ "$DEVICE" = "desktop" ]; then
+            DEVICE_ARGS+=(--preset=desktop)
+          else
+            DEVICE_ARGS+=(--form-factor=mobile)
+          fi
+
+          npx --yes lighthouse@13 "$PAGE_URL" \
+            "${DEVICE_ARGS[@]}" \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json \
+            --output-path="artifacts/$PAGE_NAME-$DEVICE.json" \
+            --save-assets \
+            --max-wait-for-load=45000 \
+            --quiet
+
+      - name: Add metrics to workflow summary
+        if: always()
+        env:
+          PAGE_NAME: ${{ matrix.page }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = `artifacts/${process.env.PAGE_NAME}-${process.env.DEVICE}.json`;
+          if (!fs.existsSync(path)) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${process.env.PAGE_NAME} / ${process.env.DEVICE}\nAudit report was not produced.\n`);
+            process.exit(0);
+          }
+          const report = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const audits = report.audits || {};
+          const score = (name) => report.categories?.[name]?.score == null
+            ? 'n/a'
+            : Math.round(report.categories[name].score * 100);
+          const metric = (id) => audits[id]?.displayValue ?? 'n/a';
+          const requests = audits['network-requests']?.details?.items ?? [];
+          const bytes = requests.reduce((sum, item) => sum + (item.transferSize || 0), 0);
+          const line = [
+            process.env.PAGE_NAME,
+            process.env.DEVICE,
+            score('performance'),
+            metric('largest-contentful-paint'),
+            metric('total-blocking-time'),
+            metric('cumulative-layout-shift'),
+            metric('first-contentful-paint'),
+            metric('speed-index'),
+            requests.length,
+            `${(bytes / 1024).toFixed(1)} KiB`,
+          ].join(' | ');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `\n| Page | Device | Performance | LCP | TBT | CLS | FCP | Speed Index | Requests | Transfer |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n| ${line} |\n`);
+          NODE
+
+      - name: Upload Lighthouse report and trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-${{ matrix.page }}-${{ matrix.device }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
