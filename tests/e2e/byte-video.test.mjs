@@ -24,10 +24,35 @@ test("the hero keeps its still image first, then starts the muted inline clip af
   await page.close();
 });
 
+test("only the active theme's still image is loaded on first paint", async () => {
+  const page = await newPage({ path: "/", ready: "[data-byte-video]" });
+  const requested = new Set();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/media/byte-") && url.pathname.endsWith(".webp")) requested.add(url.pathname);
+  });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForFunction(() => {
+    const image = document.querySelector("[data-byte-still='dark']");
+    return image && image.complete && image.naturalWidth > 0;
+  }, { timeout: 5000 });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.deepEqual([...requested].sort(), ["/media/byte-dark.webp"]);
+  assert.equal(await page.$eval("[data-byte-still='dark']", (i) => i.loading), "eager");
+  assert.equal(await page.$eval("[data-byte-still='light']", (i) => i.loading), "lazy");
+  await page.close();
+});
+
 test("switching to the light theme swaps in the light loop and its still frame", async () => {
   const page = await newPage({ path: "/", ready: "[data-byte-video]" });
   await page.click("[data-theme-toggle]");
   await page.waitForSelector("[data-byte-video='light']");
+  await page.waitForFunction(() => {
+    const image = document.querySelector("[data-byte-still='light']");
+    return image && image.complete && image.naturalWidth > 0;
+  }, { timeout: 5000 });
+  assert.equal(await page.$eval("[data-byte-still='light']", (i) => i.loading), "eager");
+  assert.equal(await page.$eval("[data-byte-still='dark']", (i) => i.loading), "lazy");
   assert.equal(await page.$eval("[data-byte-video]", (v) => v.getAttribute("src")), "/media/byte-light.mp4");
   assert.equal(await page.$$eval("[data-byte-video]", (v) => v.length), 1, "only one video is ever loaded");
   assert.equal(await page.$eval("[data-byte-still='dark']", (i) => getComputedStyle(i).display), "none");
