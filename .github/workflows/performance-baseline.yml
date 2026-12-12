@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - page: home
-            url: https://heaphop.vercel.app/
+            url: https://heaphop-d1rlo3ylk-saimkaxis-projects.vercel.app/
             device: mobile
           - page: home
             url: https://heaphop.vercel.app/
