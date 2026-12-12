@@ -1,7 +1,7 @@
 # Phase 3 — Defer the editor runtime and visualizer
 
-**Status:** In progress  
-**Base:** `perf/phase-2-landing-optimization` at `a3c5c3846e7d58a8db0c0a27f87e796b2c756230`  
+**Status:** Complete — full CI and Phase 3 performance workflow passed on `3d7e636efcd31ba0a37e621c564a452e97f39d0e`  \
+**Base:** `perf/phase-2-landing-optimization` at `a3c5c3846e7d58a8db0c0a27f87e796b2c756230`  \
 **Working branch:** `perf/phase-3-editor-runtime`
 
 ## Goal
