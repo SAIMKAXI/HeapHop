@@ -40,7 +40,10 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          test -s "$GITHUB_WORKSPACE/package.json"
+          test -s "$GITHUB_WORKSPACE/package-lock.json"
+          npm ci --prefix "$GITHUB_WORKSPACE"
 
       - name: Build Phase 2 candidate
         run: npm run build
