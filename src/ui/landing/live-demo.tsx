@@ -128,8 +128,8 @@ export function LiveDemo({ run }: { run: RunFn }) {
     if (!element) return;
 
     if (!("IntersectionObserver" in window)) {
-      setShouldRun(true);
-      return;
+      const fallback = window.setTimeout(() => setShouldRun(true), 0);
+      return () => window.clearTimeout(fallback);
     }
 
     // Start when the demo enters the upper half of the viewport, not while it sits
