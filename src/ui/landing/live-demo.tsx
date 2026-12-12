@@ -127,7 +127,7 @@ export function LiveDemo({ run }: { run: RunFn }) {
     const element = host.current;
     if (!element) return;
 
-    if (!("IntersectionObserver" in window)) {
+    if (typeof IntersectionObserver === "undefined") {
       const fallback = window.setTimeout(() => setShouldRun(true), 0);
       return () => window.clearTimeout(fallback);
     }
