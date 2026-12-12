@@ -149,13 +149,14 @@ export async function proxy(request: NextRequest) {
     // Re-read the authorization row directly for every protected request. Do not reuse
     // a profile value from a previous render or rely on a cached PostgREST response.
     // The user's verified access token and publishable key preserve normal RLS enforcement.
-    let profile: {
+    type ProfileRecord = {
       email: string;
       full_name: string;
       university: string;
       role: string;
       disabled: boolean;
-    } | null = null;
+    };
+    let profile: ProfileRecord | null = null;
     const accessToken = sessionData.session?.access_token;
     if (accessToken) {
       try {
@@ -173,7 +174,7 @@ export async function proxy(request: NextRequest) {
           cache: "no-store",
         });
         if (profileResponse.ok) {
-          const rows = await profileResponse.json() as typeof profile[];
+          const rows = await profileResponse.json() as ProfileRecord[];
           profile = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
         }
       } catch {
