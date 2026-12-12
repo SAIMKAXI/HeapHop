@@ -105,7 +105,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
     // The password was right. A disabled account is signed straight out and told why, with a way
     // to ask for a review; nobody without the password ever learns the account is disabled.
     const [{ data: profile }, { data: aal }] = await Promise.all([
-      supabase.from("profiles").select("disabled").eq("id", data.user.id).maybeSingle(),
+      supabase.from("profiles").select("disabled, role").eq("id", data.user.id).maybeSingle(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
     if (!profile || profile.disabled) {
@@ -113,10 +113,13 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
       const reference = await referenceFor(data.user.email ?? email.value);
       return { error: DISABLED, values, disabled: { reference, reviewUrl: reviewMailto(reference) } };
     }
+    mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
     if (data.user.app_metadata?.must_change_password === true) {
       next = "/change-password";
+    } else if ((profile.role === "teacher" || profile.role === "admin") && aal?.nextLevel !== "aal2") {
+      // Staff accounts must set up two-factor sign-in before anything else (see proxy.ts).
+      next = "/account?mfa=required";
     }
-    mfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
   } catch (e) {
     console.warn(`[auth] login: ${(e as Error).name}`);
     return { error: BROKEN, values };

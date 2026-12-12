@@ -1,6 +1,7 @@
 /// <reference lib="deno.ns" />
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { rateLimitBucket } from "../_shared/rate-limit.ts";
+import { tokenAal } from "../_shared/session.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { validateTeacherAccountPayload } from "../_shared/teacher-validation.ts";
 
@@ -49,6 +50,8 @@ Deno.serve(async (request: Request) => {
     return reply({ ok: false, code: "server_error" }, 500);
   }
   if (!caller || caller.role !== "admin" || caller.disabled) return reply({ ok: false, code: "forbidden" }, 403);
+  // Admins must hold a two-factor (aal2) session, matching the database's private.is_admin().
+  if (tokenAal(accessToken) !== "aal2") return reply({ ok: false, code: "mfa_required" }, 403);
 
   const bucket = await rateLimitBucket(secretKey, "adminCreateTeacher", userData.user.id);
   const { data: allowed, error: rateError } = await admin.rpc("rate_limit_hit", {
@@ -113,5 +116,11 @@ Deno.serve(async (request: Request) => {
     if (cleanupError) console.error("[admin-create-teacher-v2] create-cleanup:", cleanupError.code ?? "error");
     return reply({ ok: false, code: "server_error" }, 500);
   }
+  // Record who created the account. Failure here must not undo a created teacher.
+  const { error: auditError } = await admin.rpc("service_write_audit", {
+    p_actor: userData.user.id, p_action: "teacher.created", p_target_type: "account",
+    p_target_id: teacherId, p_details: { email: values.email },
+  });
+  if (auditError) console.error("[admin-create-teacher-v2] audit:", auditError.code ?? "error");
   return reply({ ok: true });
 });

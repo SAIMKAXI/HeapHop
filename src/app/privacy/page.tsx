@@ -26,14 +26,13 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 9 December 2026. HeapHop stores account details and, for teachers, teaching drafts and uploaded materials. Website Editor programs run in your browser; teacher uploads are stored privately unless explicitly shared."
+      intro="Last updated 10 December 2026. HeapHop stores account details and, for teachers, teaching drafts and uploaded materials. Website Editor programs run in your browser; teacher uploads are stored privately unless explicitly shared."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
         <Section title="Website Editor code and VS Code">
           <p>
-            Programs typed or pasted into the website Editor are executed in your browser. The code is not uploaded as part
-            of an Editor run, and Editor programs are saved in local storage in that browser on that device. The VS Code
+            Programs typed or pasted into the website Editor run in your browser and are never uploaded as part of an Editor run. They are saved in local storage in that browser on that device. The VS Code
             extension also runs locally inside VS Code and does not require an account.
           </p>
           <p>
@@ -46,7 +45,7 @@ export default function PrivacyPage() {
           <p>
             Account information includes your name, email address and university. Supabase Auth manages your password;
             HeapHop does not store a readable/plaintext password. If you enable two-step sign-in, the authenticator factor
-            information needed to verify it is stored by the authentication service.
+            information needed to verify it is stored by the authentication service. For abuse prevention, IP and email identifiers used for rate limiting are transformed into one-way keyed hashes before rate-limit requests are sent to Supabase.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
@@ -54,9 +53,9 @@ export default function PrivacyPage() {
             its title, description, original file name, type, size, selected Learn module, owner and sharing status.
           </p>
           <p>
-            When a student joins a teacher&apos;s classroom, HeapHop stores the classroom membership and join time. The teacher&apos;s
-            classroom roster shows the enrolled student&apos;s name and university; it does not expose the student&apos;s account email
-            through that roster.
+            When a student enters a teacher&apos;s join code, HeapHop stores a join request and its time until the teacher
+            approves or rejects it. Approval stores the classroom membership and join time. The teacher&apos;s request list and
+            classroom roster show the student&apos;s name and university; they do not expose the student&apos;s account email.
           </p>
         </Section>
         <Section title="Who can see your information">
@@ -67,10 +66,16 @@ export default function PrivacyPage() {
             contents.
           </p>
           <p>
-            A teacher can see the names and universities of students enrolled in that teacher&apos;s classroom. A student can
-            access a teacher&apos;s lesson or file only when that teacher explicitly shares it and the student is enrolled in
-            that teacher&apos;s classroom. Students do not see unshared files, and other teachers cannot browse another
-            teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
+            A teacher can see the names and universities of students who have requested to join or are enrolled in that
+            teacher&apos;s classrooms. A student can access a teacher&apos;s lesson or file only when that teacher explicitly shares it
+            with a classroom the student is enrolled in. Students do not see unshared files, and other teachers cannot browse
+            another teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
+          </p>
+          <p>
+            HeapHop keeps an audit log of account and classroom actions, such as creating, disabling or deleting accounts,
+            approving join requests, and sharing lessons and files. Each entry records who acted, when, what was done and the
+            account, classroom, lesson or file it applied to, including an account email where relevant. Only HeapHop
+            administrators can read the audit log, and entries are deleted after one year.
           </p>
           <p>
             We do not sell personal information or use it for advertising. We use service providers to operate the website,
@@ -105,9 +110,11 @@ export default function PrivacyPage() {
           </p>
           <p>
             To request account deletion, email us from the email address associated with the account so we can verify the
-            request. When a teacher account is deleted, the deletion process disables access, removes the teacher&apos;s uploaded
-            objects from private storage, and deletes the account and related teacher workspace records. If storage cleanup
-            cannot be completed, the account remains disabled while the deletion issue is resolved.
+            request. When a teacher account is deleted, the deletion process first disables access and transfers the
+            teacher&apos;s classrooms (with their enrolled students), lessons and uploaded files to another teacher chosen by an
+            administrator, so students keep access to what was shared with them. It then removes any remaining storage objects
+            and deletes the account and workspace. If the transfer or cleanup cannot be completed, the account remains disabled
+            and nothing is deleted until the issue is resolved.
           </p>
           <p>
             Deleting an account does not clear website Editor programs stored locally in browsers on your devices; remove
@@ -119,7 +126,7 @@ export default function PrivacyPage() {
         <Section title="Changes and contact">
           <p>
             Changes are published on this page with a new date. Questions about your account or this policy can be sent to
-            our support email.
+            our support email. Our support team will never ask you to send your password or authenticator codes.
           </p>
           <SupportEmail mailto={CONTACT_EMAIL} mark="contact" />
         </Section>

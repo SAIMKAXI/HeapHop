@@ -83,5 +83,10 @@ Deno.serve(async (request: Request) => {
     if (updateError.code === "same_password") return reply({ ok: false, code: "same_password" }, 400);
     return reply({ ok: false, code: "server_error" }, 500);
   }
+  const { error: auditError } = await admin.rpc("service_write_audit", {
+    p_actor: user.id, p_action: "teacher.initial_password_changed", p_target_type: "account",
+    p_target_id: user.id, p_details: {},
+  });
+  if (auditError) console.error("[teacher-password-change] audit:", auditError.code ?? "error");
   return reply({ ok: true });
 });

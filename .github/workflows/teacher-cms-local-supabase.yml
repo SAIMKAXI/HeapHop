@@ -5,6 +5,7 @@ on:
     branches:
       - feat/teacher-cms-modules-1-8
       - fix/teacher-invite-otp-session-isolation
+      - feat/classroom-governance
   pull_request:
     branches:
       - main
@@ -45,7 +46,8 @@ jobs:
             supabase/functions/admin-create-teacher/index.ts \
             supabase/functions/admin-create-teacher-v2/index.ts \
             supabase/functions/teacher-password-change/index.ts \
-            supabase/functions/admin-delete-teacher/index.ts
+            supabase/functions/admin-delete-teacher/index.ts \
+            supabase/functions/rate-limit/index.ts
 
 
       - name: Start isolated local Supabase services
@@ -53,6 +55,12 @@ jobs:
 
       - name: Apply the complete migration chain to the local database
         run: supabase db reset --local
+
+      - name: Verify privileged RPC execution is server-only
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/rate-limit-rpc-privileges.sql
 
       - name: Verify teacher schema and security boundary
         run: |
@@ -83,3 +91,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-10-local-assertions.sql
+
+      - name: Verify classroom governance, staff 2FA, audit log and teacher transfer
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-11-local-assertions.sql

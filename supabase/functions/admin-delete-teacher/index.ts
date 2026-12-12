@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { rateLimitBucket } from "../_shared/rate-limit.ts";
+import { tokenAal } from "../_shared/session.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 type Result = { ok: boolean; code?: string };
@@ -37,7 +38,9 @@ Deno.serve(async (request: Request) => {
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const targetId = input.targetId;
   const confirmEmail = input.confirmEmail;
+  const receiverId = input.receiverId;
   if (typeof targetId !== "string" || !UUID.test(targetId) ||
+      typeof receiverId !== "string" || !UUID.test(receiverId) || receiverId === targetId ||
       typeof confirmEmail !== "string" || !confirmEmail.trim() || confirmEmail.length > 254) {
     return reply({ ok: false, code: "invalid_request" }, 400);
   }
@@ -60,6 +63,8 @@ Deno.serve(async (request: Request) => {
   if (!caller || caller.role !== "admin" || caller.disabled || targetId === userData.user.id) {
     return reply({ ok: false, code: "forbidden" }, 403);
   }
+  // Admins must hold a two-factor (aal2) session, matching the database's private.is_admin().
+  if (tokenAal(accessToken) !== "aal2") return reply({ ok: false, code: "mfa_required" }, 403);
 
   const { data: target, error: targetError } = await admin.from("profiles")
     .select("email, role, disabled").eq("id", targetId).maybeSingle();
@@ -70,6 +75,18 @@ Deno.serve(async (request: Request) => {
   if (!target || target.role !== "teacher") return reply({ ok: false, code: "teacher_not_found" }, 404);
   if (confirmEmail.trim().toLowerCase() !== target.email.toLowerCase()) {
     return reply({ ok: false, code: "email_mismatch" }, 400);
+  }
+
+  // The departing teacher's classrooms (with their students), lessons and files go to this
+  // active teacher before anything is deleted.
+  const { data: receiver, error: receiverError } = await admin.from("profiles")
+    .select("role, disabled").eq("id", receiverId).maybeSingle();
+  if (receiverError) {
+    console.error("[admin-delete-teacher] receiver-check:", receiverError.code ?? "error");
+    return reply({ ok: false, code: "server_error" }, 500);
+  }
+  if (!receiver || receiver.role !== "teacher" || receiver.disabled) {
+    return reply({ ok: false, code: "receiver_invalid" }, 400);
   }
 
   const bucket = await rateLimitBucket(secretKey, "adminDeleteTeacher", userData.user.id);
@@ -92,6 +109,46 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  // Move classrooms and lessons in one database call. Re-running after a partial failure is safe:
+  // anything already moved no longer belongs to the departing teacher.
+  const { error: transferError } = await admin.rpc("admin_transfer_teacher_records", {
+    p_source: targetId, p_receiver: receiverId, p_actor: userData.user.id,
+  });
+  if (transferError) {
+    console.error("[admin-delete-teacher] transfer-records:", transferError.code ?? "error");
+    return reply({ ok: false, code: "transfer_failed" }, 503);
+  }
+
+  // Move each file into the receiving teacher's folder, then point its row at the new path.
+  const { data: materials, error: materialsError } = await admin.from("teacher_materials")
+    .select("id, file_extension").eq("teacher_id", targetId);
+  if (materialsError) {
+    console.error("[admin-delete-teacher] transfer-list:", materialsError.code ?? "error");
+    return reply({ ok: false, code: "transfer_failed" }, 503);
+  }
+  for (const material of materials ?? []) {
+    const name = `${material.id}.${material.file_extension}`;
+    const { error: moveError } = await admin.storage.from("teacher-materials")
+      .move(`${targetId}/${name}`, `${receiverId}/${name}`);
+    if (moveError) {
+      // A retry after an earlier partial run finds the object already in the receiver's folder.
+      const { data: existing, error: lookupError } = await admin.storage.from("teacher-materials")
+        .list(receiverId, { limit: 1, search: name });
+      if (lookupError || !(existing ?? []).some((object) => object.name === name)) {
+        console.error("[admin-delete-teacher] transfer-move:", moveError.name ?? "error");
+        return reply({ ok: false, code: "transfer_failed" }, 503);
+      }
+    }
+    const { error: reassignError } = await admin.rpc("admin_reassign_teacher_material", {
+      p_material_id: material.id, p_receiver: receiverId,
+    });
+    if (reassignError) {
+      console.error("[admin-delete-teacher] transfer-reassign:", reassignError.code ?? "error");
+      return reply({ ok: false, code: "transfer_failed" }, 503);
+    }
+  }
+
+  // Every tracked file has moved; this removes only untracked leftovers in the old folder.
   // A user cannot be deleted while they still own Storage objects. Remove each page
   // through the Storage API (not direct SQL against storage.objects) before deleting Auth.
   // The CMS path contract is exactly <teacher UUID>/<material UUID>.<extension>.
@@ -124,6 +181,12 @@ Deno.serve(async (request: Request) => {
     console.error("[admin-delete-teacher] storage-cleanup-limit");
     return reply({ ok: false, code: "storage_cleanup_failed" }, 503);
   }
+
+  const { error: auditError } = await admin.rpc("service_write_audit", {
+    p_actor: userData.user.id, p_action: "teacher.deleted", p_target_type: "account",
+    p_target_id: targetId, p_details: { email: target.email, content_to: receiverId },
+  });
+  if (auditError) console.error("[admin-delete-teacher] audit:", auditError.code ?? "error");
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
   if (deleteError) {

@@ -6,7 +6,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
 select set_config(
   'request.jwt.claims',
-  '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","app_metadata":{"must_change_password":true}}',
+  '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2","app_metadata":{"must_change_password":true}}',
   true
 );
 do $$
@@ -63,7 +63,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
 select set_config(
   'request.jwt.claims',
-  '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","app_metadata":{"must_change_password":false}}',
+  '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2","app_metadata":{"must_change_password":false}}',
   true
 );
 do $$

@@ -9,6 +9,7 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
+import { AuditLog, type AuditEntry } from "./audit-log";
 
 export interface AdminUser {
   id: string; full_name: string; email: string; university: string;
@@ -109,7 +110,7 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
           <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
             {pending ? "Creating account…" : "Create teacher account"}
           </button>
-          <p className="text-xs text-muted-foreground">Share the initial password separately. The teacher must set a new password before accessing HeapHop. Verify the email against your official staff records first.</p>
+          <p className="text-xs text-muted-foreground">Share the initial password separately. At first login the teacher must set a new password and turn on two-factor authentication before using HeapHop. Verify the email against your official staff records first.</p>
         </div>
       </form>
     </section>
@@ -117,6 +118,8 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
 }
 
 function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]; teachers: boolean }) {
+  // A departing teacher's content goes to another active teacher before deletion.
+  const receivers = (id: string) => rows.filter((row) => row.id !== id && row.role === "teacher" && !row.disabled);
   const disableAction = teachers ? setTeacherDisabled : setDisabled;
   const deleteAction = teachers ? deleteTeacher : deleteUser;
   const [state, action, pending] = useActionState<FormState, FormData>(disableAction, {});
@@ -156,11 +159,29 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                         <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold text-danger hover:border-danger focus-visible:outline-2 focus-visible:outline-danger lg:min-h-0">Delete…</summary>
                         <form action={delAction} className="mt-2 w-64 max-w-full space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">
                           <input type="hidden" name="userId" value={u.id} />
-                          <p className="text-xs text-muted-foreground">This permanently deletes <span className="font-semibold break-all">{u.email}</span>{teachers ? " and its private CMS workspace, lessons, classroom and materials" : " and everything stored with it"}. It cannot be undone.</p>
+                          {teachers ? (
+                            <>
+                              <p className="text-xs text-muted-foreground">
+                                First, <span className="font-semibold break-all">{u.email}</span>&apos;s classrooms (with their enrolled students), lessons and files move to the teacher you choose. Then this account is permanently deleted. It cannot be undone.
+                              </p>
+                              {receivers(u.id).length ? (
+                                <label className="block text-xs font-semibold">Give everything to
+                                  <select name="receiverId" required defaultValue="" className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" data-receiver-select>
+                                    <option value="" disabled>Choose a teacher…</option>
+                                    {receivers(u.id).map((r) => <option key={r.id} value={r.id}>{r.full_name} ({r.email})</option>)}
+                                  </select>
+                                </label>
+                              ) : (
+                                <p className="text-xs text-danger" data-no-receiver>There is no other active teacher to receive this content. Create or enable another teacher first, or disable this account instead.</p>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">This permanently deletes <span className="font-semibold break-all">{u.email}</span> and everything stored with it. It cannot be undone.</p>
+                          )}
                           <label className="block text-xs font-semibold">Retype this email to confirm
                             <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={u.email} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
                           </label>
-                          <button type="submit" disabled={delPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">Delete account</button>
+                          <button type="submit" disabled={delPending || (teachers && receivers(u.id).length === 0)} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">{teachers ? "Transfer and delete" : "Delete account"}</button>
                         </form>
                       </details>
                     </div>
@@ -175,8 +196,9 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
   );
 }
 
-export function AdminView({ me, users, teachers, stats, universities }: {
+export function AdminView({ me, users, teachers, stats, universities, audit, auditOlderHref }: {
   me: string; users: AdminUser[]; teachers: AdminUser[]; stats: AdminStats; universities: University[];
+  audit: AuditEntry[]; auditOlderHref: string | null;
 }) {
   const peak = Math.max(1, ...stats.signups_by_day.map((d) => d.count));
   return (
@@ -209,6 +231,7 @@ export function AdminView({ me, users, teachers, stats, universities }: {
         {/* Teachers are intentionally listed separately from student/user accounts. */}
         <AccountsSection me={me} rows={teachers} teachers />
         <AccountsSection me={me} rows={users} teachers={false} />
+        <AuditLog entries={audit} olderHref={auditOlderHref} />
       </main>
     </div>
   );

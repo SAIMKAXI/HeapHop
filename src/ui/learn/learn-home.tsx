@@ -77,7 +77,7 @@ export function LearnHome({
               <h2 className="mt-1 text-xl font-bold">{isTeacher ? "My teaching materials" : "Classroom materials"}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {isTeacher
-                  ? "Your uploaded files, including private materials and files you have shared with your classroom."
+                  ? "Your uploaded files, including private materials and files you have shared with your classrooms."
                   : "Files your enrolled teachers have chosen to share with you."}
               </p>
             </div>
@@ -105,7 +105,7 @@ export function LearnHome({
                           ? <a href={"/learn/" + topic.slug} className="font-medium text-accent hover:underline">{topic.title}</a>
                           : "Private library only"}
                         {" · "}
-                        {isTeacher ? (material.shared_at ? "Shared with class" : "Private") : "Teacher-uploaded"}
+                        {isTeacher ? (material.shared_at ? "Shared with a classroom" : "Private") : "Teacher-uploaded"}
                       </p>
                     </div>
                     <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"

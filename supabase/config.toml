@@ -36,3 +36,7 @@ verify_jwt = false # This function verifies the bearer JWT itself to support asy
 
 [functions.admin-delete-teacher]
 verify_jwt = false # The function validates the bearer JWT with Auth getUser().
+
+[functions.rate-limit]
+verify_jwt = false # The signed server HMAC is this endpoint's authentication boundary.
+

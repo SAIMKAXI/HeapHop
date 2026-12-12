@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { tokenAal } from "../_shared/session.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { isSafeTeacherInviteRedirect, validateTeacherInvitePayload } from "./validation.ts";
 
@@ -68,6 +69,7 @@ Deno.serve(async (request: Request) => {
   if (!profile || profile.role !== "admin" || profile.disabled === true) {
     return reply({ ok: false, code: "forbidden" }, 403);
   }
+  if (tokenAal(accessToken) !== "aal2") return reply({ ok: false, code: "mfa_required" }, 403);
 
   // Enforce a second rate limit inside the privileged endpoint, so direct authenticated
   // calls cannot bypass the limit applied by the Next.js server action.

@@ -24,7 +24,7 @@ export default function TermsPage() {
     <PageFrame
       current="terms"
       title="Terms of service"
-      intro="Last updated 9 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
+      intro="Last updated 10 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
       scene={<PageScene name="terms" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -64,12 +64,12 @@ export default function TermsPage() {
           <p>
             Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX, C++ source/header
             and TXT, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
-            the teacher explicitly shares them with students enrolled in that teacher&apos;s classroom.
+            the teacher explicitly shares them with a classroom; only students enrolled in that classroom can then open them.
           </p>
           <p>
             You keep ownership of material you upload. By uploading it, you give HeapHop a limited, non-exclusive
             permission to receive, store, process, preview and deliver that material only as needed to operate the Teacher
-            workspace and, when you choose to share it, make it available to students enrolled in your classroom. This
+            workspace and, when you choose to share it, make it available to students enrolled in the classrooms you choose. This
             permission applies while the material is stored for the service, including technical copies needed for service
             operation and provider retention described in the <a href="/privacy" className={link}>privacy policy</a>.
           </p>
@@ -87,8 +87,10 @@ export default function TermsPage() {
 
         <Section title="Classroom sharing">
           <p>
-            Classroom sharing is controlled by the teacher. A file or teacher-created lesson is available to students only
-            when the teacher explicitly shares it and the student is enrolled in that teacher&apos;s classroom. Choosing a Learn
+            Classroom sharing is controlled by the teacher. A teacher can run several classrooms. Students request to join
+            with a join code, and the teacher approves or rejects each request. A file or teacher-created lesson is available
+            to students only when the teacher explicitly shares it with a classroom they are enrolled in. When a teacher
+            archives a classroom, its students keep read-only access to what was already shared there. Choosing a Learn
             module is only a category selection; it does not publish or share the file. Shared teacher material is labelled
             as teacher-uploaded and is not presented as official HeapHop course content.
           </p>

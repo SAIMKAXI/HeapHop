@@ -1,5 +1,4 @@
-// Keyed rate-limit buckets for privileged Edge Functions.
-// The service-role key is already held only in the Supabase runtime; it is never sent to the database.
+// Keyed rate-limit buckets. Call with a server-only secret; only the HMAC digest is stored in the database.
 export async function rateLimitBucket(secret: string, action: string, userId: string): Promise<string> {
   if (secret.length < 32 || !action || !userId) throw new Error("Invalid rate-limit bucket input.");
   const key = await crypto.subtle.importKey(

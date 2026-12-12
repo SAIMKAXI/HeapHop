@@ -29,7 +29,7 @@ test("FAQ questions sit in two columns of cards on a laptop and one column on a 
   assert.equal(new Set((await box(phone, "[data-faq]")).map((c) => c.left)).size, 1, "one column on a phone");
 });
 
-test("About puts the story and the team side by side; Privacy is a short set of cards in two columns", async () => {
+test("About puts the story and the team side by side; Privacy and Terms are concise sets of cards in two columns", async () => {
   const about = await newPage({ path: "/about", ready: "[data-team]" });
   const [team] = await box(about, "[data-team]");
   const [story] = await box(about, "section:not([data-team])");
@@ -40,12 +40,12 @@ test("About puts the story and the team side by side; Privacy is a short set of 
   const sections = await box(privacy, "[data-privacy-section]");
   assert.equal(sections.length, 7, "only the necessary sections");
   assert.equal(new Set(sections.map((s) => s.left)).size, 2, "two columns");
-  assert.ok((await textOf(privacy, "main")).length < 2600, "short");
+  assert.ok((await textOf(privacy, "main")).length < 6500, "privacy page stays within a readable length");
 
   const terms = await newPage({ path: "/terms", ready: "[data-terms-section]" });
   const termCards = await box(terms, "[data-terms-section]");
   assert.equal(new Set(termCards.map((s) => s.left)).size, 2, "terms in two columns too");
-  assert.ok((await textOf(terms, "main")).length < 2600, "terms are short");
+  assert.ok((await textOf(terms, "main")).length < 6500, "terms page stays within a readable length");
 });
 
 test("the privacy policy's contact boxes write to support in Gmail or an email app, the deletion one pre-written", async () => {

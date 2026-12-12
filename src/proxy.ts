@@ -63,6 +63,11 @@ export async function proxy(request: NextRequest) {
   if (!url || !key) return finish(isProtected(path) ? NextResponse.redirect(new URL("/login", request.url)) : response);
 
   const supabase = createServerClient(url, key, {
+    // Account status and other authorization data must be read live on every request.
+    // A cached profile response could let a newly disabled session keep using protected pages.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
     cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -136,10 +141,47 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtected(path)) {
-    const [{ data: profile }, { data: aal }] = await Promise.all([
-      supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub!).maybeSingle(),
+    const [{ data: sessionData }, { data: aal }] = await Promise.all([
+      supabase.auth.getSession(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
+
+    // Re-read the authorization row directly for every protected request. Do not reuse
+    // a profile value from a previous render or rely on a cached PostgREST response.
+    // The user's verified access token and publishable key preserve normal RLS enforcement.
+    type ProfileRecord = {
+      email: string;
+      full_name: string;
+      university: string;
+      role: string;
+      disabled: boolean;
+    };
+    let profile: ProfileRecord | null = null;
+    const accessToken = sessionData.session?.access_token;
+    if (accessToken) {
+      try {
+        const profileUrl = new URL("/rest/v1/profiles", url);
+        profileUrl.searchParams.set("id", `eq.${sub}`);
+        profileUrl.searchParams.set("select", "email,full_name,university,role,disabled");
+        const profileResponse = await fetch(profileUrl, {
+          method: "GET",
+          headers: {
+            apikey: key,
+            authorization: `Bearer ${accessToken}`,
+            accept: "application/json",
+            "cache-control": "no-cache",
+          },
+          cache: "no-store",
+        });
+        if (profileResponse.ok) {
+          const rows = await profileResponse.json() as ProfileRecord[];
+          profile = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+        }
+      } catch {
+        // A failed account-status read must never grant access to a protected route.
+        profile = null;
+      }
+    }
     if (profile && !profile.disabled) {
       setViewerContext(`viewer:${encodeURIComponent(JSON.stringify({
         id: sub,
@@ -164,6 +206,12 @@ export async function proxy(request: NextRequest) {
       return finish(res);
     }
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
+    // Teachers and admins must set up two-factor sign-in before anything else. The database
+    // also refuses their CMS and admin data without an aal2 session.
+    const staff = profile.role === "teacher" || profile.role === "admin";
+    if (staff && aal?.nextLevel !== "aal2" && path !== "/account" && path !== "/change-password") {
+      return redirectTo("/account?mfa=required");
+    }
     if (isAdminPath && profile.role !== "admin") return notFound();
     // The CMS is only for teacher accounts; admins manage accounts rather than authoring lessons.
     if (isTeacherPath && profile.role !== "teacher") return notFound();

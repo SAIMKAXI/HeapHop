@@ -19,6 +19,10 @@ export async function serverSupabase() {
   const store = await cookies();
   const { url, key } = supabaseEnv();
   return createServerClient(url, key, {
+    // Session-scoped profile and permission reads must never be served from a stale fetch cache.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
     cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll: () => store.getAll(),

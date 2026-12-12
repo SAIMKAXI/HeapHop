@@ -414,3 +414,30 @@ Security note: Supabase injects its secret API key into the Edge Function runtim
 - Student Learn queries still require explicit sharing and remain subject to classroom-enrollment RLS. Students never receive private teacher files.
 - The teacher workspace, Learn home and shared classroom material links now open the preview in a separate tab rather than forcing the file to download.
 - Added DOCX extraction tests and a browser regression asserting that an active teacher sees the teaching library in Learn. No database migration or sharing-policy change is needed.
+
+## 2026-12-10 — classroom governance (adapted from Google Classroom)
+
+**Status:** implemented on `feat/classroom-governance`, stacked on PR #13 (`security/rate-limit-edge-proxy`). Not applied to Production.
+
+Decisions made with the project owner (Google Classroom features that need paid services, external systems or don't fit HeapHop — guardians, SIS/OneRoster sync, the Classroom API, third-party OAuth app controls, Drive ownership hand-off and organisational units — were deliberately not adopted):
+
+- **Staff two-factor authentication.** Teachers and admins must enrol an authenticator app and enter a code at every sign-in. `private.teacher_password_ready()` and `private.is_admin()` now also require an `aal2` JWT, so every teacher policy, Storage policy, teacher RPC and admin RPC refuses an `aal1` session. The proxy, `requireViewer()` and the login action send staff without a factor to `/account?mfa=required`; staff cannot remove their factor. The admin Edge Functions reject non-`aal2` tokens (`mfa_required`).
+- **Several classrooms.** Up to 5 active classrooms per teacher (archived ones don't count), enforced by a locking trigger. New RPCs: `teacher_classrooms_overview`, `create_teacher_classroom`, `rename_teacher_classroom`, `rotate_teacher_classroom_code`, `set_teacher_classroom_archived`, `teacher_classroom_rosters`.
+- **Expiring join codes.** 1, 7, 14 or 30 days, or never; chosen when creating a classroom or changing its code.
+- **Teacher-approved join requests.** `join_teacher_classroom()` keeps its signature but now records a row in `teacher_classroom_join_requests`. Teachers decide with `decide_classroom_join_request`; students see `student_pending_join_requests` and can cancel their own. Unknown, expired and archived codes are indistinguishable. At most 200 pending requests per classroom.
+- **Archiving.** Drops pending requests, blocks joins, approvals, code changes and sharing changes; students keep read-only access to what was shared. Restoring respects the 5-active limit.
+- **Per-classroom sharing.** `teacher_classroom_lesson_shares` / `teacher_classroom_material_shares` with `set_classroom_lesson_share` / `set_classroom_material_share`. Student read access (lessons, materials and Storage objects) now follows the classroom an item was shared with. Existing shares were carried into each teacher's existing classroom. `shared_at` is now derived ("shared with at least one classroom") and no longer client-updatable.
+- **Audit log.** `public.audit_log`, readable only by `aal2` admins through `admin_audit_log()`. Triggers record account disable/enable/role change/deletion, classroom create/rename/code change/archive/restore/transfer, join requests and decisions, enrolments and removals, lesson/file creation, deletion, sharing and unsharing. Edge Functions record teacher creation, first password change, content transfer and teacher deletion with the acting admin. Entries older than one year are purged whenever a new entry is written.
+- **Transfer then delete.** Deleting a teacher now requires choosing an active receiving teacher. `admin-delete-teacher` disables the account, moves classrooms (with members, requests and shares) and lessons with `admin_transfer_teacher_records`, moves each Storage object to the receiver's folder and repoints its row with `admin_reassign_teacher_material`, then deletes the account. Every step is safe to retry; on failure the account stays disabled and nothing is deleted.
+
+Files:
+- `supabase/migrations/20261210190000_classroom_governance.sql`
+- `supabase/tests/module-11-local-assertions.sql` (new); modules 4, 8, 9 and 10 updated for `aal2` sessions, join approval and per-classroom sharing
+- `supabase/functions/_shared/session.ts`; `admin-create-teacher`, `admin-create-teacher-v2`, `admin-delete-teacher`, `teacher-password-change`, `rate-limit` (new rules)
+- `src/server/session.ts`, `src/proxy.ts`, `src/server/actions/auth.ts`, `src/server/actions/account.ts`, `src/app/account/**` — staff 2FA
+- `src/server/actions/teacher-classroom.ts`, `src/core/classrooms.ts`, `src/app/teacher/classroom/**`, `src/app/classroom/**` — classrooms, requests, sharing
+- `src/server/actions/admin.ts`, `src/app/admin/**` — receiving-teacher choice and audit log
+- Privacy policy, Terms, FAQ and README updated for join requests, per-classroom sharing, the audit log and teacher transfer
+- Tests: `tests/core/classrooms.test.ts`, `tests/server/rate-limit-rules-sync.test.ts`, `tests/e2e/classroom-governance.test.mjs`; browser fake and harness updated
+
+Rate-limit rules added (website, rate-limit Edge Function and test fake must match; a unit test enforces it): `teacherCreateClassroom` 10/h, `teacherUpdateClassroom` 30/h, `teacherDecideJoinRequest` 100/h, `studentCancelJoinRequest` 20/h. `teacherRotateClassroomCode` raised from 5/h to 15/h for up to five classrooms.

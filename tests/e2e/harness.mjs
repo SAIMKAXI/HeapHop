@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { clickRun, launchBrowser, setEditorCode } from "../../scripts/browser.mjs";
-import { startFakeSupabase } from "./fake-supabase.mjs";
+import { FAKE_RATE_LIMIT_SECRET, startFakeSupabase } from "./fake-supabase.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const FIXTURES = join(import.meta.dirname, "..", "fixtures");
@@ -15,9 +15,9 @@ const FIXTURES = join(import.meta.dirname, "..", "fixtures");
 export const fixture = (name) => readFileSync(join(FIXTURES, name), "utf8");
 
 export const STUDENT = { email: "student@heaphop.test", password: "Student-Pass-42", fullName: "Test Student", university: "Air University" };
-export const ADMIN = { email: "admin@heaphop.test", password: "Admin-Pass-4242", fullName: "Dev Admin", university: "Air University", role: "admin" };
-export const TEACHER = { email: "teacher@heaphop.test", password: "Teacher-Pass-4242", fullName: "Test Teacher", university: "Air University", role: "teacher" };
-export const TEACHER_TWO = { email: "teacher-two@heaphop.test", password: "Teacher-Two-Pass-4242", fullName: "Second Teacher", university: "Air University", role: "teacher" };
+export const ADMIN = { email: "admin@heaphop.test", password: "Admin-Pass-4242", fullName: "Dev Admin", university: "Air University", role: "admin", mfa: "session" };
+export const TEACHER = { email: "teacher@heaphop.test", password: "Teacher-Pass-4242", fullName: "Test Teacher", university: "Air University", role: "teacher", mfa: "session" };
+export const TEACHER_TWO = { email: "teacher-two@heaphop.test", password: "Teacher-Two-Pass-4242", fullName: "Second Teacher", university: "Air University", role: "teacher", mfa: "session" };
 
 const freePort = () => new Promise((resolve) => {
   const s = createServer();
@@ -30,7 +30,7 @@ export async function startSite(supabase) {
   const port = await freePort();
   const child = spawn(join(ROOT, "node_modules", ".bin", "next"), ["start", "-p", String(port), "-H", "localhost"], {
     cwd: ROOT,
-    env: { ...process.env, SUPABASE_URL: supabase.origin, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: "x".repeat(40), NODE_ENV: "production" },
+    env: { ...process.env, SUPABASE_URL: supabase.origin, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: FAKE_RATE_LIMIT_SECRET, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.output = "";

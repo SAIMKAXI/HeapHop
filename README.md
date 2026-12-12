@@ -21,6 +21,10 @@ HeapHop runs supported C++ programs one statement at a time and visualizes the s
 
 HeapHop accounts are free. Students sign up themselves. Teacher accounts are provisioned by a HeapHop administrator from the Admin Dashboard. An administrator sets a one-time initial password; a teacher must change it at first login before accessing the teacher workspace.
 
+Teacher and administrator accounts must use two-factor authentication with an authenticator app. It is set up on the Account page at first sign-in, cannot be turned off for these accounts, and the code is required at every sign-in. The database also refuses teacher and administrator data without a two-factor session.
+
+Administrators can review an audit log of account and classroom actions on the Admin Dashboard. Entries are kept for one year. Before a teacher account is deleted, the administrator chooses another active teacher who receives that teacher's classrooms (with their enrolled students), lessons and files.
+
 Learn and the Editor require a signed-in account. Public information pages such as About, FAQ, Privacy, Terms and Supported C++ are available without signing in.
 
 ## Teacher workspace
@@ -30,9 +34,16 @@ Active teacher accounts have a private workspace at /teacher.
 - Teachers can create, edit, preview and delete private lesson drafts with guided checkpoints.
 - Teachers can upload PDF, DOCX, C++ source/header and TXT teaching materials.
 - Each uploaded file is limited to **20 MiB**. Files are validated by extension and content, and stored in a private Supabase Storage bucket.
-- Uploads remain private by default. Teachers explicitly share materials with students enrolled in their classroom.
+- Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
-- Students can join a teacher's classroom using that teacher's invite code. Sharing and classroom membership control access; unshared files and lessons are not visible to students or other teachers.
+
+## Classrooms
+
+- A teacher can run up to **5 active classrooms**, for example one per section. Each has its own name, join code, roster and shared items.
+- Each join code can expire after 1, 7, 14 or 30 days, or never. Changing the code stops the old one immediately.
+- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request.
+- At the end of term a teacher can **archive** a classroom: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what was already shared. Archived classrooms don't count towards the limit.
+- Sharing and classroom membership control access; unshared files and lessons are not visible to students or other teachers.
 
 ## Supported C++
 

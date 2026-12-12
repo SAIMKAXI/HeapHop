@@ -48,6 +48,7 @@
     "supabase/functions/admin-create-teacher/index.ts",
     "supabase/functions/admin-create-teacher-v2/index.ts",
     "supabase/functions/teacher-password-change/index.ts",
-    "supabase/functions/admin-delete-teacher/index.ts"
+    "supabase/functions/admin-delete-teacher/index.ts",
+    "supabase/functions/rate-limit/index.ts"
   ]
 }
