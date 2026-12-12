@@ -12,6 +12,7 @@ on:
       - scripts/browser.mjs
       - tests/e2e/harness.mjs
       - tests/e2e/fake-supabase.mjs
+      - tests/e2e/lazy-loading.test.mjs
       - src/app/**
       - src/runtime/**
       - src/ui/**
