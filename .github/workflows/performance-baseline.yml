@@ -23,14 +23,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [mobile, desktop]
         include:
           - page: home
             url: https://heaphop.vercel.app/
+            device: mobile
+          - page: home
+            url: https://heaphop.vercel.app/
+            device: desktop
           - page: login
             url: https://heaphop.vercel.app/login
+            device: mobile
+          - page: login
+            url: https://heaphop.vercel.app/login
+            device: desktop
           - page: supported
             url: https://heaphop.vercel.app/supported
+            device: mobile
+          - page: supported
+            url: https://heaphop.vercel.app/supported
+            device: desktop
     steps:
       - name: Check Chrome
         run: google-chrome --version
@@ -54,15 +65,26 @@ jobs:
             DEVICE_ARGS+=(--form-factor=mobile)
           fi
 
-          npx --yes lighthouse@13 "$PAGE_URL" \
+          REPORT_PATH="artifacts/$PAGE_NAME-$DEVICE.json"
+          attempt=1
+          until npx --yes lighthouse@13 "$PAGE_URL" \
             "${DEVICE_ARGS[@]}" \
             --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
             --only-categories=performance,accessibility,best-practices,seo \
             --output=json \
-            --output-path="artifacts/$PAGE_NAME-$DEVICE.json" \
+            --output-path="$REPORT_PATH" \
             --save-assets \
             --max-wait-for-load=45000 \
-            --quiet
+            --quiet; do
+            rm -f "$REPORT_PATH"
+            if [ "$attempt" -ge 3 ]; then
+              echo "Lighthouse failed after 3 attempts for $PAGE_NAME ($DEVICE)." >&2
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            echo "Transient Lighthouse failure; retrying ($attempt/3)..."
+            sleep 5
+          done
 
       - name: Add metrics to workflow summary
         if: always()
