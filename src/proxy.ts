@@ -141,10 +141,46 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtected(path)) {
-    const [{ data: profile }, { data: aal }] = await Promise.all([
-      supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub!).maybeSingle(),
+    const [{ data: sessionData }, { data: aal }] = await Promise.all([
+      supabase.auth.getSession(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
+
+    // Re-read the authorization row directly for every protected request. Do not reuse
+    // a profile value from a previous render or rely on a cached PostgREST response.
+    // The user's verified access token and publishable key preserve normal RLS enforcement.
+    let profile: {
+      email: string;
+      full_name: string;
+      university: string;
+      role: string;
+      disabled: boolean;
+    } | null = null;
+    const accessToken = sessionData.session?.access_token;
+    if (accessToken) {
+      try {
+        const profileUrl = new URL("/rest/v1/profiles", url);
+        profileUrl.searchParams.set("id", `eq.${sub}`);
+        profileUrl.searchParams.set("select", "email,full_name,university,role,disabled");
+        const profileResponse = await fetch(profileUrl, {
+          method: "GET",
+          headers: {
+            apikey: key,
+            authorization: `Bearer ${accessToken}`,
+            accept: "application/json",
+            "cache-control": "no-cache",
+          },
+          cache: "no-store",
+        });
+        if (profileResponse.ok) {
+          const rows = await profileResponse.json() as typeof profile[];
+          profile = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+        }
+      } catch {
+        // A failed account-status read must never grant access to a protected route.
+        profile = null;
+      }
+    }
     if (profile && !profile.disabled) {
       setViewerContext(`viewer:${encodeURIComponent(JSON.stringify({
         id: sub,
