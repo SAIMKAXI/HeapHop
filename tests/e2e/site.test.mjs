@@ -12,9 +12,9 @@ test("the landing page defers its live demo until it is scrolled near view, then
   assert.equal(await page.$("[data-live-demo] .hh-node"), null, "the interpreter has not run while the demo is below the active viewport");
   await page.$eval("[data-live-demo-lazy]", (el) => el.scrollIntoView({ block: "center" }));
   await page.waitForSelector("[data-live-demo] .hh-node");
-  const stepText = () => page.$eval("[data-live-demo]", (d) => d.textContent.match(/step (\\d+)/)?.[1]);
+  const stepText = () => page.$eval("[data-live-demo]", (d) => d.textContent.match(/step ([0-9]+)/)?.[1]);
   const first = await stepText();
-  await page.waitForFunction((s) => document.querySelector("[data-live-demo]").textContent.match(/step (\\d+)/)?.[1] !== s, { timeout: 5000 }, first);
+  await page.waitForFunction((s) => document.querySelector("[data-live-demo]").textContent.match(/step ([0-9]+)/)?.[1] !== s, { timeout: 5000 }, first);
   await page.click("[data-live-demo] button[aria-label='Pause the demo']");
   const paused = await stepText();
   await new Promise((r) => setTimeout(r, 1500));
