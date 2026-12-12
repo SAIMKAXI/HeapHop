@@ -6,6 +6,12 @@ on:
       - perf/phase-2-landing-optimization
     paths:
       - .github/workflows/performance-baseline.yml
+      - src/ui/landing/**
+      - src/app/page.tsx
+      - src/app/live-demo-player.tsx
+      - next.config.ts
+      - package.json
+      - package-lock.json
   workflow_dispatch:
 
 permissions:
@@ -17,31 +23,13 @@ concurrency:
 
 jobs:
   lighthouse:
-    name: Lighthouse (${{ matrix.device }}) — ${{ matrix.page }}
+    name: Homepage baseline vs candidate (${{ matrix.device }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - page: home
-            url: https://heaphop-d1rlo3ylk-saimkaxis-projects.vercel.app/
-            device: mobile
-          - page: home
-            url: https://heaphop.vercel.app/
-            device: desktop
-          - page: login
-            url: https://heaphop.vercel.app/login
-            device: mobile
-          - page: login
-            url: https://heaphop.vercel.app/login
-            device: desktop
-          - page: supported
-            url: https://heaphop.vercel.app/supported
-            device: mobile
-          - page: supported
-            url: https://heaphop.vercel.app/supported
-            device: desktop
+        device: [mobile, desktop]
     steps:
       - name: Check Chrome
         run: google-chrome --version
@@ -50,11 +38,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
 
-      - name: Run Lighthouse
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Phase 2 candidate
+        run: npm run build
+
+      - name: Start candidate build locally
+        run: |
+          nohup ./node_modules/.bin/next start -H 127.0.0.1 -p 3000 > /tmp/heaphop-next.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              echo "Candidate homepage is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/heaphop-next.log
+          echo "Candidate homepage did not start." >&2
+          exit 1
+
+      - name: Run Lighthouse against production and candidate
         env:
-          PAGE_URL: ${{ matrix.url }}
-          PAGE_NAME: ${{ matrix.page }}
           DEVICE: ${{ matrix.device }}
         run: |
           mkdir -p artifacts
@@ -65,69 +72,80 @@ jobs:
             DEVICE_ARGS+=(--form-factor=mobile)
           fi
 
-          REPORT_PATH="artifacts/$PAGE_NAME-$DEVICE.json"
-          attempt=1
-          until npx --yes lighthouse@13 "$PAGE_URL" \
-            "${DEVICE_ARGS[@]}" \
-            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
-            --only-categories=performance,accessibility,best-practices,seo \
-            --output=json \
-            --output-path="$REPORT_PATH" \
-            --save-assets \
-            --max-wait-for-load=45000 \
-            --quiet; do
-            rm -f "$REPORT_PATH"
-            if [ "$attempt" -ge 3 ]; then
-              echo "Lighthouse failed after 3 attempts for $PAGE_NAME ($DEVICE)." >&2
-              exit 1
-            fi
-            attempt=$((attempt + 1))
-            echo "Transient Lighthouse failure; retrying ($attempt/3)..."
-            sleep 5
-          done
+          run_lighthouse() {
+            local label="$1"
+            local url="$2"
+            local report="artifacts/home-$label-$DEVICE.json"
+            local attempt=1
 
-      - name: Add metrics to workflow summary
+            until npx --yes lighthouse@13 "$url" \
+              "${DEVICE_ARGS[@]}" \
+              --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --output=json \
+              --output-path="$report" \
+              --save-assets \
+              --max-wait-for-load=45000 \
+              --quiet; do
+              rm -f "$report"
+              if [ "$attempt" -ge 3 ]; then
+                echo "Lighthouse failed after 3 attempts: $label ($DEVICE)." >&2
+                return 1
+              fi
+              attempt=$((attempt + 1))
+              echo "Retrying $label ($DEVICE), attempt $attempt/3..."
+              sleep 5
+            done
+          }
+
+          run_lighthouse production https://heaphop.vercel.app/
+          run_lighthouse candidate http://127.0.0.1:3000/
+
+      - name: Add before-and-after metrics to workflow summary
         if: always()
         env:
-          PAGE_NAME: ${{ matrix.page }}
           DEVICE: ${{ matrix.device }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const path = `artifacts/${process.env.PAGE_NAME}-${process.env.DEVICE}.json`;
-          if (!fs.existsSync(path)) {
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${process.env.PAGE_NAME} / ${process.env.DEVICE}\nAudit report was not produced.\n`);
-            process.exit(0);
+          const summary = process.env.GITHUB_STEP_SUMMARY;
+          const device = process.env.DEVICE;
+          const rows = [];
+          for (const label of ['production', 'candidate']) {
+            const path = `artifacts/home-${label}-${device}.json`;
+            if (!fs.existsSync(path)) {
+              rows.push([label, 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a']);
+              continue;
+            }
+            const report = JSON.parse(fs.readFileSync(path, 'utf8'));
+            const audits = report.audits || {};
+            const score = (name) => report.categories?.[name]?.score == null
+              ? 'n/a' : Math.round(report.categories[name].score * 100);
+            const metric = (id) => audits[id]?.displayValue ?? 'n/a';
+            const requests = audits['network-requests']?.details?.items ?? [];
+            const bytes = requests.reduce((sum, item) => sum + (item.transferSize || 0), 0);
+            rows.push([
+              label,
+              score('performance'),
+              metric('largest-contentful-paint'),
+              metric('total-blocking-time'),
+              metric('cumulative-layout-shift'),
+              metric('first-contentful-paint'),
+              metric('speed-index'),
+              requests.length,
+              `${(bytes / 1024).toFixed(1)} KiB`,
+            ]);
           }
-          const report = JSON.parse(fs.readFileSync(path, 'utf8'));
-          const audits = report.audits || {};
-          const score = (name) => report.categories?.[name]?.score == null
-            ? 'n/a'
-            : Math.round(report.categories[name].score * 100);
-          const metric = (id) => audits[id]?.displayValue ?? 'n/a';
-          const requests = audits['network-requests']?.details?.items ?? [];
-          const bytes = requests.reduce((sum, item) => sum + (item.transferSize || 0), 0);
-          const line = [
-            process.env.PAGE_NAME,
-            process.env.DEVICE,
-            score('performance'),
-            metric('largest-contentful-paint'),
-            metric('total-blocking-time'),
-            metric('cumulative-layout-shift'),
-            metric('first-contentful-paint'),
-            metric('speed-index'),
-            requests.length,
-            `${(bytes / 1024).toFixed(1)} KiB`,
-          ].join(' | ');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-            `\n| Page | Device | Performance | LCP | TBT | CLS | FCP | Speed Index | Requests | Transfer |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n| ${line} |\n`);
+          const table = rows.map((row) => `| ${row.join(' | ')} |`).join('\n');
+          fs.appendFileSync(summary,
+            `\n## Homepage Lighthouse comparison — ${device}\n\n| Build | Performance | LCP | TBT | CLS | FCP | Speed Index | Requests | Transfer |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|\n${table}\n`);
           NODE
 
-      - name: Upload Lighthouse report and trace
+      - name: Upload Lighthouse reports and traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-${{ matrix.page }}-${{ matrix.device }}
+          name: lighthouse-home-comparison-${{ matrix.device }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 30
