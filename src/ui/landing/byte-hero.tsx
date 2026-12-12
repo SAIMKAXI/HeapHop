@@ -40,8 +40,8 @@ export function ByteHero() {
     const v = video.current;
     if (!v) return;
 
-    let startTimer: ReturnType<typeof setTimeout> | undefined;
-    let replayTimer: ReturnType<typeof setTimeout> | undefined;
+    let startTimer: number | undefined;
+    let replayTimer: number | undefined;
 
     const startPlayback = () => {
       void v.play().catch(() => {
@@ -68,8 +68,8 @@ export function ByteHero() {
     return () => {
       v.removeEventListener("ended", rest);
       window.removeEventListener("load", schedulePlayback);
-      if (startTimer) clearTimeout(startTimer);
-      if (replayTimer) clearTimeout(replayTimer);
+      if (startTimer !== undefined) window.clearTimeout(startTimer);
+      if (replayTimer !== undefined) window.clearTimeout(replayTimer);
       setResting(false);
     };
   }, [theme, still]);
