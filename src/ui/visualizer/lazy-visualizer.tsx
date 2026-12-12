@@ -8,8 +8,8 @@ import { lazy, Suspense, type ComponentProps } from "react";
  * This UI-layer component stays framework-agnostic (no Next.js import).
  */
 const Visualizer = lazy(async () => {
-  const module = await import("./visualizer");
-  return { default: module.Visualizer };
+  const visualizerModule = await import("./visualizer");
+  return { default: visualizerModule.Visualizer };
 });
 
 type VisualizerProps = ComponentProps<typeof Visualizer>;
