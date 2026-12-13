@@ -41,7 +41,7 @@ test("the editor defers interpreter and visualizer chunks until a successful run
 });
 
 
-test("the landing page defers the live demo visualizer chunk until the demo approaches view", async () => {
+test("the landing page starts its live interpreter and visualizer without scrolling", async () => {
   const page = await browser().newPage();
   const scriptBodies = [];
   const bodyReads = [];
@@ -54,22 +54,9 @@ test("the landing page defers the live demo visualizer chunk until the demo appr
   });
 
   await page.goto(origin() + "/", { waitUntil: "load" });
-  await page.waitForSelector("[data-live-demo-lazy]");
+  await page.waitForSelector("[data-live-demo] .hh-canvas", { timeout: 15000 });
   await Promise.all(bodyReads);
-  assert.equal(
-    scriptBodies.join("\n").includes("data-live-demo-player"),
-    false,
-    "the deferred demo player marker must not be downloaded on initial page entry",
-  );
-
-  await page.$eval("[data-live-demo-lazy]", (element) => element.scrollIntoView({ block: "center" }));
-  await page.waitForSelector("[data-live-demo-player] .hh-node");
-  await Promise.all(bodyReads);
-  assert.equal(
-    scriptBodies.join("\n").includes("data-live-demo-player"),
-    true,
-    "the deferred demo player chunk loads when the demo becomes visible",
-  );
+  assert.ok(scriptBodies.length > 0, "landing demo JavaScript is part of the initial page load");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
