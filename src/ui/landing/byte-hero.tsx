@@ -38,7 +38,7 @@ export function ByteHero() {
     const v = video.current;
     if (!v) return;
 
-    let replayTimer: ReturnType<typeof setTimeout> | undefined;
+    let replayTimer: number | undefined;
     const rest = () => {
       // The last frame is Byte assembled, so it stays on screen, floating, during the pause.
       setResting(true);
