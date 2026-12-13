@@ -57,7 +57,7 @@ test("the landing page defers the live demo visualizer chunk until the demo appr
   await page.waitForSelector("[data-live-demo-lazy]");
   await Promise.all(bodyReads);
   assert.equal(
-    scriptBodies.join("\\n").includes("A three-node list, built, walked and freed"),
+    scriptBodies.join("\\n").includes("data-live-demo-player"),
     false,
     "the deferred demo player marker must not be downloaded on initial page entry",
   );
@@ -66,7 +66,7 @@ test("the landing page defers the live demo visualizer chunk until the demo appr
   await page.waitForSelector("[data-live-demo-player] .hh-node");
   await Promise.all(bodyReads);
   assert.equal(
-    scriptBodies.join("\\n").includes("A three-node list, built, walked and freed"),
+    scriptBodies.join("\\n").includes("data-live-demo-player"),
     true,
     "the deferred demo player chunk loads when the demo becomes visible",
   );
