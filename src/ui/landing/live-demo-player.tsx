@@ -3,7 +3,7 @@
 // The landing page's demo: a short program run through the real interpreter (in the
 // Worker, like any other program) and played on a loop with the real canvas. It pauses
 // on its own when the visitor prefers reduced motion, and has a pause button otherwise.
-// The interpreter and canvas are not started until the visitor scrolls the demo near view.
+// This component is eagerly included on the landing route so the demo starts on page entry.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Trace } from "@/core/types";
