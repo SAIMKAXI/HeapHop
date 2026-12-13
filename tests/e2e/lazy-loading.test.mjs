@@ -1,6 +1,4 @@
-// Regression guard for the Phase 3 route-startup split.
-// The interpreter and memory visualizer must not be downloaded until a valid
-// program is run; editor errors must continue to stay in the editor.
+// Regression guards for route startup boundaries and the eager landing-page experience.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clickRun, setEditorCode } from "../../scripts/browser.mjs";
@@ -40,36 +38,25 @@ test("the editor defers interpreter and visualizer chunks until a successful run
   await page.close();
 });
 
-
-test("the landing page defers the live demo visualizer chunk until the demo approaches view", async () => {
+test("the landing page starts the real interpreter demo without requiring a scroll", async () => {
   const page = await browser().newPage();
-  const scriptBodies = [];
-  const bodyReads = [];
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") page.errors.push(message.text()); });
-  page.on("response", (response) => {
-    if (response.request().resourceType() !== "script" || !response.url().includes("/_next/")) return;
-    bodyReads.push(response.text().then((body) => scriptBodies.push(body)).catch(() => {}));
-  });
 
   await page.goto(origin() + "/", { waitUntil: "load" });
-  await page.waitForSelector("[data-live-demo-lazy]");
-  await Promise.all(bodyReads);
-  assert.equal(
-    scriptBodies.join("\n").includes("data-live-demo-player"),
-    false,
-    "the deferred demo player marker must not be downloaded on initial page entry",
-  );
+  await page.waitForSelector("[data-live-demo-player] .hh-node", { timeout: 15000 });
 
-  await page.$eval("[data-live-demo-lazy]", (element) => element.scrollIntoView({ block: "center" }));
-  await page.waitForSelector("[data-live-demo-player] .hh-node");
-  await Promise.all(bodyReads);
-  assert.equal(
-    scriptBodies.join("\n").includes("data-live-demo-player"),
-    true,
-    "the deferred demo player chunk loads when the demo becomes visible",
-  );
+  const landingDemo = await page.$eval("[data-live-demo-player]", (element) => ({
+    present: true,
+    scrollY: window.scrollY,
+    nodeCount: element.querySelectorAll(".hh-node").length,
+    lazyShell: Boolean(document.querySelector("[data-live-demo-lazy]")),
+  }));
+  assert.equal(landingDemo.present, true, "the actual demo player is rendered on initial landing-page entry");
+  assert.equal(landingDemo.scrollY, 0, "the demo must not require scrolling to start");
+  assert.ok(landingDemo.nodeCount > 0, "the interpreter must produce the live node visualization");
+  assert.equal(landingDemo.lazyShell, false, "the landing page must not use the deferred placeholder shell");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
