@@ -1,10 +1,10 @@
 "use client";
 
-import { runProgramOnDemand } from "@/runtime/lazy";
-import { LiveDemo } from "@/ui/landing/live-demo";
+import { runProgram } from "@/runtime";
+import { LiveDemoPlayer as LandingLiveDemoPlayer } from "@/ui/landing/live-demo-player";
 
-// The landing page is pre-rendered on the server; the demo runs its program in the Worker.
-// Its interpreter orchestration is loaded only when the visible demo asks to run.
+// Keep the original landing-page experience: the live demo and its interpreter
+// are included in the landing route and begin as soon as the page hydrates.
 export function LiveDemoPlayer() {
-  return <LiveDemo run={runProgramOnDemand} />;
+  return <LandingLiveDemoPlayer run={runProgram} />;
 }
