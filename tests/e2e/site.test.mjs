@@ -7,15 +7,14 @@ import { setupBrowser, textOf } from "./harness.mjs";
 const { newPage, origin } = setupBrowser();
 const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/terms", "/supported"];
 
-test("the landing page defers its live demo until it is scrolled near view, then it plays and leads to Learn and the Editor", async () => {
-  const page = await newPage({ path: "/", ready: "[data-live-demo-lazy]" });
-  assert.equal(await page.$("[data-live-demo] .hh-node"), null, "the interpreter has not run while the demo is below the active viewport");
-  await page.$eval("[data-live-demo-lazy]", (el) => el.scrollIntoView({ block: "center" }));
-  await page.waitForSelector("[data-live-demo] .hh-node");
-  const stepText = () => page.$eval("[data-live-demo]", (d) => d.textContent.match(/step ([0-9]+)/)?.[1]);
+test("the landing page starts its live demo on entry, then it plays and leads to Learn and the Editor", async () => {
+  const page = await newPage({ path: "/", ready: "[data-live-demo-player] .hh-node" });
+  assert.ok(await page.$("[data-live-demo-player] .hh-node"), "the interpreter has produced the live visualization without scrolling");
+  assert.equal(await page.evaluate(() => window.scrollY), 0, "the demo starts at the top of the page");
+  const stepText = () => page.$eval("[data-live-demo-player]", (d) => d.textContent.match(/step ([0-9]+)/)?.[1]);
   const first = await stepText();
   await page.waitForFunction((s) => document.querySelector("[data-live-demo]").textContent.match(/step ([0-9]+)/)?.[1] !== s, { timeout: 5000 }, first);
-  await page.click("[data-live-demo] button[aria-label='Pause the demo']");
+  await page.click("[data-live-demo-player] button[aria-label='Pause the demo']");
   const paused = await stepText();
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(await stepText(), paused, "pausing stops the demo");
