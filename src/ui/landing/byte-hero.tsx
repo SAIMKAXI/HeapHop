@@ -1,8 +1,8 @@
 "use client";
 // Byte, large, beside the slogan on the landing page: a 5-second rendered clip, replayed
 // after a 3-second pause, in which Byte shows its circuit board, LEDs and joint motors.
-// The still image is available immediately; video playback starts after the page load settles
-// so it does not compete with the first paint or the LCP image.
+// The active theme's video preloads and autoplays as soon as the hero hydrates; the still
+// frame remains available immediately and reduced-motion visitors keep the still image.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLightTheme } from "@/ui/theme";
 
@@ -14,8 +14,6 @@ export const BYTE_VIDEO = {
 const REDUCED = "(prefers-reduced-motion: reduce)";
 /** After each run Byte stands still this long before taking itself apart again. */
 export const BYTE_PAUSE_MS = 3000;
-/** Keep the still image on screen briefly after the page load before starting the hero video. */
-export const BYTE_VIDEO_START_DELAY_MS = 1800;
 
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
@@ -40,35 +38,22 @@ export function ByteHero() {
     const v = video.current;
     if (!v) return;
 
-    let startTimer: number | undefined;
-    let replayTimer: number | undefined;
-
-    const startPlayback = () => {
-      void v.play().catch(() => {
-        // The still frame remains visible if browser autoplay policy blocks playback.
-      });
-    };
-    const schedulePlayback = () => {
-      startTimer = window.setTimeout(startPlayback, BYTE_VIDEO_START_DELAY_MS);
-    };
+    let replayTimer: ReturnType<typeof setTimeout> | undefined;
     const rest = () => {
       // The last frame is Byte assembled, so it stays on screen, floating, during the pause.
       setResting(true);
       replayTimer = window.setTimeout(() => {
         setResting(false);
         v.currentTime = 0;
-        startPlayback();
+        void v.play().catch(() => {
+          // Keep the still/poster visible if browser autoplay policy blocks replay.
+        });
       }, BYTE_PAUSE_MS);
     };
 
     v.addEventListener("ended", rest);
-    if (document.readyState === "complete") schedulePlayback();
-    else window.addEventListener("load", schedulePlayback, { once: true });
-
     return () => {
       v.removeEventListener("ended", rest);
-      window.removeEventListener("load", schedulePlayback);
-      if (startTimer !== undefined) window.clearTimeout(startTimer);
       if (replayTimer !== undefined) window.clearTimeout(replayTimer);
       setResting(false);
     };
@@ -109,10 +94,11 @@ export function ByteHero() {
               data-byte-video={theme}
               src={BYTE_VIDEO[theme].video}
               poster={BYTE_VIDEO[theme].still}
+              autoPlay
               muted
               playsInline
               disablePictureInPicture
-              preload="none"
+              preload="auto"
               className="absolute inset-0 h-full w-full"
             />
           )}
