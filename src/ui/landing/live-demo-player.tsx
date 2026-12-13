@@ -4,7 +4,7 @@
 // Worker, like any other program) and played on a loop with the real canvas. It pauses
 // on its own when the visitor prefers reduced motion, and has a pause button otherwise.
 // The interpreter and canvas are not started until the visitor scrolls the demo near view.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Trace } from "@/core/types";
 import { TraceModel } from "@/core/trace";
@@ -57,7 +57,7 @@ function DemoFrame({ activeLine, step, steps, playing, onToggle, canvas, caption
   caption: ReactNode;
 }) {
   return (
-    <figure data-live-demo className="overflow-hidden rounded-2xl border-2 border-card-border bg-card shadow-2xl shadow-accent/5">
+    <figure data-live-demo-player data-live-demo className="overflow-hidden rounded-2xl border-2 border-card-border bg-card shadow-2xl shadow-accent/5">
       <div className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-2.5">
         <span className="text-xs font-semibold text-muted-foreground">A three-node list, built, walked and freed</span>
         <span className="flex items-center gap-2">
