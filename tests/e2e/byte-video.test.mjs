@@ -1,5 +1,5 @@
-// The landing page shows Byte's assembly loop: the video that matches the theme,
-// a still frame before it loads and for visitors who ask for less motion.
+// The landing page shows Byte's assembly loop: the matching theme video starts eagerly,
+// while the still frame remains available for first paint and reduced-motion visitors.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setupBrowser } from "./harness.mjs";
@@ -7,13 +7,13 @@ import { setupBrowser } from "./harness.mjs";
 const { newPage, origin } = setupBrowser();
 const MAX_BYTES = 3 * 1024 * 1024;
 
-test("the hero keeps its still image first, then starts the muted inline clip after load", async () => {
+test("the hero preloads and autoplays the muted inline clip without waiting for window.load", async () => {
   const page = await newPage({ path: "/", ready: "[data-byte-video]" });
   const video = await page.$eval("[data-byte-video]", (v) => ({
     theme: v.dataset.byteVideo, src: v.getAttribute("src"), poster: v.getAttribute("poster"),
     muted: v.muted, loop: v.loop, autoplay: v.autoplay, preload: v.preload, inline: v.playsInline,
   }));
-  assert.deepEqual(video, { theme: "dark", src: "/media/byte-dark.mp4", poster: "/media/byte-dark.webp", muted: true, loop: false, autoplay: false, preload: "none", inline: true });
+  assert.deepEqual(video, { theme: "dark", src: "/media/byte-dark.mp4", poster: "/media/byte-dark.webp", muted: true, loop: false, autoplay: true, preload: "auto", inline: true });
   await page.waitForFunction(() => {
     const v = document.querySelector("[data-byte-video]");
     return v && !v.paused && v.currentTime > 0.1;
