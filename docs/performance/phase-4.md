@@ -69,3 +69,16 @@ The largest individual candidate chunk is **71.6 KiB** on each measured route, b
 | `scripts/compare-bundle-reports.mjs` | Adds Phase 2 comparison, regression guard and workflow summary. |
 | `.github/workflows/phase-4-bundle-budget.yml` | Builds the pinned Phase 2 baseline and candidate, measures each, compares and uploads JSON reports; gates matching pull requests to and pushes on `main`. |
 | `docs/performance/phase-4.md` | Records measurement method, final results, acceptance criteria and change log. |
+
+## Landing experience correction
+
+The first merged version deferred Byte's hero video until after the page load plus an additional 1.8-second timer, and deferred the landing live demo until it approached the viewport. That reduced initial JavaScript, but it changed the original landing-page experience and made its signature animations feel late.
+
+The follow-up `fix/landing-immediate-experience` restores the pre-optimization behavior on the landing page only:
+
+- Byte's active-theme video uses `autoPlay` and `preload="auto"`; its existing 3-second pause and replay behavior remain intact.
+- The landing interpreter and visualizer are included in the initial landing route and the demo starts as soon as the client component mounts.
+- Editor and Learn continue to load their interpreter and visualizer on demand.
+- E2E tests now require the landing demo to become live without scrolling and verify immediate Byte autoplay.
+
+This deliberately gives back the landing-only JavaScript reduction to preserve the experience. The target is the original Phase 2 landing payload, not a regression beyond the fixed 10% budget. Re-measure the candidate before merge.
