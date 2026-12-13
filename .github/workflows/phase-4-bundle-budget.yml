@@ -1,0 +1,122 @@
+name: Phase 4 route JavaScript budget
+
+on:
+  push:
+    branches:
+      - perf/phase-4-bundle-budget
+      - main
+    paths:
+      - .github/workflows/phase-4-bundle-budget.yml
+      - scripts/bundle-report.mjs
+      - scripts/compare-bundle-reports.mjs
+      - scripts/browser.mjs
+      - tests/e2e/harness.mjs
+      - tests/e2e/fake-supabase.mjs
+      - tests/e2e/lazy-loading.test.mjs
+      - src/app/**
+      - src/runtime/**
+      - src/ui/**
+      - package.json
+      - package-lock.json
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/phase-4-bundle-budget.yml
+      - scripts/bundle-report.mjs
+      - scripts/compare-bundle-reports.mjs
+      - scripts/browser.mjs
+      - tests/e2e/harness.mjs
+      - tests/e2e/fake-supabase.mjs
+      - tests/e2e/lazy-loading.test.mjs
+      - src/app/**
+      - src/runtime/**
+      - src/ui/**
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heaphop-phase-4-bundle-budget
+  cancel-in-progress: false
+
+jobs:
+  route-javascript:
+    name: Compare first-visit JavaScript payloads
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out fixed Phase 2 baseline
+        uses: actions/checkout@v4
+        with:
+          ref: a3c5c3846e7d58a8db0c0a27f87e796b2c756230
+          path: baseline
+
+      - name: Check out Phase 4 candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            baseline/package-lock.json
+            candidate/package-lock.json
+
+      - name: Check Chrome
+        run: google-chrome --version
+
+      - name: Install baseline dependencies
+        working-directory: baseline
+        run: npm ci
+
+      - name: Install candidate dependencies
+        working-directory: candidate
+        run: npm ci
+
+      - name: Make the candidate measurement script available to the baseline
+        run: cp candidate/scripts/bundle-report.mjs baseline/scripts/bundle-report.mjs
+
+      - name: Build Phase 2 baseline
+        working-directory: baseline
+        run: npm run build
+
+      - name: Measure Phase 2 first-visit routes
+        working-directory: baseline
+        env:
+          BUNDLE_LABEL: phase-2
+          BUNDLE_COMMIT: a3c5c3846e7d58a8db0c0a27f87e796b2c756230
+        run: node scripts/bundle-report.mjs --output ../artifacts/phase-2.json
+
+      - name: Build Phase 4 candidate
+        working-directory: candidate
+        run: npm run build
+
+      - name: Measure Phase 4 first-visit routes
+        working-directory: candidate
+        env:
+          BUNDLE_LABEL: phase-4
+          BUNDLE_COMMIT: ${{ github.sha }}
+        run: node scripts/bundle-report.mjs --output ../artifacts/phase-4.json
+
+      - name: Compare route budgets
+        working-directory: candidate
+        env:
+          MAX_BUNDLE_REGRESSION_PERCENT: "10"
+        run: node scripts/compare-bundle-reports.mjs ../artifacts/phase-2.json ../artifacts/phase-4.json ../artifacts/bundle-comparison.md
+
+      - name: Upload route bundle reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-route-javascript-reports
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30

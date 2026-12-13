@@ -1,0 +1,73 @@
+name: editor performance baseline
+
+on:
+  push:
+    branches:
+      - perf/phase-2-landing-optimization
+      - perf/phase-3-editor-runtime
+    paths:
+      - .github/workflows/editor-performance-baseline.yml
+      - src/app/editor/**
+      - src/app/learn/**
+      - src/app/live-demo-player.tsx
+      - src/runtime/**
+      - src/ui/editor/**
+      - src/ui/learn/**
+      - src/ui/visualizer/**
+      - tests/e2e/editor.test.mjs
+      - tests/e2e/learn-topics.test.mjs
+      - tests/e2e/lazy-loading.test.mjs
+      - scripts/perf.mjs
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  interpreter:
+    name: Interpreter benchmark (CI runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run interpreter benchmark
+        run: |
+          mkdir -p artifacts
+          npm run bench 2>&1 | tee artifacts/interpreter-benchmark.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interpreter-benchmark
+          path: artifacts/interpreter-benchmark.txt
+          retention-days: 30
+
+  browser:
+    name: Browser interaction benchmark (headless CI runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check Chrome
+        run: google-chrome --version
+      - run: npm ci
+      - name: Build production app
+        run: npm run build
+      - name: Measure editor stepping and canvas pan/zoom
+        run: |
+          mkdir -p artifacts
+          npm run perf 2>&1 | tee artifacts/browser-benchmark.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-interaction-benchmark
+          path: artifacts/browser-benchmark.txt
+          retention-days: 30

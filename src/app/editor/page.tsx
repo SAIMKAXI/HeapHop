@@ -1,8 +1,8 @@
 "use client";
 
-import { runProgram } from "@/runtime";
+import { runProgramOnDemand } from "@/runtime/lazy";
 import { EditorShell } from "@/ui/editor/editor-shell";
 
 export default function EditorPage() {
-  return <EditorShell run={runProgram} />;
+  return <EditorShell run={runProgramOnDemand} />;
 }
