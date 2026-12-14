@@ -37,11 +37,11 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "How do teachers get a HeapHop account?",
-    a: "Teacher accounts are created by a HeapHop administrator from the Admin Dashboard, not through public student sign-up. The administrator sets an initial password. A teacher must change it at first login before opening the private Teacher workspace.",
+    a: "Teacher accounts are created by the HeapHop team, not through public student sign-up. Each teacher receives an initial password. A teacher must change it at first login before opening the private Teacher workspace.",
   },
   {
     q: "Which files can teachers upload?",
-    a: "Teachers can upload PDF, DOCX, C++ source files (.cpp, .cc, .cxx), C++ headers (.h, .hpp), and TXT files. Each file can be up to 20 MiB. The file is validated and stored in private storage; it is not made public by uploading it.",
+    a: "Teachers can upload PDF, DOCX, C++ source files (.cpp, .cc, .cxx) and C++ headers (.h, .hpp). Plain text (.txt) files are not accepted. Each file can be up to 20 MiB. The file is validated and stored in private storage; it is not made public by uploading it.",
   },
   {
     q: "Where do teacher uploads appear in Learn?",

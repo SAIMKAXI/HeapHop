@@ -12,7 +12,7 @@ export default async function NewTeacherMaterialPage({ searchParams }: {
   const query = await searchParams;
   const error = query.error === "rate" ? "Too many upload attempts. Try again later."
     : query.error === "size" ? "This file is larger than the 20 MiB upload limit."
-    : query.error ? "The upload was rejected. Check that the file is a valid PDF, DOCX, C++ source/header or TXT file, then try again."
+    : query.error ? "The upload was rejected. Check that the file is a valid PDF, DOCX or C++ source/header file, then try again."
     : undefined;
   return <TeacherMaterialForm error={error} />;
 }

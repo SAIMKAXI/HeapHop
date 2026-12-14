@@ -19,7 +19,6 @@ export const TEACHER_MATERIAL_TYPES = {
   cxx: { extension: "cxx", mimeType: "text/plain", label: "C++ source" },
   h: { extension: "h", mimeType: "text/plain", label: "C++ header" },
   hpp: { extension: "hpp", mimeType: "text/plain", label: "C++ header" },
-  txt: { extension: "txt", mimeType: "text/plain", label: "Text file" },
 } as const;
 
 export type TeacherMaterialExtension = keyof typeof TEACHER_MATERIAL_TYPES;
@@ -108,7 +107,7 @@ export function validateTeacherMaterial(input: {
     ? extensionRaw as TeacherMaterialExtension
     : undefined;
 
-  if (!errors.file && !extension) errors.file = "Only PDF, DOCX, C++, header and TXT files are supported.";
+  if (!errors.file && !extension) errors.file = "Only PDF, DOCX and C++ source or header files are supported.";
   const topicSlug = typeof input.topicSlug === "string" && input.topicSlug.trim() ? input.topicSlug.trim() : null;
   if (topicSlug && !TEACHER_MATERIAL_TOPIC_VALUES.has(topicSlug)) errors.file = "Choose a valid Learn module or keep this file in your private library.";
   if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
@@ -121,7 +120,7 @@ export function validateTeacherMaterial(input: {
   if (!errors.file && extension && !validateFileBytes(extension, input.bytes)) {
     errors.file = extension === "pdf" ? "That file does not appear to be a valid PDF."
       : extension === "docx" ? "That file does not appear to be a valid DOCX document."
-      : "The source or text file must contain valid UTF-8 text without binary control characters.";
+      : "The C++ file must contain valid UTF-8 text without binary control characters.";
   }
 
   if (Object.keys(errors).length || !extension) return { values, errors };

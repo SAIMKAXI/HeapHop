@@ -14,7 +14,7 @@ export const LIMITS = { name: [2, 80], university: [2, 120], email: 254, passwor
 /** Pages that need an account. Everything else stays open. */
 export const PROTECTED = ["/learn", "/editor", "/account", "/admin", "/teacher", "/change-password"] as const;
 
-export type FieldErrors = Partial<Record<"fullName" | "email" | "university" | "password" | "confirm" | "current" | "code", string>>;
+export type FieldErrors = Partial<Record<"fullName" | "email" | "university" | "password" | "confirm" | "current" | "code" | "recoveryCode", string>>;
 
 const squash = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 

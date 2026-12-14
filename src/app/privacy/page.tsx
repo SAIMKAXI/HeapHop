@@ -60,9 +60,8 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Who can see your information">
           <p>
-            You can access your own account and, as a teacher, your own drafts and uploaded materials. HeapHop administrators
-            can see account details needed to manage accounts, such as name, email, university and account status. The
-            administrator dashboard does not provide a browser view of private teacher lesson drafts or uploaded file
+            You can access your own account and, as a teacher, your own drafts and uploaded materials. The HeapHop team
+            can see account details needed to manage accounts, such as name, email, university and account status. HeapHop&apos;s account tools do not provide a browser view of private teacher lesson drafts or uploaded file
             contents.
           </p>
           <p>

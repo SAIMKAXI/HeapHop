@@ -20,7 +20,7 @@ function check(fileName: string, bytes: Uint8Array, overrides: Record<string, un
 
 test("teacher materials accept the supported extensions and map safe MIME types", () => {
   const text = new TextEncoder().encode("#include <iostream>\nint main() {}\n");
-  for (const ext of ["cpp", "cc", "cxx", "h", "hpp", "txt"] as const) {
+  for (const ext of ["cpp", "cc", "cxx", "h", "hpp"] as const) {
     const result = check("example." + ext, text);
     assert.equal(result.errors.file, undefined, ext);
     assert.equal(result.input?.mimeType, "text/plain", ext);
@@ -46,33 +46,38 @@ test("DOCX uploads must be ZIP archives containing the Word document parts", () 
   assert.match(check("manual.docx", new Uint8Array([0x50, 0x4b, 0x03, 0x04])).errors.file ?? "", /valid DOCX/);
 });
 
-test("C++ and text files must be UTF-8 text, not binary data", () => {
+test("C++ files must be UTF-8 text, not binary data", () => {
   assert.match(check("source.cpp", new Uint8Array([0xc3, 0x28])).errors.file ?? "", /valid UTF-8/);
-  assert.match(check("notes.txt", new Uint8Array([65, 0, 66])).errors.file ?? "", /valid UTF-8/);
+  assert.match(check("list.h", new Uint8Array([65, 0, 66])).errors.file ?? "", /valid UTF-8/);
+});
+
+test("plain text files are not accepted at all", () => {
+  assert.match(check("notes.txt", new TextEncoder().encode("hello")).errors.file ?? "", /Only PDF/);
+  assert.match(check("NOTES.TXT", new TextEncoder().encode("hello")).errors.file ?? "", /Only PDF/);
 });
 
 test("teacher material uploads reject unapproved extensions and normalise path-bearing names", () => {
   assert.match(check("payload.exe", new TextEncoder().encode("hello")).errors.file ?? "", /Only PDF/);
   assert.match(check("file.pdf.exe", new TextEncoder().encode("hello")).errors.file ?? "", /Only PDF/);
-  assert.equal(check("folder/../notes.txt", new TextEncoder().encode("hello")).input?.fileName, "notes.txt");
+  assert.equal(check("folder/../notes.cpp", new TextEncoder().encode("hello")).input?.fileName, "notes.cpp");
 });
 
 test("teacher material metadata is normalised and bounded", () => {
-  const result = check("notes.txt", new TextEncoder().encode("hello"), {
+  const result = check("notes.cpp", new TextEncoder().encode("hello"), {
     title: "  Week    4   Notes  ",
     description: "x".repeat(501),
   });
   assert.equal(result.values.title, "Week 4 Notes");
   assert.ok(result.errors.description);
   assert.equal(result.input, undefined);
-  assert.match(check("notes.txt", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a material title/);
+  assert.match(check("notes.cpp", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a material title/);
 });
 
 test("teacher material file size is capped at twenty MiB and must match the byte content", () => {
   assert.equal(TEACHER_MATERIAL_MAX_BYTES, 20 * 1024 * 1024);
   const bytes = new TextEncoder().encode("hello");
-  assert.match(check("notes.txt", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /20 MiB/);
-  assert.match(check("notes.txt", bytes, { fileSize: bytes.length + 1 }).errors.file ?? "", /did not match/);
+  assert.match(check("notes.cpp", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /20 MiB/);
+  assert.match(check("notes.cpp", bytes, { fileSize: bytes.length + 1 }).errors.file ?? "", /did not match/);
 });
 
 test("teacher materials accept only existing Learn module categories", () => {

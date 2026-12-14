@@ -11,6 +11,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const staff = viewer.role === "teacher" || viewer.role === "admin";
   const [{ data: factors }, universities] = await Promise.all([(await serverSupabase()).auth.mfa.listFactors(), listUniversities()]);
   const factor = factors?.totp.find((f) => f.status === "verified");
+  let recoveryCodesLeft: number | null = null;
+  if (viewer.role === "admin" && factor) {
+    const { data } = await (await serverSupabase()).rpc("mfa_recovery_codes_left");
+    recoveryCodesLeft = typeof data === "number" ? data : 0;
+  }
   return (
     <AccountForms
       email={viewer.email}
@@ -19,6 +24,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       universities={universities}
       admin={viewer.role === "admin"}
       mfaFactorId={factor?.id ?? null}
+      recoveryCodesLeft={recoveryCodesLeft}
       mfaRequired={staff}
       mfaPrompt={staff && !factor && (await searchParams).mfa === "required"}
       continueTo={viewer.role === "admin" ? "/admin" : viewer.role === "teacher" ? "/teacher" : null}

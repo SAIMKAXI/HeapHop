@@ -36,7 +36,7 @@ export default function TermsPage() {
         </Section>
         <Section title="Your account">
           <p>
-            Students create their own accounts. Teacher accounts are provisioned by a HeapHop administrator, who sets an
+            Students create their own accounts. Teacher accounts are provisioned by the HeapHop team, which sets an
             initial password that the teacher must change at first login. Use your own name and an email address that is
             yours, and make one account per person. Keep your password to yourself: you are responsible for what is done
             with your account. You can request account deletion as the <a href="/privacy" className={link}>privacy policy</a>{" "}
@@ -62,8 +62,8 @@ export default function TermsPage() {
 
         <Section title="Teacher-uploaded materials">
           <p>
-            Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX, C++ source/header
-            and TXT, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
+            Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX and C++ source/header
+            files, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
             the teacher explicitly shares them with a classroom; only students enrolled in that classroom can then open them.
           </p>
           <p>

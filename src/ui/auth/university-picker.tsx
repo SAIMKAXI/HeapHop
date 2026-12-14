@@ -57,7 +57,7 @@ export function UniversityPicker({
   const hintId = `${base}-hint`;
   const hint = error ? null
     : exact ? <span className="flex items-center gap-1 text-success"><Check size={12} aria-hidden /> Saved as {exact.name}</span>
-    : value.trim().length >= 2 && allowUnlisted ? <span>Not in the list yet. It is saved as you typed it, and an admin matches it later.</span>
+    : value.trim().length >= 2 && allowUnlisted ? <span>Not in the list yet. It is saved as you typed it, and we match it to the list later.</span>
     : allowUnlisted ? <span>Start typing, or use a short form like NUST or FAST.</span> : null;
 
   return (

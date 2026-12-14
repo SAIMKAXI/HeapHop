@@ -30,7 +30,7 @@ export async function startSite(supabase) {
   const port = await freePort();
   const child = spawn(join(ROOT, "node_modules", ".bin", "next"), ["start", "-p", String(port), "-H", "localhost"], {
     cwd: ROOT,
-    env: { ...process.env, SUPABASE_URL: supabase.origin, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: FAKE_RATE_LIMIT_SECRET, NODE_ENV: "production" },
+    env: { ...process.env, SUPABASE_URL: supabase.origin, PWNED_PASSWORDS_URL: `${supabase.origin}/pwned`, SUPABASE_PUBLISHABLE_KEY: "test-publishable-key", RATE_LIMIT_SECRET: FAKE_RATE_LIMIT_SECRET, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.output = "";

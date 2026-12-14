@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireViewer } from "../session";
 import { serverSupabase } from "../supabase";
 import { allow } from "../rate-limit";
-import { cleanEmail, cleanName, cleanUniversity, isUuid, passwordProblem } from "../validate";
+import { cleanEmail, cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
+import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import type { FormState } from "./auth";
 
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
@@ -32,6 +33,7 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
 
   try {
     if (!(await allow("adminCreateTeacher", viewer.id))) return { error: TOO_MANY, values };
+    if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD }, values };
     const supabase = await serverSupabase();
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
@@ -137,6 +139,28 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
       ? `Moved ${targetRow.email}'s classrooms, lessons and files to ${receiver.email}, then deleted the account.`
       : `Deleted ${targetRow.email}.`,
   };
+}
+
+/** A teacher lost their authenticator. The admin confirms with a fresh code of their own first. */
+export async function resetTeacherMfa(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/admin");
+  const target = form.get("userId");
+  const code = String(form.get("adminCode") ?? "").trim();
+  if (viewer.role !== "admin" || !isUuid(target)) return { error: "Not allowed." };
+  if (!isTotpCode(code)) return { error: "Enter the 6-digit code from your own authenticator app." };
+  const teacher = await targetAccount(target, "teacher");
+  if (!teacher) return { error: "That teacher no longer exists." };
+  if (!(await allow("mfaUser", viewer.id))) return { error: TOO_MANY };
+  const supabase = await serverSupabase();
+  const { data: factors } = await supabase.auth.mfa.listFactors();
+  const factor = factors?.totp.find((f) => f.status === "verified");
+  if (!factor) return { error: "Not allowed." };
+  const { error: codeError } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (codeError) return { error: "Your code didn't work. Codes change every 30 seconds." };
+  const { error } = await supabase.rpc("admin_reset_teacher_mfa", { p_teacher: target });
+  if (error) return { error: error.code === "42501" ? "Not allowed." : "Couldn't reset two-factor sign-in for that teacher." };
+  revalidatePath("/admin");
+  return { ok: true, message: `Reset two-factor sign-in for ${teacher.email}. They are signed out and will set up a new authenticator at their next sign-in.` };
 }
 
 export async function deleteUser(_prev: FormState, form: FormData): Promise<FormState> {

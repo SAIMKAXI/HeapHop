@@ -136,3 +136,31 @@ Existing content remained present after the migration: 1 classroom, 1 classroom 
 Separate Supabase advisory items remain: leaked-password protection is disabled, and a set of authenticated SECURITY DEFINER application RPCs are reported by the linter. These are outside the two migrations and remain follow-up review items; their intended application-side role/session checks should continue to be reviewed.
 
 Rollback: redeploy the previous app and Edge Functions. Leave the schema in place (it is additive); to relax the `aal2` requirement temporarily, re-create `private.teacher_password_ready()` and `private.is_admin()` from `20261209052850` and `20261121174846`.
+
+## 2026-12-14 — security clean-up and two-factor recovery
+
+**Status: NOT YET APPLIED.** Apply after the app PR is merged and its checks are green.
+
+Migration `20261214100000_security_cleanup`:
+
+1. Drops the single-classroom RPCs `teacher_classroom_invite_code()`, `rotate_teacher_classroom_invite_code()` and `teacher_classroom_roster()`, and the unused helpers `private.student_in_teacher_classroom()` and `private.student_can_read_teacher_materials()`. The app no longer calls any of them.
+2. **Deletes every `.txt` teacher material** (rows, their classroom shares, and their stored objects) and refuses `.txt` from now on. If Storage refuses the SQL delete, the migration logs a notice and continues: then open **Storage → teacher-materials**, search for `.txt`, and delete what is left by hand.
+3. Adds two-factor recovery: hashed one-time recovery codes for the admin (`replace_mfa_recovery_codes`, `mfa_recovery_codes_left`, `use_mfa_recovery_code`, at most five wrong codes an hour) and `admin_reset_teacher_mfa` for teachers. Both remove the account's authenticator (`auth.mfa_factors`); a teacher reset also ends all of that teacher's sessions. Every use is written to the audit log.
+4. Clears the "authenticated users can execute SECURITY DEFINER functions" linter warnings: the 23 application RPCs move to `private.rpc_<name>` and `public.<name>` becomes a `SECURITY INVOKER` wrapper with the same arguments and result. Callers are unchanged.
+
+After applying:
+
+- Sign in as the admin, open **Your account → Recovery codes**, choose **Create recovery codes**, and store the ten codes away from the phone.
+- Leaked-password protection: the Supabase switch needs the Pro plan, so the app checks new passwords itself against the free Have I Been Pwned range API (`src/server/pwned.ts`). No secret or setting is needed; set `PWNED_PASSWORDS_URL=off` only to turn it off. The linter will keep showing "Leaked password protection disabled" on the Free plan; that item is covered by the app.
+- Expected remaining linter items: none of the SECURITY DEFINER warnings; the leaked-password item above.
+
+### Last resort: the admin has lost both the authenticator and the recovery codes
+
+Only the owner of the Supabase project can do this. In the Supabase dashboard, open **SQL Editor** and run, with the admin's email:
+
+```sql
+delete from auth.mfa_factors
+where user_id = (select id from auth.users where email = 'ADMIN-EMAIL-HERE');
+```
+
+The admin then signs in with their password and is asked to set up a new authenticator at once. Create new recovery codes straight after.

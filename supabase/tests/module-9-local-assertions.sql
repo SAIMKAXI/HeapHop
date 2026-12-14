@@ -148,7 +148,8 @@ declare n integer;
 begin
   select count(*) into n from public.teacher_materials;
   if n <> 0 then raise exception 'Disabled teacher shared materials must be hidden from students'; end if;
-  if private.student_can_read_teacher_materials('a1111111-1111-4111-8111-111111111111') then
+  if exists (select 1 from public.teacher_materials m
+             where m.teacher_id = 'a1111111-1111-4111-8111-111111111111' and private.student_can_read_material(m.id)) then
     raise exception 'Disabled teacher storage objects must not be readable by enrolled students';
   end if;
 end

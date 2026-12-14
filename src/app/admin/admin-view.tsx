@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import type { FormState } from "@/server/actions/auth";
 import {
   addUniversity, createTeacher, deleteTeacher, deleteUser, mergeUniversity,
-  setDisabled, setTeacherDisabled,
+  resetTeacherMfa, setDisabled, setTeacherDisabled,
 } from "@/server/actions/admin";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
@@ -124,6 +124,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
   const deleteAction = teachers ? deleteTeacher : deleteUser;
   const [state, action, pending] = useActionState<FormState, FormData>(disableAction, {});
   const [delState, delAction, delPending] = useActionState<FormState, FormData>(deleteAction, {});
+  const [mfaState, mfaAction, mfaPending] = useActionState<FormState, FormData>(resetTeacherMfa, {});
   return (
     <section className={`${card} mt-4 overflow-x-auto`} data-admin-teachers={teachers ? "" : undefined} data-admin-users={!teachers ? "" : undefined}>
       <h2 className="font-bold">{teachers ? "Teachers Accounts" : "Users Accounts"}</h2>
@@ -131,6 +132,8 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
       {state.ok && <div className="mt-3"><Banner kind="ok">{state.message}</Banner></div>}
       {delState.error && <div className="mt-3" data-delete-banner><Banner kind="error">{delState.error}</Banner></div>}
       {delState.ok && <div className="mt-3" data-delete-banner><Banner kind="ok">{delState.message}</Banner></div>}
+      {mfaState.error && <div className="mt-3" data-mfa-reset-banner><Banner kind="error">{mfaState.error}</Banner></div>}
+      {mfaState.ok && <div className="mt-3" data-mfa-reset-banner><Banner kind="ok">{mfaState.message}</Banner></div>}
       {rows.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No {teachers ? "teacher" : "user"} accounts yet.</p> : (
         <table className="mt-3 w-full text-left text-sm max-md:block">
           <thead className="text-muted-foreground max-md:hidden"><tr><th className="py-2 pr-3">Name</th><th className="pr-3">Email</th><th className="pr-3">University</th><th className="pr-3">Joined</th><th className="pr-3">Status</th><th /></tr></thead>
@@ -155,6 +158,21 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                           {u.disabled ? "Enable" : "Disable"}
                         </button>
                       </form>
+                      {teachers && (
+                        <details data-mfa-reset-row={u.email}>
+                          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold hover:border-accent lg:min-h-0">Reset 2FA…</summary>
+                          <form action={mfaAction} className="mt-2 w-64 max-w-full space-y-2 rounded-xl border-2 border-card-border bg-background/40 p-3">
+                            <input type="hidden" name="userId" value={u.id} />
+                            <p className="text-xs text-muted-foreground">
+                              Use this when <span className="font-semibold break-all">{u.email}</span> has lost their authenticator. They are signed out everywhere and set up a new one at their next sign-in. Check it is really them before you do this.
+                            </p>
+                            <label className="block text-xs font-semibold">Your own 6-digit code
+                              <input name="adminCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
+                            </label>
+                            <button type="submit" disabled={mfaPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-50 lg:min-h-0">Reset two-factor sign-in</button>
+                          </form>
+                        </details>
+                      )}
                       <details className="group" data-delete-row={u.email}>
                         <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold text-danger hover:border-danger focus-visible:outline-2 focus-visible:outline-danger lg:min-h-0">Delete…</summary>
                         <form action={delAction} className="mt-2 w-64 max-w-full space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">

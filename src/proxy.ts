@@ -157,6 +157,9 @@ export async function proxy(request: NextRequest) {
       disabled: boolean;
     };
     let profile: ProfileRecord | null = null;
+    // "unknown" means the account status could not be read (a network or server hiccup). That
+    // must not grant access, but it must not sign the visitor out everywhere either.
+    let profileState: "found" | "missing" | "unknown" = "unknown";
     const accessToken = sessionData.session?.access_token;
     if (accessToken) {
       try {
@@ -176,10 +179,12 @@ export async function proxy(request: NextRequest) {
         if (profileResponse.ok) {
           const rows = await profileResponse.json() as ProfileRecord[];
           profile = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+          profileState = Array.isArray(rows) ? (profile ? "found" : "missing") : "unknown";
         }
       } catch {
         // A failed account-status read must never grant access to a protected route.
         profile = null;
+        profileState = "unknown";
       }
     }
     if (profile && !profile.disabled) {
@@ -196,7 +201,15 @@ export async function proxy(request: NextRequest) {
     } else {
       setViewerContext("anonymous");
     }
+    if (profileState === "unknown") {
+      // Show a "try again" page; keep the session so a reload works once the service is back.
+      const res = NextResponse.rewrite(new URL("/unavailable", request.url), { status: 503, request: { headers: forwarded } });
+      for (const c of response.cookies.getAll()) res.cookies.set(c);
+      res.headers.set("retry-after", "5");
+      return finish(res);
+    }
     if (!profile || profile.disabled) {
+      // The account was disabled or deleted: end every session it has.
       await supabase.auth.signOut();
       const email = data?.claims?.email;
       const ref = await referenceFor(typeof email === "string" ? email : null);

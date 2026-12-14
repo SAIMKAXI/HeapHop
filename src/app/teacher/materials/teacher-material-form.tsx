@@ -14,7 +14,7 @@ export function TeacherMaterialForm({ error }: { error?: string }) {
       <header className="mb-7 mt-5">
         <p className="text-sm font-semibold tracking-wide text-accent">PRIVATE TEACHING MATERIALS</p>
         <h1 className="mt-2 text-3xl font-bold">Upload a material</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Add a lab manual, reading, C++ example or text handout to your private library. Sharing is a separate step.</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Add a lab manual, reading or C++ example to your private library. Sharing is a separate step.</p>
       </header>
       {error && <Banner kind="error">{error}</Banner>}
       <form action={uploadTeacherMaterial} className="space-y-5 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-teacher-material-form>
@@ -37,9 +37,9 @@ export function TeacherMaterialForm({ error }: { error?: string }) {
         <div>
           <label htmlFor="material-file" className="mb-1.5 block text-sm font-semibold">File</label>
           <input id="material-file" name="file" type="file" required
-            accept=".pdf,.docx,.cpp,.cc,.cxx,.h,.hpp,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            accept=".pdf,.docx,.cpp,.cc,.cxx,.h,.hpp"
             className={field} data-material-file />
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Allowed: PDF, DOCX, C++ source/header and TXT. Maximum size: {TEACHER_MATERIAL_MAX_BYTES / 1024 / 1024} MiB. The file is private until you share it with your classroom.</p>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">Allowed: PDF, DOCX and C++ source or header files. Maximum size: {TEACHER_MATERIAL_MAX_BYTES / 1024 / 1024} MiB. The file is private until you share it with your classroom.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={button}>Upload privately</button>
