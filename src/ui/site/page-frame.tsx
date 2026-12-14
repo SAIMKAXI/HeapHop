@@ -59,51 +59,51 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 size-72 rounded-full bg-accent/5 blur-3xl" />
 
         <div className="relative mx-auto max-w-6xl">
-          <div className="grid gap-12 border-b border-card-border pb-10 sm:pb-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] xl:gap-20">
-            <div className="max-w-md">
-              <a href="/" aria-label="HeapHop home" className="group inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+          <div className="flex flex-col gap-6 border-b border-card-border pb-9 sm:flex-row sm:items-center sm:justify-between sm:pb-10">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <a href="/" aria-label="HeapHop home" className="group inline-flex w-fit items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
                 <span className="grid size-12 place-items-center rounded-2xl border border-card-border bg-background/60 shadow-sm transition-colors group-hover:border-accent/40">
                   <Logo size={32} />
                 </span>
                 <span className="text-xl font-bold tracking-tight text-foreground">HeapHop</span>
               </a>
 
-              <p className="mt-5 max-w-sm text-[15px] leading-7 text-muted-foreground">
+              <p className="max-w-sm text-[15px] leading-7 text-muted-foreground">
                 Made by Cyber Security students at Air University.
               </p>
-
-              {EXTENSION_LINK && (
-                <a
-                  href={EXTENSION_LINK.href}
-                  className="mt-6 inline-flex min-h-11 items-center rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  Get the VS Code extension
-                </a>
-              )}
             </div>
 
-            <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3 sm:gap-x-12 xl:gap-x-14">
-              {FOOTER_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted">{group.title}</h2>
-                  <ul className="mt-4 space-y-2.5">
-                    {group.links.map((link) => (
-                      <li key={link.href}>
-                        <a
-                          href={link.href}
-                          aria-current={link.page && current === link.page ? "page" : undefined}
-                          className="inline-flex min-h-10 min-w-10 items-center gap-2 text-[15px] leading-6 text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                        >
-                          {link.page && current === link.page && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                          {link.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
+            {EXTENSION_LINK && (
+              <a
+                href={EXTENSION_LINK.href}
+                className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Get the VS Code extension
+              </a>
+            )}
           </div>
+
+          <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-10 gap-y-9 border-b border-card-border py-9 sm:grid-cols-3 sm:gap-x-14 sm:py-11">
+            {FOOTER_GROUPS.map((group) => (
+              <div key={group.title}>
+                <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted">{group.title}</h2>
+                <ul className="mt-4 space-y-2.5">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        aria-current={link.page && current === link.page ? "page" : undefined}
+                        className="inline-flex min-h-10 min-w-10 items-center gap-2 text-[15px] leading-6 text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                      >
+                        {link.page && current === link.page && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
 
           <div className="flex flex-col gap-3 pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>HeapHop <span aria-hidden>·</span> Air University</span>
