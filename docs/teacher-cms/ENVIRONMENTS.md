@@ -21,7 +21,7 @@ When a test-project slot is legitimately available without changing existing pro
    - `TEACHER_CMS_SUPABASE_ACCESS_TOKEN`: a Supabase access token for CI.
    - `TEACHER_CMS_SUPABASE_DB_PASSWORD`: the test database password.
    - `TEACHER_CMS_SUPABASE_PROJECT_ID`: the dedicated test project's project ref.
-3. The workflow `.github/workflows/teacher-cms-staging.yml` runs only on `feat/teacher-cms-modules-1-8`. It skips while the secrets are absent and refuses the known production ref.
+3. The hosted-test-project deploy workflow (`teacher-cms-staging.yml`) was removed once the module branch merged. Apply migrations to the test project with the Supabase CLI if you need it again.
 
 ## Vercel Preview deployment
 
@@ -44,7 +44,6 @@ In the test project's Auth redirect URL allow-list, add the Preview origin's `/a
 
 - `teacher-cms-database.yml` uses disposable PostgreSQL 17 for focused workspace/RLS behavior tests.
 - `teacher-cms-local-supabase.yml` runs all migrations and schema/security assertions against a fresh local Supabase stack in CI.
-- `teacher-cms-staging.yml` can deploy migrations only to the dedicated hosted test project and skips while its secrets are absent.
 - Vercel Preview is the isolated application deployment. No additional paid Vercel environment is required.
 - Never commit database passwords, access tokens, secret keys, or `.env` files.
 

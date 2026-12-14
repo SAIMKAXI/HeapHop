@@ -19,6 +19,7 @@
     "build:standalone": "node scripts/build-standalone.mjs",
     "webview:check": "node scripts/webview-check.mjs",
     "e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.mjs\"",
+    "e2e:full-lessons": "HEAPHOP_FULL_LESSONS=1 node --test --test-concurrency=1 tests/e2e/lessons.test.mjs",
     "perf": "node scripts/perf.mjs",
     "audit": "npm audit --audit-level=moderate"
   },

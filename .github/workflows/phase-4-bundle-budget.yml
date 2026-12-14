@@ -1,23 +1,6 @@
 name: Phase 4 route JavaScript budget
 
 on:
-  push:
-    branches:
-      - perf/phase-4-bundle-budget
-      - main
-    paths:
-      - .github/workflows/phase-4-bundle-budget.yml
-      - scripts/bundle-report.mjs
-      - scripts/compare-bundle-reports.mjs
-      - scripts/browser.mjs
-      - tests/e2e/harness.mjs
-      - tests/e2e/fake-supabase.mjs
-      - tests/e2e/lazy-loading.test.mjs
-      - src/app/**
-      - src/runtime/**
-      - src/ui/**
-      - package.json
-      - package-lock.json
   pull_request:
     branches:
       - main
