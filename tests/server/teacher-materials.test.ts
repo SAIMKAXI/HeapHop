@@ -103,6 +103,7 @@ test("metadata can be checked before the bytes arrive; sizes read as KB or MiB",
   assert.equal(ok.metadata?.mimeType, "application/pdf");
   assert.match(validateTeacherMaterialMetadata({ title: "Heaps", description: "", fileName: "heap.txt", fileSize: 20 }).errors.file ?? "", /Only PDF/);
   assert.match(validateTeacherMaterialMetadata({ title: "Heaps", description: "", fileName: "big.pdf", fileSize: 11 * 1024 * 1024 }).errors.file ?? "", /10 MiB/);
+  assert.equal(formatBytes(0), "0 KB");
   assert.equal(formatBytes(500), "1 KB");
   assert.equal(formatBytes(3.4 * 1024 * 1024), "3.4 MiB");
   assert.equal(formatBytes(200 * 1024 * 1024), "200 MiB");

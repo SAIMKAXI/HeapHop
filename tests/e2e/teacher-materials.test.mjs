@@ -59,6 +59,7 @@ test("a teacher uploads a private .cpp file and deletes it: it leaves the list a
   const before = await (await fetch(env.supabase().origin + "/__test/storage")).json();
   assert.equal(before.objects.length, 1);
 
+  await page.click("[data-teacher-material] [data-delete-material-confirm] summary");
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-teacher-material] [data-delete-material]")]);
   assert.equal(await page.$("[data-teacher-material]"), null, "the file is gone from the list");
   const after = await (await fetch(env.supabase().origin + "/__test/storage")).json();

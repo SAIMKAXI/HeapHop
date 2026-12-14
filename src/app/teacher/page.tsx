@@ -23,6 +23,7 @@ export default async function TeacherPage({
     { data: workspace, error: workspaceError },
     { data: lessons, error: lessonsError },
     { data: materials, error: materialsError },
+    { data: classrooms },
   ] = await Promise.all([
     supabase.from("teacher_workspaces").select("created_at").eq("teacher_id", viewer.id).maybeSingle(),
     supabase.from("teacher_lessons")
@@ -31,7 +32,9 @@ export default async function TeacherPage({
     supabase.from("teacher_materials")
       .select("id, title, description, file_name, file_extension, mime_type, size_bytes, shared_at, created_at")
       .order("created_at", { ascending: false }),
+    supabase.rpc("teacher_classrooms_overview"),
   ]);
+  const rooms = (classrooms ?? []) as { archived_at: string | null; pending_count: number }[];
 
   if (workspaceError || !workspace) {
     if (workspaceError) console.warn(`[teacher] workspace-read: ${workspaceError.code ?? "error"}`);
@@ -49,12 +52,14 @@ export default async function TeacherPage({
     : ok === "deleted" ? "Lesson draft deleted."
     : ok === "uploaded" ? "Material added to your private library."
     : ok === "deletedMaterial" ? "Material deleted."
-    : error ? (error === "rate" ? "Too many changes. Try again later." : "That workspace change could not be completed.")
     : undefined;
+  const problem = error ? (error === "rate" ? "Too many changes. Try again later." : "That workspace change could not be completed.") : undefined;
 
   return <><LiveRefresh /><ForgetNotice /><TeacherView
     fullName={viewer.fullName}
-    workspaceCreatedAt={workspace.created_at}
+    classroomCount={rooms.length}
+    pendingCount={rooms.filter((r) => !r.archived_at).reduce((sum, r) => sum + Number(r.pending_count ?? 0), 0)}
+    error={problem}
     lessons={(lessons ?? []) as TeacherLessonRecord[]}
     materials={(materials ?? []) as TeacherMaterialRecord[]}
     notice={notice}

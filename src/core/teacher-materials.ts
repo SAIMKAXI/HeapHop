@@ -6,6 +6,7 @@ export const TEACHER_STORAGE_QUOTA_BYTES = 200 * 1024 * 1024;
 
 /** "3.4 MiB", "820 KB": sizes as shown to teachers. */
 export function formatBytes(bytes: number): string {
+  if (bytes <= 0) return "0 KB";
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MiB`;
   return `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 }

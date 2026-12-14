@@ -6,6 +6,7 @@ import { Banner } from "@/ui/auth/form-bits";
 import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
 import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
+import { TeacherNav } from "@/ui/teacher/teacher-nav";
 
 const fieldClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
 const labelClass = "mb-1.5 block text-sm font-semibold";
@@ -25,6 +26,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
   return (
     <div className="flex min-h-dvh flex-col bg-background" data-teacher-lesson-editor>
       <AppHeader />
+      <TeacherNav current={lesson ? undefined : "lesson"} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:py-12">
         <a href="/teacher" className="text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← My Lessons</a>
         <header className="mt-5 mb-7">

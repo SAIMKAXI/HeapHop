@@ -7,6 +7,7 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TOPICS, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
 import { finishMaterialUpload, prepareMaterialUpload, type UploadFinish, type UploadStart } from "@/server/actions/teacher-materials";
+import { TeacherNav } from "@/ui/teacher/teacher-nav";
 
 const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent";
 const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:opacity-60";
@@ -58,6 +59,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
 
   return <div className="flex min-h-dvh flex-col bg-background">
     <AppHeader />
+    <TeacherNav current="upload" />
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
       <a href="/teacher" className="text-sm text-muted-foreground hover:text-accent">← Teacher workspace</a>
       <header className="mb-7 mt-5">
