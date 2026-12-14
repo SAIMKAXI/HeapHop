@@ -127,3 +127,26 @@ test("a teacher can have at most five classrooms, archived ones included; deleti
   assert.deepEqual(page.errors, []);
   await context.close();
 });
+
+test("a student's page shows the approval without a reload", async () => {
+  const teacher = await signedInPage(TEACHER);
+  const student = await signedInPage(SECOND_STUDENT);
+  await go(teacher.page, "/teacher/classroom");
+  const room = await teacher.page.$eval("[data-classroom-list] [data-classroom-card]", (a) => new URL(a.href).pathname);
+  await go(teacher.page, room);
+  const code = (await text(teacher.page, "[data-classroom-code]")).trim();
+  await go(student.page, "/classroom");
+  await student.page.type("#classroom-join-code", code);
+  await submit(student.page, "[data-student-classroom] form button[type=submit]", /Request sent/);
+  await student.page.$eval("#classroom-join-code", (el) => el.blur());
+
+  await go(teacher.page, room);
+  await submit(teacher.page, "[data-join-requests] [data-approve-request]", /Request approved/);
+
+  // The student comes back to the tab: the page refreshes itself.
+  const url = student.page.url();
+  await student.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await student.page.waitForSelector("[data-enrolled-classroom]", { timeout: 15000 });
+  assert.equal(student.page.url(), url, "no navigation or reload happened");
+  for (const c of [teacher.context, student.context]) await c.close();
+});

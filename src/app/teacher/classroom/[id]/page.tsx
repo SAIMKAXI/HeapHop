@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
@@ -43,12 +44,12 @@ export default async function TeacherClassroomPage({ params, searchParams }: {
   const sharedMaterials = new Set((materialShares.data ?? []).map((row) => row.material_id as string));
   const query = await searchParams;
   const notice = Object.keys(NOTICES).find((key) => query[key] === "1");
-  return <TeacherClassroomDetailView
+  return <><LiveRefresh /><TeacherClassroomDetailView
     classroom={classroom}
     members={(rosters.data ?? []).filter((row: { classroom_id: string }) => row.classroom_id === id)}
     requests={(requests.data ?? []).filter((row: { classroom_id: string }) => row.classroom_id === id)}
     lessons={(lessons.data ?? []).map((l) => ({ id: l.id, title: l.title, shared: sharedLessons.has(l.id) }))}
     materials={(materials.data ?? []).map((m) => ({ ...m, shared: sharedMaterials.has(m.id) }))}
     notice={notice ? NOTICES[notice] : undefined}
-    error={classroomErrorMessage(typeof query.error === "string" ? query.error : undefined)} />;
+    error={classroomErrorMessage(typeof query.error === "string" ? query.error : undefined)} /></>;
 }

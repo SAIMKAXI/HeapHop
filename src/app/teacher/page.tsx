@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
@@ -48,11 +49,11 @@ export default async function TeacherPage({
     : query.error ? "That workspace change could not be completed."
     : undefined;
 
-  return <TeacherView
+  return <><LiveRefresh /><TeacherView
     fullName={viewer.fullName}
     workspaceCreatedAt={workspace.created_at}
     lessons={(lessons ?? []) as TeacherLessonRecord[]}
     materials={(materials ?? []) as TeacherMaterialRecord[]}
     notice={notice}
-  />;
+  /></>;
 }

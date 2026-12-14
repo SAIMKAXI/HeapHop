@@ -174,3 +174,20 @@ export function deleteSnippet(id: string) {
     return { tab: s.tab, codes, snippets: s.snippets.filter((x) => x.id !== id) };
   });
 }
+
+/**
+ * Opens a program someone shared (a teacher's .cpp file) as one of the student's own programs.
+ * Opening the same file again reuses its program instead of making a copy each time.
+ */
+export function openSharedProgram(title: string, code: string): string {
+  const name = title.trim().slice(0, MAX_TITLE) || "Shared program";
+  const body = code.slice(0, MAX_SOURCE_CHARS);
+  const existing = snapshot().snippets.find((s) => s.title === name && codeOf(snapshot(), s.id) === body);
+  if (existing) {
+    openTab(existing.id);
+    return existing.id;
+  }
+  const id = createSnippet();
+  update((s) => ({ ...s, snippets: s.snippets.map((x) => (x.id === id ? { ...x, title: name } : x)), codes: { ...s.codes, [id]: body } }));
+  return id;
+}

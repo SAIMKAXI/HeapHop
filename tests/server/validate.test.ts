@@ -76,7 +76,8 @@ test("session cookies are httpOnly, Secure and SameSite; the CSP allows only thi
   // With Supabase configured, the browser may reach only the one-time upload path for teacher files.
   const withStorage = contentSecurityPolicy("n", { supabase: "https://abc.supabase.co/" });
   assert.match(withStorage, /connect-src 'self' https:\/\/abc\.supabase\.co\/storage\/v1\/object\/upload\/sign\/teacher-materials\/;/);
-  assert.doesNotMatch(withStorage.split(";").filter((d) => !d.includes("connect-src")).join(";"), /supabase/);
+  assert.match(withStorage, /frame-src 'self' https:\/\/abc\.supabase\.co\/storage\/v1\/object\/sign\/teacher-materials\/;/);
+  assert.doesNotMatch(withStorage.split(";").filter((d) => !d.includes("connect-src") && !d.includes("frame-src")).join(";"), /supabase/);
 });
 
 test("the teacher CMS Preview refuses missing, mismatched, or production Supabase targets", () => {

@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
 import { requireViewer } from "@/server/session";
@@ -69,5 +70,5 @@ export default async function StudentClassroomPage({ searchParams }: {
   const noticeKey = Object.keys(NOTICES).find((key) => query[key] === "1");
   const errorKey = typeof query.error === "string" ? query.error : undefined;
   const notice = noticeKey ? NOTICES[noticeKey] : errorKey ? { kind: "error" as const, text: ERRORS[errorKey] ?? "That classroom action could not be completed." } : undefined;
-  return <StudentClassroomView classrooms={classrooms} pending={pending} lessons={lessons} materials={materials} notice={notice} />;
+  return <><LiveRefresh /><StudentClassroomView classrooms={classrooms} pending={pending} lessons={lessons} materials={materials} notice={notice} /></>;
 }

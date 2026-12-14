@@ -120,3 +120,44 @@ test("the owner can edit and delete their private draft", async () => {
   assert.deepEqual(page.errors, []);
   await context.close();
 });
+
+test("a typed lesson starts at the program's beginning and shows each checkpoint only when the run reaches it", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  await page.setViewport({ width: 1400, height: 900 });
+  await page.goto(env.origin() + "/teacher/lessons/new", { waitUntil: "load" });
+  await page.type("#lesson-title", "Typed checkpoints");
+  await page.$eval("#lesson-code", (el) => { el.value = ""; });
+  await page.type("#lesson-code", [
+    "#include <iostream>", "using namespace std;", "", "struct Node {", "    int data;", "    Node* next;", "};", "",
+    "int main() {", "    Node* head = nullptr;", "    Node* a = new Node();", "    a->data = 1;", "    a->next = nullptr;",
+    "    head = a;", "    cout << head->data << endl;", "    return 0;", "}", "",
+  ].join("\n"));
+  for (const [line, text] of [["11", "A node is made."], ["14", "head now points at it."]]) {
+    await page.click("[data-add-checkpoint]");
+    const rows = await page.$$("[data-checkpoint-row]");
+    await (await rows.at(-1).$('input[name="checkpointLine"]')).type(line);
+    await (await rows.at(-1).$('textarea[name="checkpointText"]')).type(text);
+  }
+  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }), page.click("[data-save-lesson]")]);
+  const id = await page.$eval("[data-teacher-lesson]", (el) => el.getAttribute("data-teacher-lesson"));
+  await page.goto(env.origin() + `/teacher/lessons/${id}/preview`, { waitUntil: "load" });
+  await page.waitForSelector("[data-lesson-card]", { timeout: 20000 });
+  const card = () => page.$eval("[data-lesson-card]", (el) => el.textContent ?? "");
+
+  // The run sits at its first step, with an introduction instead of checkpoint 1.
+  assert.ok(await page.$("[data-lesson-intro]"), "the lesson opens on its introduction");
+  assert.doesNotMatch(await card(), /A node is made/);
+  assert.match(await card(), /0 \/ 2/);
+
+  // Start runs to checkpoint 1.
+  await page.click("[data-lesson-next]");
+  await page.waitForFunction(() => /A node is made/.test(document.querySelector("[data-lesson-card]")?.textContent ?? ""), { timeout: 15000 });
+  assert.match(await card(), /1 \/ 2/);
+
+  // Stepping back by hand before line 11 brings the introduction back.
+  await page.click('button[aria-label="Go to first step"]');
+  await page.waitForSelector("[data-lesson-intro]");
+  assert.doesNotMatch(await card(), /A node is made/);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
