@@ -52,7 +52,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
     setPhase({ kind: "saving" });
     const done: UploadFinish = await finishMaterialUpload({ ...fields, materialId: start.materialId }).catch(() => ({ error: "The file was sent but could not be checked. Try again." }));
     if (!done.ok) return setPhase({ kind: "error", message: done.error ?? "The upload could not be completed." });
-    router.push("/teacher?uploaded=1");
+    router.push(done.next ?? "/teacher");
     router.refresh();
   }
 

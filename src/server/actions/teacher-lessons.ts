@@ -1,4 +1,5 @@
 "use server";
+import { withNotice } from "@/server/notice";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -42,7 +43,7 @@ export async function createTeacherLesson(
   }
 
   revalidatePath("/teacher");
-  redirect("/teacher?created=1");
+  redirect(withNotice("/teacher", "created"));
 }
 
 export async function updateTeacherLesson(
@@ -85,7 +86,7 @@ export async function updateTeacherLesson(
 
   revalidatePath("/teacher");
   revalidatePath(`/teacher/lessons/${lessonId}/edit`);
-  redirect("/teacher?updated=1");
+  redirect(withNotice("/teacher", "updated"));
 }
 
 export async function deleteTeacherLesson(form: FormData): Promise<void> {
@@ -93,10 +94,10 @@ export async function deleteTeacherLesson(form: FormData): Promise<void> {
   if (viewer.role !== "teacher") redirect("/teacher");
 
   const lessonId = form.get("lessonId");
-  if (!isUuid(lessonId)) redirect("/teacher?error=1");
+  if (!isUuid(lessonId)) redirect(withNotice("/teacher", "error:failed"));
 
   try {
-    if (!(await allow("teacherDeleteLesson", viewer.id))) redirect("/teacher?error=1");
+    if (!(await allow("teacherDeleteLesson", viewer.id))) redirect(withNotice("/teacher", "error:failed"));
     const { data, error } = await (await serverSupabase()).from("teacher_lessons")
       .delete()
       .eq("id", lessonId)
@@ -105,14 +106,14 @@ export async function deleteTeacherLesson(form: FormData): Promise<void> {
       .maybeSingle();
     if (error || !data) {
       if (error) console.warn(`[teacher] lesson-delete: ${error.code ?? "error"}`);
-      redirect("/teacher?error=1");
+      redirect(withNotice("/teacher", "error:failed"));
     }
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
     console.warn(`[teacher] lesson-delete: ${(error as Error).name}`);
-    redirect("/teacher?error=1");
+    redirect(withNotice("/teacher", "error:failed"));
   }
 
   revalidatePath("/teacher");
-  redirect("/teacher?deleted=1");
+  redirect(withNotice("/teacher", "deleted"));
 }

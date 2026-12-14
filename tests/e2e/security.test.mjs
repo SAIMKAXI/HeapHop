@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runCode, setupBrowser, textOf } from "./harness.mjs";
+import { learnHref } from "./share-code.mjs";
 
 const { newPage } = setupBrowser();
-const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/supported", "/learn?lesson=array-stack"];
+const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/supported", learnHref("lesson", "array-stack")];
 
 /** Counts CSP violations from the very start of every page load. */
 async function watchViolations(page) {
@@ -70,7 +71,7 @@ test("injected markup cannot run script: inline handlers and scripts without the
 });
 
 test("lesson code is read-only: no edit box, and typing changes nothing", async () => {
-  const page = await newPage({ path: "/learn?lesson=array-stack", ready: "[data-lesson-card]" });
+  const page = await newPage({ path: learnHref("lesson", "array-stack"), ready: "[data-lesson-card]" });
   const editable = await page.$$eval("textarea, input:not([type=range]):not([type=checkbox]), [contenteditable='true'], [contenteditable='']", (els) => els.length);
   assert.equal(editable, 0, "nothing on a lesson page accepts typed code");
   const code = () => page.$$eval("[data-source-line]", (lines) => lines.map((l) => l.textContent).join("\n"));
@@ -85,7 +86,7 @@ test("lesson code is read-only: no edit box, and typing changes nothing", async 
 });
 
 test("a lesson address with script in it shows the lesson list, and runs nothing", async () => {
-  const page = await newPage({ path: "/learn?lesson=%3Cimg%20src%3Dx%20onerror%3Dwindow.__pwned%3D1%3E", ready: "header" });
+  const page = await newPage({ path: "/learn?v=%3Cimg%20src%3Dx%20onerror%3Dwindow.__pwned%3D1%3E", ready: "header" });
   await new Promise((r) => setTimeout(r, 500));
   assert.equal(await page.evaluate(() => window.__pwned), undefined);
   assert.equal(await page.$("img[src='x']"), null, "the address is never turned into HTML");

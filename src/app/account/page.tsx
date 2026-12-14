@@ -6,7 +6,7 @@ import { AccountForms } from "./account-forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function AccountPage() {
   const viewer = await requireViewer("/account");
   const staff = viewer.role === "teacher" || viewer.role === "admin";
   const [{ data: factors }, universities] = await Promise.all([(await serverSupabase()).auth.mfa.listFactors(), listUniversities()]);
@@ -26,7 +26,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       mfaFactorId={factor?.id ?? null}
       recoveryCodesLeft={recoveryCodesLeft}
       mfaRequired={staff}
-      mfaPrompt={staff && !factor && (await searchParams).mfa === "required"}
+      mfaPrompt={staff && !factor}
       continueTo={viewer.role === "admin" ? "/admin" : viewer.role === "teacher" ? "/teacher" : null}
     />
   );

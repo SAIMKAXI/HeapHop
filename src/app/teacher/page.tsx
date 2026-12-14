@@ -1,3 +1,5 @@
+import { noticeParts, readNotice } from "@/server/notice";
+import { ForgetNotice } from "@/ui/site/forget-notice";
 import { LiveRefresh } from "@/ui/site/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
@@ -41,15 +43,16 @@ export default async function TeacherPage({
   }
 
   const query = await searchParams;
-  const notice = query.created === "1" ? "Private lesson draft created."
-    : query.updated === "1" ? "Lesson draft saved."
-    : query.deleted === "1" ? "Lesson draft deleted."
-    : query.uploaded === "1" ? "Material added to your private library."
-    : query.deletedMaterial === "1" ? "Material deleted."
-    : query.error ? "That workspace change could not be completed."
+  const { ok, error } = noticeParts(readNotice(query.n));
+  const notice = ok === "created" ? "Private lesson draft created."
+    : ok === "updated" ? "Lesson draft saved."
+    : ok === "deleted" ? "Lesson draft deleted."
+    : ok === "uploaded" ? "Material added to your private library."
+    : ok === "deletedMaterial" ? "Material deleted."
+    : error ? (error === "rate" ? "Too many changes. Try again later." : "That workspace change could not be completed.")
     : undefined;
 
-  return <><LiveRefresh /><TeacherView
+  return <><LiveRefresh /><ForgetNotice /><TeacherView
     fullName={viewer.fullName}
     workspaceCreatedAt={workspace.created_at}
     lessons={(lessons ?? []) as TeacherLessonRecord[]}

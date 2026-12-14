@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixture, runCode, snapshot, stepTo, textOf, setupBrowser } from "./harness.mjs";
+import { learnHref } from "./share-code.mjs";
 
 const { newPage } = setupBrowser();
 
@@ -100,7 +101,7 @@ test("the program's output so far is shown and grows step by step", async () => 
 });
 
 test("a crash keeps every earlier step and ends on an explained error", async () => {
-  const page = await newPage({ path: "/learn?example=forgot-null", ready: ".hh-canvas" });
+  const page = await newPage({ path: learnHref("example", "forgot-null"), ready: ".hh-canvas" });
   assert.match(await textOf(page, "[data-trace-status]"), /Program crashed/);
   await page.click("[title='Go to last step']");
   assert.match(await textOf(page, "[data-explanation]"), /stops here/);

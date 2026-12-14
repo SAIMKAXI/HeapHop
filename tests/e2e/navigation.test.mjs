@@ -56,7 +56,7 @@ test("inside Learn, Back goes one step at a time: lesson → topic → Learn →
   assert.equal(where(page), "/learn/linked-lists");
   await page.click("[data-lesson]");
   await page.waitForSelector("[data-lesson-card]");
-  assert.match(where(page), /^\/learn\/linked-lists\?lesson=/);
+  assert.match(where(page), /^\/learn\/linked-lists\?v=[0-9a-z]{7}$/);
   assert.equal(await back(page), "/learn/linked-lists");
   assert.equal(await back(page), "/learn");
   assert.equal(await back(page), "/");

@@ -1,3 +1,5 @@
+import { noticeParts, readNotice } from "@/server/notice";
+import { ForgetNotice } from "@/ui/site/forget-notice";
 import { LiveRefresh } from "@/ui/site/live-refresh";
 import { notFound } from "next/navigation";
 import { MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
@@ -67,8 +69,7 @@ export default async function StudentClassroomPage({ searchParams }: {
 
   const pending = ((pendingResult.data ?? []) as PendingRequest[]);
   const query = await searchParams;
-  const noticeKey = Object.keys(NOTICES).find((key) => query[key] === "1");
-  const errorKey = typeof query.error === "string" ? query.error : undefined;
-  const notice = noticeKey ? NOTICES[noticeKey] : errorKey ? { kind: "error" as const, text: ERRORS[errorKey] ?? "That classroom action could not be completed." } : undefined;
-  return <><LiveRefresh /><StudentClassroomView classrooms={classrooms} pending={pending} lessons={lessons} materials={materials} notice={notice} /></>;
+  const { ok: noticeKey, error: errorKey } = noticeParts(readNotice(query.n));
+  const notice = noticeKey && Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : errorKey ? { kind: "error" as const, text: ERRORS[errorKey] ?? "That classroom action could not be completed." } : undefined;
+  return <><LiveRefresh /><ForgetNotice /><StudentClassroomView classrooms={classrooms} pending={pending} lessons={lessons} materials={materials} notice={notice} /></>;
 }

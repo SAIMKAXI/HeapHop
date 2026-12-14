@@ -1,3 +1,5 @@
+import { noticeParts, readNotice } from "@/server/notice";
+import { ForgetNotice } from "@/ui/site/forget-notice";
 import { LiveRefresh } from "@/ui/site/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
@@ -14,8 +16,8 @@ export default async function TeacherClassroomsPage({ searchParams }: {
   if (viewer.role !== "teacher") notFound();
   const { data, error } = await (await serverSupabase()).rpc("teacher_classrooms_overview");
   if (error) notFound();
-  const query = await searchParams;
-  return <><LiveRefresh /><TeacherClassroomListView classrooms={(data ?? []) as ClassroomSummary[]}
-    notice={query.deleted === "1" ? "Classroom deleted. Your lessons and files are still in your workspace." : undefined}
-    error={classroomErrorMessage(typeof query.error === "string" ? query.error : undefined)} /></>;
+  const notice = noticeParts(readNotice((await searchParams).n));
+  return <><LiveRefresh /><ForgetNotice /><TeacherClassroomListView classrooms={(data ?? []) as ClassroomSummary[]}
+    notice={notice.ok === "deleted" ? "Classroom deleted. Your lessons and files are still in your workspace." : undefined}
+    error={classroomErrorMessage(notice.error)} /></>;
 }

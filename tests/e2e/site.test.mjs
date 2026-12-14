@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setupBrowser, textOf } from "./harness.mjs";
+import { learnHref, shareCode } from "./share-code.mjs";
 
 const { newPage, origin } = setupBrowser();
 const PAGES = ["/", "/learn", "/editor", "/faq", "/about", "/privacy", "/terms", "/supported"];
@@ -80,21 +81,24 @@ test("Learn: opening a lesson changes the address, Back returns to its topic, an
   const page = await newPage({ path: "/learn/binary-search-trees", ready: "[data-lesson]" });
   await page.click("[data-lesson='build-a-bst']");
   await page.waitForSelector("[data-lesson-card]");
-  assert.equal(new URL(page.url()).search, "?lesson=build-a-bst");
+  assert.equal(new URL(page.url()).search, `?v=${shareCode("lesson", "build-a-bst")}`, "the address holds a short code, not the lesson's name");
   assert.match(await textOf(page, "[data-back]"), /Binary search trees/, "Back names the topic");
   await page.goBack();
   await page.waitForSelector("[data-topic='bst']");
   assert.equal(new URL(page.url()).pathname, "/learn/binary-search-trees");
   assert.equal(new URL(page.url()).search, "");
 
-  await page.goto(origin() + "/learn?lesson=search-a-bst");
+  await page.goto(origin() + learnHref("lesson", "search-a-bst"));
   await page.waitForSelector("[data-lesson-card]");
   await page.click("[data-back]");
   await page.waitForSelector("[data-topic-grid]");
   assert.equal(new URL(page.url()).pathname, "/learn");
   assert.equal(new URL(page.url()).search, "");
 
-  await page.goto(origin() + "/learn?lesson=no-such-lesson");
-  assert.match(await page.waitForSelector("[data-run-error]").then((e) => e.evaluate((x) => x.textContent)), /no lesson called "no-such-lesson"/);
+  // Old-style and made-up addresses open nothing.
+  await page.goto(origin() + "/learn?lesson=search-a-bst");
+  await page.waitForSelector("[data-topic-grid]");
+  await page.goto(origin() + "/learn?v=zzzzzzz");
+  assert.match(await page.waitForSelector("[data-run-error]").then((e) => e.evaluate((x) => x.textContent)), /doesn't lead to a lesson/);
   assert.deepEqual(page.errors, []);
 });
