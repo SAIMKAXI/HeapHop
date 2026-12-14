@@ -1,4 +1,4 @@
-import { LiveRefresh } from "@/ui/site/live-refresh";
+import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
 import { requireViewer } from "@/server/session";

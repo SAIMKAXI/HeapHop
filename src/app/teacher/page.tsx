@@ -1,4 +1,4 @@
-import { LiveRefresh } from "@/ui/site/live-refresh";
+import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
