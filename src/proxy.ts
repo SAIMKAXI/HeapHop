@@ -186,6 +186,9 @@ export async function proxy(request: NextRequest) {
           const rows = await profileResponse.json() as ProfileRecord[];
           profile = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
           profileState = Array.isArray(rows) ? (profile ? "found" : "missing") : "unknown";
+        } else if (profileResponse.status === 401 || profileResponse.status === 403) {
+          // The database refused this session (revoked, expired or invalid): it is over, not a hiccup.
+          profileState = "missing";
         }
       } catch {
         // A failed account-status read must never grant access to a protected route.
