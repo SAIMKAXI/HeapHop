@@ -1,19 +1,10 @@
 // The frame of every page that is read rather than used: header, content, footer.
-// Content stays readable and the shared footer gives its navigation room to breathe.
+// Content stays readable; the shared footer is one compact strip of links.
 import type { ReactNode } from "react";
 import { AppHeader } from "./app-header";
 import { Logo } from "./logo";
 import { ScrollReveal } from "./scroll-reveal";
 import { FOOTER_LINKS, type SitePage } from "./links";
-
-const FOOTER_GROUPS = [
-  { title: "Explore", labels: ["Learn", "Editor", "Supported C++"] },
-  { title: "Project", labels: ["About", "FAQ"] },
-  { title: "Information", labels: ["Privacy", "Terms"] },
-].map(({ title, labels }) => ({
-  title,
-  links: FOOTER_LINKS.filter(({ label }) => labels.includes(label)),
-}));
 
 const EXTENSION_LINK = FOOTER_LINKS.find(({ label }) => label === "VS Code extension");
 
@@ -54,62 +45,45 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
           </article>
         ) : children}
       </main>
-      <footer data-site-footer className="relative overflow-hidden border-t border-card-border bg-card px-5 pb-7 pt-12 sm:pb-8 sm:pt-16">
+      <footer data-site-footer className="relative border-t border-card-border bg-card px-5 py-5 sm:py-6">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
-        <div aria-hidden className="pointer-events-none absolute -left-24 -top-28 size-72 rounded-full bg-accent/5 blur-3xl" />
-
-        <div className="relative mx-auto max-w-6xl">
-          <div className="flex flex-col gap-6 border-b border-card-border pb-9 sm:flex-row sm:items-center sm:justify-between sm:pb-10">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-              <a href="/" aria-label="HeapHop home" className="group inline-flex w-fit items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-                <span className="grid size-12 place-items-center rounded-2xl border border-card-border bg-background/60 shadow-sm transition-colors group-hover:border-accent/40">
-                  <Logo size={32} />
-                </span>
-                <span className="text-xl font-bold tracking-tight text-foreground">HeapHop</span>
-              </a>
-
-              <p className="max-w-sm text-[15px] leading-7 text-muted-foreground">
-                Made by Cyber Security students at Air University.
-              </p>
-            </div>
-
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+          <div className="flex items-center justify-between gap-4 lg:justify-start">
+            <a href="/" aria-label="HeapHop home" className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+              <Logo size={24} />
+              <span className="font-bold tracking-tight text-foreground">HeapHop</span>
+            </a>
             {EXTENSION_LINK && (
-              <a
-                href={EXTENSION_LINK.href}
-                className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-xl border border-accent/30 bg-accent-dim px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                Get the VS Code extension
+              <a href={EXTENSION_LINK.href}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-accent/30 bg-accent-dim px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden">
+                VS Code extension
               </a>
             )}
           </div>
 
-          <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-10 gap-y-9 border-b border-card-border py-9 sm:grid-cols-3 sm:gap-x-14 sm:py-11">
-            {FOOTER_GROUPS.map((group) => (
-              <div key={group.title}>
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted">{group.title}</h2>
-                <ul className="mt-4 space-y-2.5">
-                  {group.links.map((link) => (
-                    <li key={link.href}>
-                      <a
-                        href={link.href}
-                        aria-current={link.page && current === link.page ? "page" : undefined}
-                        className="inline-flex min-h-10 min-w-10 items-center gap-2 text-[15px] leading-6 text-muted-foreground transition-colors hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                      >
-                        {link.page && current === link.page && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <nav aria-label="Footer navigation">
+            <ul className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-0">
+              {FOOTER_LINKS.filter((link) => link !== EXTENSION_LINK).map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} aria-current={link.page && current === link.page ? "page" : undefined}
+                    className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          <div className="flex flex-col gap-3 pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>HeapHop <span aria-hidden>·</span> Air University</span>
-            <span>Learn C++ by seeing how it works.</span>
-          </div>
+          {EXTENSION_LINK && (
+            <a href={EXTENSION_LINK.href}
+              className="hidden min-h-10 shrink-0 items-center rounded-lg border border-accent/30 bg-accent-dim px-3 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex">
+              Get the VS Code extension
+            </a>
+          )}
         </div>
+        <p className="mx-auto mt-2 max-w-6xl text-xs text-muted">
+          Made by Cyber Security students at Air University <span aria-hidden>·</span> Learn C++ by seeing how it works.
+        </p>
       </footer>
       <ScrollReveal />
     </div>

@@ -20,9 +20,13 @@ test("an active teacher can open the private workspace and sees a separate My Le
   const response = await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
   assert.equal(response?.status(), 200);
   await page.waitForSelector("[data-teacher-workspace]");
-  assert.match(await page.$eval("h1", (el) => el.textContent ?? ""), /Teacher workspace/);
-  assert.equal(await page.$eval("[data-my-lessons] h2", (el) => el.textContent), "My Lessons");
-  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /will not appear in HeapHop's official Learn library/);
+  assert.match(await page.$eval("h1", (el) => el.textContent ?? ""), /Welcome, Test/);
+  assert.equal(await page.$eval("[data-my-lessons] h2", (el) => el.textContent?.trim()), "My lessons");
+  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /No lessons yet/);
+  // One row of icon tabs reaches every part of the workspace.
+  assert.deepEqual(await page.$$eval("[data-teacher-nav-item]", (items) => items.map((a) => a.textContent)), ["Workspace", "Classrooms", "New lesson", "Upload file"]);
+  assert.equal(await page.$eval("[data-teacher-nav-item][aria-current=page]", (a) => a.getAttribute("data-teacher-nav-item")), "workspace");
+  assert.equal(await page.$$eval("[data-workspace-stat]", (cards) => cards.length), 4);
 
   await page.click("[data-profile-button]");
   await page.waitForSelector("[data-teacher-portal-link]");

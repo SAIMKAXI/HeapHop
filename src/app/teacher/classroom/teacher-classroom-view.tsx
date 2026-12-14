@@ -5,6 +5,7 @@ import {
   setClassroomArchived, shareTeacherLesson, shareTeacherMaterial,
 } from "@/server/actions/teacher-classroom";
 import { describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS } from "@/core/classrooms";
+import { TeacherNav } from "@/ui/teacher/teacher-nav";
 
 export type ClassroomSummary = {
   classroom_id: string; name: string; join_code: string; join_code_expires_at: string | null;
@@ -30,6 +31,7 @@ function ExpirySelect({ id, defaultDays = 7 }: { id: string; defaultDays?: numbe
 function Shell({ children, back }: { children: React.ReactNode; back: { href: string; label: string } }) {
   return <div className="flex min-h-dvh flex-col bg-background" data-teacher-classroom>
     <AppHeader />
+    <TeacherNav current="classrooms" />
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
       <a href={back.href} className="text-sm text-muted-foreground hover:text-accent">← {back.label}</a>
       {children}
