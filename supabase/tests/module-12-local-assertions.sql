@@ -97,8 +97,9 @@ insert into auth.sessions (id, user_id) values
   ('0e000000-0000-4000-8000-000000000001', 'f6666666-6666-4666-8666-666666666666'),
   ('0e000000-0000-4000-8000-000000000002', 'f6666666-6666-4666-8666-666666666666'),
   ('0e000000-0000-4000-8000-000000000003', 'a1111111-1111-4111-8111-111111111111');
-insert into auth.mfa_factors (user_id) values
-  ('f6666666-6666-4666-8666-666666666666'), ('a1111111-1111-4111-8111-111111111111');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values
+  (gen_random_uuid(), 'f6666666-6666-4666-8666-666666666666', 'm12 admin', 'totp', 'verified', now(), now()),
+  (gen_random_uuid(), 'a1111111-1111-4111-8111-111111111111', 'm12 teacher', 'totp', 'verified', now(), now());
 
 -- Only an admin in a two-factor session may create codes.
 begin;
