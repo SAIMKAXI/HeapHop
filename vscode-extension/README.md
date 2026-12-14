@@ -85,10 +85,11 @@ network access and no account.
 
 ## The website
 
-HeapHop is also a website, with guided lessons on lists and trees:
-[heaphop.vercel.app](https://heaphop.vercel.app).
-
-## About
+HeapHop is also a website: 51 guided lessons across nine modules (sorting, linked lists, stacks,
+queues, binary search trees, AVL trees, heaps and graphs), an editor, and classrooms where
+teachers share lessons and files with their students:
+[heaphop.vercel.app](https://heaphop.vercel.app). A C++ file a teacher shares there opens
+straight in the website's editor.
 
 ## Help and feedback
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6
+
+- Rebuilt with the current HeapHop visualizer.
+- README: describes the website's lessons and classrooms, and removes an empty section.
+
 ## 1.1.5
 
 - Accepts the default `unordered_map<Key, Value>` and `unordered_set<Key>` type spellings in the
