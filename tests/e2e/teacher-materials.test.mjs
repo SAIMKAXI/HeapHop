@@ -163,3 +163,25 @@ test("a shared C++ file opens straight in the editor as one of the reader's prog
   assert.deepEqual(page.errors, []);
   await context.close();
 });
+
+test("after a file is deleted in one tab, another open tab drops it without a reload", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  const id = await upload(page, "Twice open", "twice.cpp", "int main() { return 0; }\n");
+  const other = await context.newPage();
+  await other.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await other.evaluate(() => { window.__sameDocument = true; });
+  const row = `[data-teacher-material="${id}"]`;
+  assert.ok(await other.$(row));
+
+  await page.bringToFront();
+  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await page.click(`${row} [data-delete-material-confirm] summary`);
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`${row} [data-delete-material]`)]);
+  assert.match(await page.$eval("[data-banner=ok]", (el) => el.textContent ?? ""), /Material deleted/);
+
+  await other.bringToFront();
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await other.waitForFunction((r) => !document.querySelector(r), { timeout: 15000 }, row);
+  assert.equal(await other.evaluate(() => window.__sameDocument), true, "no reload happened");
+  await context.close();
+});

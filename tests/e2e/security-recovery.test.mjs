@@ -142,3 +142,18 @@ test("if the account can't be read for a moment, the visitor sees 'try again' an
   assert.equal(new URL(p.url()).pathname, "/teacher", "the session survived the outage");
   await context.close();
 });
+
+test("a session the database refuses (401) is signed out, not shown the 'try again' page", async () => {
+  const context = await env.browser().createBrowserContext();
+  await logIn(context, env.origin(), TEACHER);
+  const p = await page(context);
+  await env.supabase().profilesDown(401);
+  try {
+    await go(p, "/teacher");
+    assert.equal(new URL(p.url()).pathname, "/login");
+    assert.equal(await p.$("[data-unavailable]"), null);
+  } finally {
+    await env.supabase().profilesDown(false);
+  }
+  await context.close();
+});

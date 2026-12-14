@@ -197,8 +197,11 @@ export function startFakeSupabase() {
     if (p === "/__test/users" && req.method === "POST") return send(200, userJson(addUser(json)));
     if (p === "/__test/reset" && req.method === "POST") { limits.clear(); return send(200, {}); }
     if (p === "/__test/storage") return send(200, { objects: [...storageObjects.keys()] });
-    if (p === "/__test/profiles-down" && req.method === "POST") { profilesDown = Boolean(json.down); return send(200, {}); }
-    if (profilesDown && p === "/rest/v1/profiles" && req.method === "GET") return send(503, { message: "temporarily unavailable" });
+    // down: true answers 503 (an outage); a number answers with that status (e.g. 401, a refused session).
+    if (p === "/__test/profiles-down" && req.method === "POST") { profilesDown = json.down; return send(200, {}); }
+    if (profilesDown && p === "/rest/v1/profiles" && req.method === "GET") {
+      return typeof profilesDown === "number" ? send(profilesDown, { code: "PGRST301", message: "JWT expired" }) : send(503, { message: "temporarily unavailable" });
+    }
     if (p === "/__test/lesson" && req.method === "POST") {
       const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
       const now = new Date().toISOString();

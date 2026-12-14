@@ -53,7 +53,12 @@ export default async function TeacherPage({
     : ok === "uploaded" ? "Material added to your private library."
     : ok === "deletedMaterial" ? "Material deleted."
     : undefined;
-  const problem = error ? (error === "rate" ? "Too many changes. Try again later." : "That workspace change could not be completed.") : undefined;
+  const problem = !error ? undefined
+    : error === "deleteRate" ? "You can delete at most 10 files an hour, and that limit is reached. The file was not deleted. Try again later."
+    : error === "deleteGone" ? "That file was already deleted."
+    : error === "deleteFailed" ? "The file could not be deleted, so it is still in your library. Try again; if it keeps happening, tell the HeapHop team."
+    : error === "rate" ? "Too many changes. Try again later."
+    : "That workspace change could not be completed.";
 
   return <><LiveRefresh /><ForgetNotice /><TeacherView
     fullName={viewer.fullName}
