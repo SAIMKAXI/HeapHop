@@ -20,6 +20,8 @@ interface LessonCardProps {
   onClose: () => void;
   /** Placement classes from the visualizer (where the card sits on a phone held sideways). */
   className?: string;
+  /** The lesson has an introduction before its first stop (current = -1), so Back can return to it. */
+  allowIntro?: boolean;
 }
 
 const primary = "inline-flex whitespace-nowrap min-h-10 items-center justify-center lg:min-h-0 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-40";
@@ -67,8 +69,9 @@ function PredictionBlock({ checkpoint, onReveal }: { checkpoint: ResolvedCheckpo
   );
 }
 
-export function LessonCard({ resolved, current, travelling, onGo, onReveal, onClose, className = "" }: LessonCardProps) {
+export function LessonCard({ resolved, current, travelling, onGo, onReveal, onClose, className = "", allowIntro = false }: LessonCardProps) {
   const { lesson, checkpoints, problems } = resolved;
+  const intro = current < 0;
   const checkpoint = checkpoints[current];
   const last = current >= checkpoints.length - 1;
   const [folded, setFolded] = useState(false);
@@ -78,7 +81,7 @@ export function LessonCard({ resolved, current, travelling, onGo, onReveal, onCl
       <header className="flex items-center justify-between gap-2 px-4 py-1 lg:py-2">
         <h3 className="truncate text-xs font-bold uppercase tracking-wider text-accent">Lesson · {lesson.title}</h3>
         <span className="flex shrink-0 items-center gap-2">
-          <span className="text-xs tabular-nums text-muted-foreground" data-lesson-progress>{Math.min(current + 1, checkpoints.length)} / {checkpoints.length}</span>
+          <span className="text-xs tabular-nums text-muted-foreground" data-lesson-progress>{Math.max(0, Math.min(current + 1, checkpoints.length))} / {checkpoints.length}</span>
           <button
             type="button"
             data-lesson-fold
@@ -96,7 +99,14 @@ export function LessonCard({ resolved, current, travelling, onGo, onReveal, onCl
         <>
           <div className="min-h-0 flex-1 overflow-y-auto border-t border-card-border px-4 py-3">
             {problems.length > 0 && <p className="mb-2 text-xs text-warning">This lesson has a problem: {problems[0]}</p>}
-            {!checkpoint ? (
+            {intro && !travelling ? (
+              <div data-lesson-intro>
+                {lesson.summary && <p className="text-sm leading-relaxed"><RichText text={lesson.summary} /></p>}
+                <p className="mt-1 text-sm text-muted-foreground">
+                  The program is at its start. Press <span className="font-semibold text-foreground">Next</span> to run to the first stop, or step through it yourself.
+                </p>
+              </div>
+            ) : !checkpoint && !travelling ? (
               <p className="text-sm text-muted-foreground">This lesson has no steps.</p>
             ) : travelling ? (
               <p className="text-sm italic text-muted-foreground" data-lesson-travelling>Running to the next stop…</p>
@@ -109,8 +119,8 @@ export function LessonCard({ resolved, current, travelling, onGo, onReveal, onCl
           <footer className="flex items-center justify-between border-t border-card-border px-4 py-2">
             <button type="button" className={secondary} onClick={onClose}>End lesson</button>
             <div className="flex gap-2">
-              <button type="button" className={secondary} disabled={current <= 0 || travelling} onClick={() => onGo(current - 1)}>Back</button>
-              <button type="button" data-lesson-next className={primary} disabled={last || travelling} onClick={() => onGo(current + 1)}>{last ? "Finished" : "Next"}</button>
+              <button type="button" className={secondary} disabled={current < 0 || (current === 0 && !allowIntro) || travelling} onClick={() => onGo(current - 1)}>Back</button>
+              <button type="button" data-lesson-next className={primary} disabled={last || travelling} onClick={() => onGo(current + 1)}>{last ? "Finished" : intro ? "Start" : "Next"}</button>
             </div>
           </footer>
         </>

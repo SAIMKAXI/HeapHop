@@ -50,6 +50,12 @@ interface VisualizerProps {
   embedded?: EmbeddedOptions;
   /** When given, the lesson card guides the student through its checkpoints. */
   lesson?: Lesson;
+  /**
+   * Start the lesson at the program's first step with an introduction, and show each checkpoint
+   * only once the run reaches it (teacher-written lessons). Without it the lesson opens on its
+   * first checkpoint.
+   */
+  lessonFromStart?: boolean;
   /** Optional host status panel shown directly below the site header. */
   banner?: ReactNode;
   /** The site page this run belongs to, and the words on the button that returns there. */
@@ -58,19 +64,21 @@ interface VisualizerProps {
   onBack: () => void;
 }
 
-export function Visualizer({ trace, lesson, banner, current: page, backLabel, onBack, embedded }: VisualizerProps) {
+export function Visualizer({ trace, lesson, lessonFromStart = false, banner, current: page, backLabel, onBack, embedded }: VisualizerProps) {
   // Derived once per trace: events, object names, and where each list node sits.
   const model = useMemo(() => new TraceModel(trace), [trace]);
   const plan = useMemo(() => planLists(trace), [trace]);
   const resolved = useMemo(() => (lesson ? resolveLesson(lesson, model) : null), [lesson, model]);
-  const playback = usePlayback(trace, resolved?.checkpoints[0]?.step ?? Math.max(0, Math.min(embedded?.initialStep ?? 0, trace.steps.length - 1)));
+  const fromStart = Boolean(lessonFromStart && resolved);
+  const playback = usePlayback(trace, fromStart ? 0 : resolved?.checkpoints[0]?.step ?? Math.max(0, Math.min(embedded?.initialStep ?? 0, trace.steps.length - 1)));
   const { step, goTo } = playback;
   // One selection (a node, a pointer or a source line) shared by every panel.
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lessonOpen, setLessonOpen] = useState(true);
   // Which half a phone held upright shows. Memory first: it is what the run is for.
   const [tab, setTab] = useState<"code" | "memory">("memory");
-  const [checkpoint, setCheckpoint] = useState(0);
+  // -1: the introduction before the first stop (lessons that start at the beginning).
+  const [checkpoint, setCheckpoint] = useState(fromStart ? -1 : 0);
   const stackRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const middleRef = useRef<HTMLDivElement>(null);
@@ -115,11 +123,25 @@ export function Visualizer({ trace, lesson, banner, current: page, backLabel, on
   );
 
   const goToCheckpoint = (index: number) => {
+    if (index < 0 && fromStart) {
+      setCheckpoint(-1);
+      goTo(0);
+      return;
+    }
     const target = resolved?.checkpoints[index];
     if (!target) return;
     setCheckpoint(index);
     playback.travelTo(target.step);
   };
+  // Stepping or playing by hand: the card shows the last stop the run has reached, so a
+  // checkpoint's words never appear before the program gets there.
+  const reached = useMemo(() => {
+    if (!fromStart || !resolved) return checkpoint;
+    let last = -1;
+    resolved.checkpoints.forEach((cp, i) => { if (cp.step <= step) last = i; });
+    return last;
+  }, [fromStart, resolved, step, checkpoint]);
+  const shownCheckpoint = fromStart && !playback.travelling ? reached : checkpoint;
 
   return (
     <InspectContext.Provider value={inspect}>
@@ -214,7 +236,8 @@ export function Visualizer({ trace, lesson, banner, current: page, backLabel, on
               {resolved && lessonOpen && (
                 <LessonCard
                   resolved={resolved}
-                  current={checkpoint}
+                  current={shownCheckpoint}
+                  allowIntro={fromStart}
                   travelling={playback.travelling}
                   onGo={goToCheckpoint}
                   onReveal={goTo}

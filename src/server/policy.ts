@@ -34,16 +34,19 @@ export function isSafeSupabaseTarget(url: string | undefined): boolean {
 /**
  * The policy for one response. Scripts run only from this site, and an inline script only with
  * this response's nonce ('strict-dynamic' lets those scripts load their own chunks). The browser
- * talks to Supabase only to upload teacher files through one-time links; all auth requests go through
- * our server.
+ * talks to Supabase only to upload teacher files through one-time links and to show a teacher's PDF
+ * through a short-lived signed link; all auth requests go through our server.
  */
 export function contentSecurityPolicy(nonce: string, { dev = false, https = true, captcha = false, supabase = "" } = {}): string {
   // Teacher uploads go from the browser straight to Storage through one-time links, so the browser
   // may call exactly that Storage path (and nothing else on Supabase).
-  const storage = supabase ? ` ${supabase.replace(/\/$/, "")}/storage/v1/object/upload/sign/teacher-materials/` : "";
+  const hc = "https://hcaptcha.com https://*.hcaptcha.com";
+  const base = supabase.replace(/\/$/, "");
+  const storage = supabase ? ` ${base}/storage/v1/object/upload/sign/teacher-materials/` : "";
+  // PDFs open in a frame straight from Storage through short-lived signed links.
+  const frames = supabase ? `frame-src 'self' ${base}/storage/v1/object/sign/teacher-materials/${captcha ? ` ${hc}` : ""}` : captcha ? `frame-src ${hc}` : "";
   // hCaptcha (only when CAPTCHA protection is on): the widget runs in an iframe and talks to
   // hCaptcha; its script is loaded by our own bundle, so 'strict-dynamic' already covers it.
-  const hc = "https://hcaptcha.com https://*.hcaptcha.com";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
@@ -55,7 +58,7 @@ export function contentSecurityPolicy(nonce: string, { dev = false, https = true
     "media-src 'self'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
-    ...(captcha ? [`frame-src ${hc}`] : []),
+    ...(frames ? [frames] : []),
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

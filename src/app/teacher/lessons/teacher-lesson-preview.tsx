@@ -139,6 +139,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
     <Visualizer
       trace={trace}
       lesson={previewLesson.checkpoints.length > 0 ? previewLesson : undefined}
+      lessonFromStart
       current="learn"
       backLabel="Edit draft"
       onBack={() => router.push(editHref)}

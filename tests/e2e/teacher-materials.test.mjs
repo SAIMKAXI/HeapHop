@@ -104,3 +104,61 @@ test("a file whose contents don't match its type is uploaded, checked, refused a
   assert.deepEqual(stored.objects, [], "the refused file is deleted from storage");
   await context.close();
 });
+
+async function upload(page, title, fileName, contents) {
+  const { writeFileSync, mkdtempSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const file = join(mkdtempSync(join(tmpdir(), "hh-")), fileName);
+  writeFileSync(file, contents);
+  await page.goto(env.origin() + "/teacher/materials/new", { waitUntil: "load" });
+  await page.type("#material-title", title);
+  const [chooser] = await Promise.all([page.waitForFileChooser(), page.click("#material-file")]);
+  await chooser.accept([file]);
+  await page.click("[data-teacher-material-form] button[type=submit]");
+  await page.waitForFunction((t) => location.pathname === "/teacher" && document.body.textContent.includes(t), { timeout: 20000 }, title);
+  return page.$eval(`[data-teacher-material]`, (el) => el.getAttribute("data-teacher-material"));
+}
+
+test("a PDF opens read-only in a frame from a short-lived signed link, with a full-screen button", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+  const id = await upload(page, "Heap lecture", "heaps.pdf", pdf);
+  const res = await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
+  const csp = res.headers()["content-security-policy"];
+  const src = await page.$eval("[data-pdf-frame]", (el) => el.getAttribute("src"));
+  assert.match(src, /\/storage\/v1\/object\/sign\/teacher-materials\/.+\.pdf\?token=/);
+  assert.match(csp, /frame-src 'self' http:\/\/127\.0\.0\.1:\d+\/storage\/v1\/object\/sign\/teacher-materials\//, "the page may frame only signed material links");
+  const file = await fetch(src);
+  assert.equal(file.headers.get("content-type"), "application/pdf");
+  assert.equal(await file.text(), pdf);
+  assert.ok(await page.$("[data-fullscreen-toggle]"));
+  assert.match(await page.$eval("[data-viewer-area]", (el) => el.textContent ?? ""), /read-only/);
+
+  // Download goes to a signed link that saves the original under its name.
+  const download = await page.$eval("[data-download-material]", (el) => el.getAttribute("href"));
+  assert.match(download, /download=heaps\.pdf/);
+  const saved = await fetch(download);
+  assert.match(saved.headers.get("content-disposition") ?? "", /attachment; filename="heaps\.pdf"/);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+test("a shared C++ file opens straight in the editor as one of the reader's programs", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  const code = "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 42 << endl;\n    return 0;\n}\n";
+  const id = await upload(page, "Answer program", "answer.cpp", code);
+  await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
+  await page.waitForFunction(() => location.pathname === "/editor", { timeout: 15000 });
+  await page.waitForSelector("textarea[data-code-input]");
+  assert.equal(await page.$eval("textarea[data-code-input]", (el) => el.value), code);
+  assert.match(await page.$eval("body", (el) => el.textContent ?? ""), /Answer program/);
+
+  // Opening it again reuses the same program instead of making copies.
+  await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
+  await page.waitForFunction(() => location.pathname === "/editor", { timeout: 15000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("heaphop.editor.v1") ?? "{}"));
+  assert.equal(saved.snippets.filter((s) => s.title === "Answer program").length, 1);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});

@@ -77,6 +77,7 @@ export function startFakeSupabase() {
   const teacherMaterials = new Map(); // private teacher-owned files (metadata rows)
   const storageObjects = new Map(); // "teacherId/materialId.ext" -> { bytes }
   const uploadTokens = new Map(); // one-time upload token -> object name
+  const readTokens = new Map(); // signed download token -> { name, until }
   const classrooms = new Map(); // id -> { id, teacher_id, name, join_code, join_code_expires_at, archived_at, created_at }
   const memberships = []; // { classroom_id, student_id, joined_at }
   const joinRequests = []; // { classroom_id, student_id, requested_at }
@@ -480,6 +481,28 @@ export function startFakeSupabase() {
       uploadTokens.delete(token);
       storageObjects.set(name, { bytes: raw });
       return reply(200, { Key: "teacher-materials/" + name });
+    }
+    // Signed download links (createSignedUrl): made by a reader, opened by the browser.
+    const readSign = p.match(/^\/storage\/v1\/object\/sign\/teacher-materials\/(.+)$/);
+    if (readSign && req.method === "POST") {
+      const name = decodeURIComponent(readSign[1]);
+      const material = [...teacherMaterials.values()].find((m) => m.storage_path === name);
+      const readable = (isTeacher && name.startsWith(me.id + "/")) || (material && materialShares.some((x) => x.material_id === material.id && studentIn(x.classroom_id)));
+      if (!readable || !storageObjects.has(name)) return send(400, { statusCode: "404", error: "not_found", message: "Object not found" });
+      const token = randomBytes(16).toString("hex");
+      readTokens.set(token, { name, until: Date.now() + Number(json.expiresIn ?? 60) * 1000 });
+      return send(200, { signedURL: `/object/sign/teacher-materials/${name}?token=${token}` });
+    }
+    if (readSign && req.method === "GET") {
+      const name = decodeURIComponent(readSign[1]);
+      const grant = readTokens.get(url.searchParams.get("token") ?? "");
+      const object = storageObjects.get(name);
+      if (!grant || grant.name !== name || grant.until < Date.now() || !object) return send(400, { statusCode: "400", error: "InvalidJWT", message: "invalid signature" });
+      const type = name.endsWith(".pdf") ? "application/pdf" : name.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "text/plain; charset=utf-8";
+      const headers = { "content-type": type };
+      if (url.searchParams.has("download")) headers["content-disposition"] = `attachment; filename="${url.searchParams.get("download") || "file"}"`;
+      res.writeHead(200, headers);
+      return res.end(object.bytes);
     }
     const objectRoute = p.match(/^\/storage\/v1\/object\/teacher-materials(?:\/(.+))?$/);
     if (objectRoute) {
