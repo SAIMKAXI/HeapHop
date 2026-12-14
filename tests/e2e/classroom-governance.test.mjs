@@ -36,7 +36,7 @@ async function text(page, selector) {
 test("an admin without two-factor sign-in must set it up before the dashboard opens", async () => {
   const { context, page } = await signedInPage(NO_MFA_ADMIN);
   await go(page, "/admin");
-  assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/account?mfa=required");
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/account");
   assert.match(await text(page, "[data-mfa-required]"), /must use two-factor authentication/);
   await go(page, "/learn");
   assert.equal(new URL(page.url()).pathname, "/account", "every protected page waits for two-factor setup");
@@ -144,9 +144,10 @@ test("a student's page shows the approval without a reload", async () => {
   await submit(teacher.page, "[data-join-requests] [data-approve-request]", /Request approved/);
 
   // The student comes back to the tab: the page refreshes itself.
-  const url = student.page.url();
+  await student.page.evaluate(() => { window.__sameDocument = true; });
   await student.page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await student.page.waitForSelector("[data-enrolled-classroom]", { timeout: 15000 });
-  assert.equal(student.page.url(), url, "no navigation or reload happened");
+  assert.equal(await student.page.evaluate(() => window.__sameDocument), true, "no reload happened");
+  assert.equal(new URL(student.page.url()).pathname, "/classroom");
   for (const c of [teacher.context, student.context]) await c.close();
 });

@@ -1,4 +1,5 @@
 "use server";
+import { withNotice } from "@/server/notice";
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -21,7 +22,7 @@ import { isUuid } from "@/server/validate";
 //      structure, UTF-8 C++ text) and size, and records it. Anything that fails is deleted.
 
 export interface UploadStart { ok?: boolean; error?: string; materialId?: string; uploadUrl?: string; contentType?: string }
-export interface UploadFinish { ok?: boolean; error?: string }
+export interface UploadFinish { ok?: boolean; error?: string; next?: string }
 
 type UploadFields = { title: unknown; description: unknown; fileName: unknown; fileSize: unknown; topicSlug: unknown };
 
@@ -103,25 +104,25 @@ export async function finishMaterialUpload(fields: UploadFields & { materialId: 
   revalidatePath("/teacher/classroom");
   revalidatePath("/learn");
   revalidatePath("/classroom");
-  return { ok: true };
+  return { ok: true, next: withNotice("/teacher", "uploaded") };
 }
 
 export async function deleteTeacherMaterial(form: FormData): Promise<void> {
   const viewer = await requireViewer("/teacher");
   if (viewer.role !== "teacher") redirect("/teacher");
   const materialId = form.get("materialId");
-  if (!isUuid(materialId)) redirect("/teacher?error=1");
+  if (!isUuid(materialId)) redirect(withNotice("/teacher", "error:failed"));
 
   try {
-    if (!(await allow("teacherDeleteMaterial", viewer.id))) redirect("/teacher?error=rate");
+    if (!(await allow("teacherDeleteMaterial", viewer.id))) redirect(withNotice("/teacher", "error:rate"));
     const supabase = await serverSupabase();
     const { data: material, error: readError } = await supabase.from("teacher_materials")
       .select("id, storage_path").eq("id", materialId).eq("teacher_id", viewer.id).maybeSingle();
-    if (readError || !material) redirect("/teacher?error=1");
+    if (readError || !material) redirect(withNotice("/teacher", "error:failed"));
 
     const { data: deleted, error: deleteError } = await supabase.from("teacher_materials")
       .delete().eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
-    if (deleteError || !deleted) redirect("/teacher?error=1");
+    if (deleteError || !deleted) redirect(withNotice("/teacher", "error:failed"));
 
     const { data: removed, error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
     if (storageError) console.warn("[teacher] material-object-cleanup: " + storageError.name);
@@ -130,12 +131,12 @@ export async function deleteTeacherMaterial(form: FormData): Promise<void> {
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
     console.warn("[teacher] material-delete: " + (error as Error).name);
-    redirect("/teacher?error=1");
+    redirect(withNotice("/teacher", "error:failed"));
   }
 
   revalidatePath("/teacher");
   revalidatePath("/teacher/classroom");
   revalidatePath("/learn");
   revalidatePath("/classroom");
-  redirect("/teacher?deletedMaterial=1");
+  redirect(withNotice("/teacher", "deletedMaterial"));
 }

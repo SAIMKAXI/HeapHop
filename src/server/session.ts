@@ -86,6 +86,6 @@ export async function requireViewer(path: string): Promise<Viewer> {
   if (!viewer) redirect(`/login?next=${encodeURIComponent(path)}`);
   if (!viewer.mfaDone) redirect(`/login/mfa?next=${encodeURIComponent(path)}`);
   if (viewer.mustChangePassword && path !== "/change-password") redirect("/change-password");
-  if (staffNeedsMfa(viewer) && !MFA_SETUP_PATHS.some((p) => p === path)) redirect("/account?mfa=required");
+  if (staffNeedsMfa(viewer) && !MFA_SETUP_PATHS.some((p) => p === path)) redirect("/account");
   return viewer;
 }

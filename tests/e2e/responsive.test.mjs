@@ -6,10 +6,11 @@ import assert from "node:assert/strict";
 import { clickRun } from "../../scripts/browser.mjs";
 import { ADMIN, setupBrowser } from "./harness.mjs";
 import { layoutProblems, SIZES, viewportFor } from "./layout-check.mjs";
+import { learnHref } from "./share-code.mjs";
 
 const env = setupBrowser();
 const origin = () => env.origin();
-const LESSON = "/learn/linked-lists?lesson=walk-a-list";
+const LESSON = learnHref("lesson", "walk-a-list", "/learn/linked-lists");
 
 /** A tab watching for page errors. `who`: the signed-in student (default), a visitor, or the admin. */
 async function tab(who = "student") {

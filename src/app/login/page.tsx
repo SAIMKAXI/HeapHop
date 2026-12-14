@@ -1,3 +1,5 @@
+import { readNotice } from "@/server/notice";
+import { ForgetNotice } from "@/app/_parts/forget-notice";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DISABLED_HEADER } from "@/server/policy";
@@ -9,11 +11,12 @@ export const metadata: Metadata = { title: "Log in", description: "Log in to Hea
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  const notice = q.passwordChanged ? "Your new password is set. Log in to continue." : q.confirmed ? "Your email is confirmed. Log in to start." : undefined;
+  const key = readNotice(q.n);
+  const notice = key === "passwordChanged" ? "Your new password is set. Log in to continue." : key === "confirmed" ? "Your email is confirmed. Log in to start." : undefined;
   // Set only by the proxy, once, right after it signed out an account that was just disabled
   // (never from the address: a link can't make this page say an account is disabled).
   const note = (await headers()).get(DISABLED_HEADER);
   const reference = isReference(note) ? note : null;
   const disabled = note ? { reference, reviewUrl: reviewMailto(reference) } : undefined;
-  return <LoginForm next={safeNext(q.next)} notice={notice} noticeKind="ok" disabled={disabled} captchaSiteKey={process.env.HCAPTCHA_SITE_KEY} />;
+  return <><ForgetNotice /><LoginForm next={safeNext(q.next)} notice={notice} noticeKind="ok" disabled={disabled} captchaSiteKey={process.env.HCAPTCHA_SITE_KEY} /></>;
 }

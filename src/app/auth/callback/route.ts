@@ -1,3 +1,4 @@
+import { withNotice } from "@/server/notice";
 // Email links for sign-up, invitations and password reset land here. Supabase may return
 // a PKCE code (exchanged with the browser session) or a token hash (verified as an email OTP).
 // Support both without changing the existing sign-up and reset flow.
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const rawType = request.nextUrl.searchParams.get("type");
-  const target = new URL("/login?confirmed=1", request.url);
+  const target = new URL(withNotice("/login", "confirmed"), request.url);
 
   try {
     const supabase = await serverSupabase();

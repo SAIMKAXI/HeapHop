@@ -229,7 +229,7 @@ export async function proxy(request: NextRequest) {
     // also refuses their CMS and admin data without an aal2 session.
     const staff = profile.role === "teacher" || profile.role === "admin";
     if (staff && aal?.nextLevel !== "aal2" && path !== "/account" && path !== "/change-password") {
-      return redirectTo("/account?mfa=required");
+      return redirectTo("/account");
     }
     if (isAdminPath && profile.role !== "admin") return notFound();
     // The CMS is only for teacher accounts; admins manage accounts rather than authoring lessons.

@@ -1,4 +1,5 @@
 "use server";
+import { withNotice } from "@/server/notice";
 // Sign-up, login, the MFA step and logout. These run only on the server. Next.js checks that
 // every server action call comes from this site's own pages (Origin must match Host), and the
 // session cookie is SameSite, so another site cannot submit these forms for a visitor (CSRF).
@@ -120,7 +121,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
       next = "/change-password";
     } else if ((profile.role === "teacher" || profile.role === "admin") && aal?.nextLevel !== "aal2") {
       // Staff accounts must set up two-factor sign-in before anything else (see proxy.ts).
-      next = "/account?mfa=required";
+      next = "/account";
     }
   } catch (e) {
     console.warn(`[auth] login: ${(e as Error).name}`);
@@ -181,7 +182,7 @@ export async function redeemRecoveryCode(_prev: FormState, form: FormData): Prom
     return { error: BROKEN };
   }
   // The old authenticator is gone; the account page makes them add a new one before anything else.
-  redirect("/account?mfa=required", RedirectType.replace);
+  redirect("/account", RedirectType.replace);
 }
 
 export async function logOut(): Promise<void> {
@@ -267,7 +268,7 @@ export async function changeTeacherPassword(_prev: FormState, form: FormData): P
     if (result.code === "invalid_password") return { fields: { password: "Choose a stronger password." } };
     if (result.code === "not_required") {
       await supabase.auth.signOut({ scope: "local" });
-      redirect("/login?passwordChanged=1", RedirectType.replace);
+      redirect(withNotice("/login", "passwordChanged"), RedirectType.replace);
     }
     return { error: BROKEN };
   }
@@ -275,5 +276,5 @@ export async function changeTeacherPassword(_prev: FormState, form: FormData): P
   // The current JWT still carries the old app_metadata claim. Remove this local session and
   // require a fresh password login so the next JWT reflects must_change_password=false.
   await supabase.auth.signOut({ scope: "local" });
-  redirect("/login?passwordChanged=1", RedirectType.replace);
+  redirect(withNotice("/login", "passwordChanged"), RedirectType.replace);
 }

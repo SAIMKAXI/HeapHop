@@ -57,7 +57,7 @@ test("a new teacher is told 2FA is required for their account, with no word abou
   await logIn(context, env.origin(), NEW_TEACHER);
   const p = await page(context);
   await go(p, "/teacher");
-  assert.equal(path(p), "/account?mfa=required");
+  assert.equal(path(p), "/account");
   const notice = await textOf(p, "[data-mfa-required]");
   assert.match(notice, /Your account must use two-factor authentication/);
   assert.doesNotMatch(await textOf(p, "main"), /admin/i);
@@ -91,10 +91,10 @@ test("the admin saves recovery codes, then uses one after losing the authenticat
   await q.$eval("#f-recoveryCode", (el) => { el.value = ""; });
   await q.type("#f-recoveryCode", codes[3].toLowerCase());
   await submitAndWait(q, "[data-recovery-form] button[type=submit]");
-  assert.equal(path(q), "/account?mfa=required", "a new authenticator must be set up first");
+  assert.equal(path(q), "/account", "a new authenticator must be set up first");
   assert.ok(await q.$("[data-mfa-start]"), "the old authenticator is gone");
   await go(q, "/admin");
-  assert.equal(path(q), "/account?mfa=required", "the dashboard waits for the new authenticator");
+  assert.equal(path(q), "/account", "the dashboard waits for the new authenticator");
   assert.deepEqual([...p.errors, ...q.errors], []);
   await second.close();
 });
@@ -121,7 +121,7 @@ test("the admin resets a teacher's two-factor sign-in after confirming their own
   await logIn(teacher, env.origin(), LOST_TEACHER);
   const t = await page(teacher);
   await go(t, "/teacher");
-  assert.equal(path(t), "/account?mfa=required");
+  assert.equal(path(t), "/account");
   await teacher.close();
 });
 

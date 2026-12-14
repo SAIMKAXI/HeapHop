@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixture, runCode, setupBrowser, snapshot } from "./harness.mjs";
+import { learnHref } from "./share-code.mjs";
 
 const { newPage } = setupBrowser();
 
@@ -11,7 +12,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 
 for (const lesson of ["insert-at-front", "build-a-bst"]) {
   test(`lesson ${lesson}: at every stop, no node is hidden behind the lesson card`, async () => {
-    const page = await newPage({ path: `/learn?lesson=${lesson}`, ready: "[data-lesson-card]" });
+    const page = await newPage({ path: learnHref("lesson", lesson), ready: "[data-lesson-card]" });
     let checked = 0;
     for (let stop = 0; ; stop++) {
       await page.waitForFunction(() => !document.querySelector("[data-lesson-travelling]"));
@@ -29,7 +30,7 @@ for (const lesson of ["insert-at-front", "build-a-bst"]) {
 }
 
 test("folding the lesson card gives the heap more room, and unfolding brings the lesson back", async () => {
-  const page = await newPage({ path: "/learn?lesson=reverse-a-list", ready: "[data-lesson-card]" });
+  const page = await newPage({ path: learnHref("lesson", "reverse-a-list"), ready: "[data-lesson-card]" });
   const open = (await rect(page, ".hh-canvas")).h;
   await page.click("[data-lesson-fold]");
   assert.equal(await page.$("[data-lesson-text], [data-prediction-result], [data-lesson-next]"), null);
@@ -81,7 +82,7 @@ test("a panel cannot be dragged so wide that the heap disappears", async () => {
 });
 
 test("on a short window the lesson card stays inside the heap panel and never covers the step explanation", async () => {
-  const page = await newPage({ width: 1536, height: 560, path: "/learn?lesson=insert-at-front", ready: "[data-lesson-card]" });
+  const page = await newPage({ width: 1536, height: 560, path: learnHref("lesson", "insert-at-front"), ready: "[data-lesson-card]" });
   await page.click("[data-lesson-next]"); // stop 2 has the longest text
   await page.waitForFunction(() => !document.querySelector("[data-lesson-travelling]"));
   await new Promise((r) => setTimeout(r, 600));

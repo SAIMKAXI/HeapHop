@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, STUDENT, setupBrowser } from "./harness.mjs";
 import { totp } from "./fake-supabase.mjs";
+import { learnHref } from "./share-code.mjs";
 
 const env = setupBrowser({ loggedIn: false });
 const origin = () => env.origin();
@@ -43,7 +44,7 @@ async function logOut(page) {
 
 test("without an account, Learn, the editor and the account page send you to log in; the rest stay open", async () => {
   const page = await freshPage();
-  for (const p of ["/learn", "/editor", "/account", "/change-password", "/learn?lesson=bubble-sort"]) {
+  for (const p of ["/learn", "/editor", "/account", "/change-password", learnHref("lesson", "bubble-sort")]) {
     await page.goto(origin() + p, { waitUntil: "load" });
     assert.equal(new URL(page.url()).pathname, "/login", p);
     assert.equal(new URL(page.url()).searchParams.get("next"), p, p);
@@ -277,16 +278,18 @@ test("admin creates a teacher with a unique initial password, controls the separ
   await page.type("#f-confirm", "Teacher-Private-92!");
   await page.click("[data-teacher-password-change] button[type=submit]");
   await page.waitForFunction(() => location.pathname === "/login");
-  assert.equal(new URL(page.url()).searchParams.get("passwordChanged"), "1");
+  await page.waitForSelector("[data-banner=ok]");
+  assert.match(await page.$eval("[data-banner=ok]", (e) => e.textContent ?? ""), /new password is set/);
+  await page.waitForFunction(() => location.search === "", { timeout: 15000 });
 
   await submitLogin(page, teacher, "/teacher");
   assert.equal(new URL(page.url()).pathname, "/login", "the initial password no longer works");
   assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
   await submitLogin(page, { ...teacher, password: "Teacher-Private-92!" }, "/teacher");
-  assert.equal(path(page), "/account?mfa=required", "after the new password, a teacher must set up two-factor sign-in");
+  assert.equal(path(page), "/account", "after the new password, a teacher must set up two-factor sign-in");
   assert.ok(await page.$("[data-mfa-required]"), "the account page explains why");
   await page.goto(origin() + "/teacher", { waitUntil: "load" });
-  assert.equal(path(page), "/account?mfa=required", "the workspace stays closed until two-factor sign-in is on");
+  assert.equal(path(page), "/account", "the workspace stays closed until two-factor sign-in is on");
   await page.click("[data-mfa-start]");
   await page.waitForSelector("[data-mfa-qr]");
   const secret = await page.$eval("[data-account-mfa] code", (c) => c.textContent);
@@ -405,7 +408,7 @@ test("forgot password: one plain answer for any email, then the emailed link let
   assert.equal(new URL(page.url()).pathname, "/learn");
 
   const reused = await fetch(`${origin()}/auth/callback?code=${code}`, { redirect: "manual" });
-  assert.match(reused.headers.get("location") ?? "", /\/login\?confirmed=1/, "a used link can't sign anyone in again");
+  assert.match(reused.headers.get("location") ?? "", /\/login\?n=[A-Za-z0-9_-]+$/, "a used link can't sign anyone in again");
   await page.close();
 });
 

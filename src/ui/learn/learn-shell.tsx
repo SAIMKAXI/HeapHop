@@ -10,20 +10,18 @@ import { LESSONS } from "@content/lessons";
 import type { RunFn } from "@/ui/editor/editor-shell";
 import { PageFrame } from "@/ui/site/page-frame";
 import { LazyVisualizer } from "@/ui/visualizer/lazy-visualizer";
-import { backToList, hrefOf, usePick, type Pick } from "./address";
+import { backToList, hrefOf, usePick, type PickRef } from "./address";
+import { shareCode } from "@/core/share-code";
 import { LearnHome } from "./learn-home";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import { TopicPage } from "./topic-page";
 import { topicBySlug } from "./topics";
 
-async function programOf(pick: Pick): Promise<{ code: string; input: string; lesson?: Lesson }> {
-  if (pick.kind === "example") {
-    const example = EXAMPLES.find((e) => e.id === pick.id);
-    if (!example) throw new Error(`There is no example called "${pick.id}".`);
-    return { code: example.code, input: "" };
-  }
-  const entry = LESSONS.find((l) => l.id === pick.id);
-  if (!entry) throw new Error(`There is no lesson called "${pick.id}".`);
+async function programOf(pick: PickRef): Promise<{ code: string; input: string; lesson?: Lesson }> {
+  const example = EXAMPLES.find((e) => shareCode("example", e.id) === pick.code);
+  if (example) return { code: example.code, input: "" };
+  const entry = LESSONS.find((l) => shareCode("lesson", l.id) === pick.code);
+  if (!entry) throw new Error("This link doesn't lead to a lesson or example. Go back to Learn and choose one.");
   const lesson = await entry.load();
   return { code: lesson.code, input: lesson.input ?? "", lesson };
 }
