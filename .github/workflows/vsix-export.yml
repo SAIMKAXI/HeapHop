@@ -1,0 +1,28 @@
+# Temporary: builds the extension exactly like check.yml and prints it (base64) to the log.
+name: vsix-export
+on:
+  push:
+    branches: [tmp/vsix-1.1.6]
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: vscode-extension
+      - run: npm run check
+        working-directory: vscode-extension
+      - run: npm run package
+        working-directory: vscode-extension
+      - run: |
+          sha256sum heaphop.vsix
+          echo "VSIX-BEGIN"
+          base64 -w 0 heaphop.vsix
+          echo
+          echo "VSIX-END"
+        working-directory: vscode-extension
