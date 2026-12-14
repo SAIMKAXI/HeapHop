@@ -1,5 +1,14 @@
 export const TEACHER_MATERIAL_BUCKET = "teacher-materials";
-export const TEACHER_MATERIAL_MAX_BYTES = 20 * 1024 * 1024;
+/** Largest file a teacher can upload (the bucket and the database refuse anything bigger). */
+export const TEACHER_MATERIAL_MAX_BYTES = 10 * 1024 * 1024;
+/** Total size of all files one teacher can store. */
+export const TEACHER_STORAGE_QUOTA_BYTES = 200 * 1024 * 1024;
+
+/** "3.4 MiB", "820 KB": sizes as shown to teachers. */
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MiB`;
+  return `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
+}
 
 export const TEACHER_MATERIAL_TOPICS = [
   { value: "sorting", label: "Sorting & Big-O" }, { value: "lists", label: "Linked lists" },
@@ -76,13 +85,41 @@ function validateFileBytes(extension: TeacherMaterialExtension, bytes: Uint8Arra
   }
 }
 
+export interface TeacherMaterialMetadata {
+  title: string;
+  description: string;
+  fileName: string;
+  extension: TeacherMaterialExtension;
+  mimeType: TeacherMaterialMime;
+  sizeBytes: number;
+  topicSlug: TeacherMaterialTopic | null;
+}
+
+/**
+ * Checks everything about an upload except the bytes: the title, description, file name,
+ * extension, size and Learn module. Used before the browser uploads the file.
+ */
+export function validateTeacherMaterialMetadata(input: {
+  title: unknown;
+  description: unknown;
+  fileName: unknown;
+  fileSize: unknown;
+  topicSlug?: unknown;
+}): { values: { title: string; description: string }; errors: TeacherMaterialFieldErrors; metadata?: TeacherMaterialMetadata } {
+  const result = validateTeacherMaterial({ ...input, bytes: null });
+  if (!result.input) return { values: result.values, errors: result.errors };
+  const { title, description, fileName, extension, mimeType, sizeBytes, topicSlug } = result.input;
+  return { values: result.values, errors: result.errors, metadata: { title, description, fileName, extension, mimeType, sizeBytes, topicSlug } };
+}
+
 /** Validates file content and metadata; browser-supplied MIME types are never trusted. */
 export function validateTeacherMaterial(input: {
   title: unknown;
   description: unknown;
   fileName: unknown;
   fileSize: unknown;
-  bytes: Uint8Array;
+  /** The file's bytes, or null to check only the metadata. */
+  bytes: Uint8Array | null;
   topicSlug?: unknown;
 }): TeacherMaterialValidation {
   const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
@@ -112,12 +149,12 @@ export function validateTeacherMaterial(input: {
   if (topicSlug && !TEACHER_MATERIAL_TOPIC_VALUES.has(topicSlug)) errors.file = "Choose a valid Learn module or keep this file in your private library.";
   if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
     || input.fileSize < 1 || input.fileSize > TEACHER_MATERIAL_MAX_BYTES)) {
-    errors.file = "Files must be between 1 byte and 20 MiB.";
+    errors.file = "Files must be between 1 byte and 10 MiB.";
   }
-  if (!errors.file && input.bytes.byteLength !== input.fileSize) {
+  if (!errors.file && input.bytes && input.bytes.byteLength !== input.fileSize) {
     errors.file = "The uploaded file size did not match its contents.";
   }
-  if (!errors.file && extension && !validateFileBytes(extension, input.bytes)) {
+  if (!errors.file && extension && input.bytes && !validateFileBytes(extension, input.bytes)) {
     errors.file = extension === "pdf" ? "That file does not appear to be a valid PDF."
       : extension === "docx" ? "That file does not appear to be a valid DOCX document."
       : "The C++ file must contain valid UTF-8 text without binary control characters.";
@@ -132,7 +169,7 @@ export function validateTeacherMaterial(input: {
       title, description, fileName, extension,
       mimeType: spec.mimeType,
       sizeBytes: input.fileSize as number,
-      bytes: input.bytes,
+      bytes: input.bytes ?? new Uint8Array(),
       topicSlug: topicSlug as TeacherMaterialTopic | null,
     },
   };

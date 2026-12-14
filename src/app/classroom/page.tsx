@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
 import { StudentClassroomView, type StudentClassroom, type StudentLesson, type StudentMaterial, type PendingRequest } from "./student-classroom-view";
@@ -14,7 +15,11 @@ const NOTICES: Record<string, { kind: "ok" | "error"; text: string }> = {
 };
 const ERRORS: Record<string, string> = {
   code: "That join code is invalid, has expired, or belongs to an archived classroom.",
-  full: "That classroom has too many pending requests. Ask your teacher to review them first.",
+  busy: "That classroom has too many pending requests. Ask your teacher to review them first.",
+  full: `That classroom is full: it already has ${MAX_CLASSROOM_STUDENTS} students.`,
+  three: `You're already in ${MAX_STUDENT_CLASSROOMS} classrooms, the most at one time. You can join another once one of them is archived or you leave one.`,
+  attempts: `You've used all ${MAX_JOIN_REQUESTS} requests for that classroom. Ask your teacher in person.`,
+  wait: `Your last request to that classroom was rejected. You can ask again ${REJECTION_WAIT_HOURS} hours after the rejection.`,
   rate: "Too many attempts. Try again later.",
   role: "Only student accounts can join classrooms.",
 };

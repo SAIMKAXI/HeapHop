@@ -63,7 +63,7 @@ export default function TermsPage() {
         <Section title="Teacher-uploaded materials">
           <p>
             Only active teacher accounts can upload teaching materials. Supported files are PDF, DOCX and C++ source/header
-            files, with a maximum size of 20 MiB per file. Uploads are stored in private storage and remain private unless
+            files, with a maximum size of 10 MiB per file and 200 MiB per teacher. Uploads are stored in private storage and remain private unless
             the teacher explicitly shares them with a classroom; only students enrolled in that classroom can then open them.
           </p>
           <p>

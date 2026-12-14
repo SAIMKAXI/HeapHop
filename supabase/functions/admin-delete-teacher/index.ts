@@ -39,8 +39,10 @@ Deno.serve(async (request: Request) => {
   const targetId = input.targetId;
   const confirmEmail = input.confirmEmail;
   const receiverId = input.receiverId;
+  // With no other active teacher to receive the content, the admin may delete everything instead.
+  const deleteEverything = input.deleteEverything === true && receiverId === undefined;
   if (typeof targetId !== "string" || !UUID.test(targetId) ||
-      typeof receiverId !== "string" || !UUID.test(receiverId) || receiverId === targetId ||
+      (!deleteEverything && (typeof receiverId !== "string" || !UUID.test(receiverId) || receiverId === targetId)) ||
       typeof confirmEmail !== "string" || !confirmEmail.trim() || confirmEmail.length > 254) {
     return reply({ ok: false, code: "invalid_request" }, 400);
   }
@@ -77,16 +79,28 @@ Deno.serve(async (request: Request) => {
     return reply({ ok: false, code: "email_mismatch" }, 400);
   }
 
-  // The departing teacher's classrooms (with their students), lessons and files go to this
-  // active teacher before anything is deleted.
-  const { data: receiver, error: receiverError } = await admin.from("profiles")
-    .select("role, disabled").eq("id", receiverId).maybeSingle();
-  if (receiverError) {
-    console.error("[admin-delete-teacher] receiver-check:", receiverError.code ?? "error");
-    return reply({ ok: false, code: "server_error" }, 500);
-  }
-  if (!receiver || receiver.role !== "teacher" || receiver.disabled) {
-    return reply({ ok: false, code: "receiver_invalid" }, 400);
+  if (deleteEverything) {
+    // Allowed only when nobody could receive the content.
+    const { count, error: othersError } = await admin.from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "teacher").eq("disabled", false).neq("id", targetId);
+    if (othersError) {
+      console.error("[admin-delete-teacher] other-teachers:", othersError.code ?? "error");
+      return reply({ ok: false, code: "server_error" }, 500);
+    }
+    if ((count ?? 0) > 0) return reply({ ok: false, code: "receiver_required" }, 400);
+  } else {
+    // The departing teacher's classrooms (with their students), lessons and files go to this
+    // active teacher before anything is deleted.
+    const { data: receiver, error: receiverError } = await admin.from("profiles")
+      .select("role, disabled").eq("id", receiverId).maybeSingle();
+    if (receiverError) {
+      console.error("[admin-delete-teacher] receiver-check:", receiverError.code ?? "error");
+      return reply({ ok: false, code: "server_error" }, 500);
+    }
+    if (!receiver || receiver.role !== "teacher" || receiver.disabled) {
+      return reply({ ok: false, code: "receiver_invalid" }, 400);
+    }
   }
 
   const bucket = await rateLimitBucket(secretKey, "adminDeleteTeacher", userData.user.id);
@@ -110,8 +124,10 @@ Deno.serve(async (request: Request) => {
   }
 
   // Move classrooms and lessons in one database call. Re-running after a partial failure is safe:
-  // anything already moved no longer belongs to the departing teacher.
-  const { error: transferError } = await admin.rpc("admin_transfer_teacher_records", {
+  // anything already moved no longer belongs to the departing teacher. When everything is being
+  // deleted, nothing moves: deleting the Auth user below removes the classrooms, lessons and file
+  // rows with it, and the Storage clean-up removes the files.
+  const { error: transferError } = deleteEverything ? { error: null } : await admin.rpc("admin_transfer_teacher_records", {
     p_source: targetId, p_receiver: receiverId, p_actor: userData.user.id,
   });
   if (transferError) {
@@ -120,7 +136,7 @@ Deno.serve(async (request: Request) => {
   }
 
   // Move each file into the receiving teacher's folder, then point its row at the new path.
-  const { data: materials, error: materialsError } = await admin.from("teacher_materials")
+  const { data: materials, error: materialsError } = deleteEverything ? { data: [], error: null } : await admin.from("teacher_materials")
     .select("id, file_extension").eq("teacher_id", targetId);
   if (materialsError) {
     console.error("[admin-delete-teacher] transfer-list:", materialsError.code ?? "error");
@@ -184,7 +200,7 @@ Deno.serve(async (request: Request) => {
 
   const { error: auditError } = await admin.rpc("service_write_audit", {
     p_actor: userData.user.id, p_action: "teacher.deleted", p_target_type: "account",
-    p_target_id: targetId, p_details: { email: target.email, content_to: receiverId },
+    p_target_id: targetId, p_details: deleteEverything ? { email: target.email, content: "deleted" } : { email: target.email, content_to: receiverId },
   });
   if (auditError) console.error("[admin-delete-teacher] audit:", auditError.code ?? "error");
 

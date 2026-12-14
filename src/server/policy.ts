@@ -34,9 +34,13 @@ export function isSafeSupabaseTarget(url: string | undefined): boolean {
 /**
  * The policy for one response. Scripts run only from this site, and an inline script only with
  * this response's nonce ('strict-dynamic' lets those scripts load their own chunks). The browser
- * never talks to Supabase: all auth requests go through our server, so connect-src stays 'self'.
+ * talks to Supabase only to upload teacher files through one-time links; all auth requests go through
+ * our server.
  */
-export function contentSecurityPolicy(nonce: string, { dev = false, https = true, captcha = false } = {}): string {
+export function contentSecurityPolicy(nonce: string, { dev = false, https = true, captcha = false, supabase = "" } = {}): string {
+  // Teacher uploads go from the browser straight to Storage through one-time links, so the browser
+  // may call exactly that Storage path (and nothing else on Supabase).
+  const storage = supabase ? ` ${supabase.replace(/\/$/, "")}/storage/v1/object/upload/sign/teacher-materials/` : "";
   // hCaptcha (only when CAPTCHA protection is on): the widget runs in an iframe and talks to
   // hCaptcha; its script is loaded by our own bundle, so 'strict-dynamic' already covers it.
   const hc = "https://hcaptcha.com https://*.hcaptcha.com";
@@ -47,7 +51,7 @@ export function contentSecurityPolicy(nonce: string, { dev = false, https = true
     `style-src 'self' 'unsafe-inline'${captcha ? ` ${hc}` : ""}`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws:" : ""}${captcha ? ` ${hc}` : ""}`,
+    `connect-src 'self'${storage}${dev ? " ws:" : ""}${captcha ? ` ${hc}` : ""}`,
     "media-src 'self'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

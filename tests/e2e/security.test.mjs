@@ -31,7 +31,8 @@ test("every page carries a strict Content-Security-Policy with a fresh nonce, an
     assert.match(policy, /object-src 'none'/, path);
     assert.match(policy, /base-uri 'none'/, path);
     assert.match(policy, /frame-ancestors 'none'/, path);
-    assert.match(policy, /connect-src 'self';/, `${path}: the browser only talks to this site`);
+    assert.match(policy, /connect-src 'self'( http:\/\/127\.0\.0\.1:\d+\/storage\/v1\/object\/upload\/sign\/teacher-materials\/)?;/,
+      `${path}: the browser talks only to this site, plus Storage's one-time teacher upload path`);
     const script = policy.split(";").find((d) => d.trim().startsWith("script-src"));
     assert.doesNotMatch(script, /unsafe/, `${path}: no unsafe scripts`);
     const nonce = script.match(/'nonce-([^']+)'/)?.[1];
