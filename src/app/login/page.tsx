@@ -1,5 +1,5 @@
 import { readNotice } from "@/server/notice";
-import { ForgetNotice } from "@/ui/site/forget-notice";
+import { ForgetNotice } from "@/app/_parts/forget-notice";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DISABLED_HEADER } from "@/server/policy";

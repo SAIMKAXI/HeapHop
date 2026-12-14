@@ -1,6 +1,10 @@
+<<<<<<< HEAD
 import { noticeParts, readNotice } from "@/server/notice";
-import { ForgetNotice } from "@/ui/site/forget-notice";
+import { ForgetNotice } from "@/app/_parts/forget-notice";
 import { LiveRefresh } from "@/ui/site/live-refresh";
+=======
+import { LiveRefresh } from "@/app/_parts/live-refresh";
+>>>>>>> fix/broken-features
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
