@@ -3,9 +3,10 @@ name: teacher-cms-local-supabase
 on:
   push:
     branches:
-      - feat/teacher-cms-modules-1-8
-      - fix/teacher-invite-otp-session-isolation
-      - feat/classroom-governance
+      - main
+    paths:
+      - "supabase/**"
+      - ".github/workflows/teacher-cms-local-supabase.yml"
   pull_request:
     branches:
       - main

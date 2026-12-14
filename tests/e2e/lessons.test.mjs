@@ -51,7 +51,11 @@ test("Learn lists the lessons by topic, each on its topic's page", async () => {
   assert.deepEqual((await lessonIndex()).topics, ["sorting:5", "lists:8", "doubly:5", "stacks:5", "queues:4", "bst:8", "avl:4", "heaps:3", "graphs:9"]);
 });
 
-test("every other lesson on the Learn page plays to the end in the browser", async () => {
+// Playing all remaining lessons in a browser takes about 8 minutes. The unit tests already run every
+// lesson and check its questions (tests/core/learn.test.ts), and the lessons with questions below still
+// play in the browser. Run the full playthrough with HEAPHOP_FULL_LESSONS=1 (npm run e2e:full-lessons),
+// or from the "check" workflow's "Run workflow" button with "full lessons" ticked.
+test("every other lesson on the Learn page plays to the end in the browser", { skip: !process.env.HEAPHOP_FULL_LESSONS && "set HEAPHOP_FULL_LESSONS=1 to play every lesson" }, async () => {
   const ids = [...(await lessonIndex()).page.keys()];
   for (const id of ids.filter((x) => x !== "inorder-traversal" && !WITH_QUESTIONS.includes(x))) {
     const page = await newPage(await learn(id));

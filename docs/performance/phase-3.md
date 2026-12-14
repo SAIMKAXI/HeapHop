@@ -38,5 +38,5 @@ Phase 2 reduced the landing page's initial media and visualizer startup work. Ph
 | `src/app/learn/learn-client.tsx` | Switched Learn to the on-demand runtime. |
 | `src/ui/learn/learn-shell.tsx` | Defers visualizer until a lesson trace exists. |
 | `src/app/live-demo-player.tsx` | Defers interpreter orchestration for the landing demo. |
-| `.github/workflows/editor-performance-baseline.yml` | Runs Phase 3 editor benchmarks on the Phase 3 branch. |
+| `.github/workflows/editor-performance-baseline.yml` | Ran Phase 3 editor benchmarks on the Phase 3 branch (removed after the phase merged). |
 | `tests/e2e/lazy-loading.test.mjs` | Added lazy-chunk browser regression. |

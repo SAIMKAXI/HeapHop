@@ -1,14 +1,29 @@
 name: check
 
-# Every push and pull request runs the same command a developer runs
+# Pull requests and pushes to main run the same command a developer runs
 # locally. A red result here means the change must not be merged.
+# Branch pushes are checked through their pull request, so each change runs once,
+# and a newer push cancels the run it replaces.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      full_lessons:
+        description: "Also play every lesson to the end in the browser (adds about 8 minutes)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      HEAPHOP_FULL_LESSONS: ${{ inputs.full_lessons && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
