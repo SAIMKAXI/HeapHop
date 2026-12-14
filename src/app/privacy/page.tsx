@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Privacy policy", description: "What 
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
 // Both links open an email to support; the deletion one has its subject and text filled in.
-const DELETE_EMAIL = supportMailto("Please delete my HeapHop account", "Please delete my HeapHop account and everything stored with it.\n\nI am sending this from the email address of the account.");
+const DELETE_EMAIL = supportMailto("Please delete my HeapHop account", "Please delete my HeapHop account and the personal data stored with it.\n\nI am sending this from the email address of the account.");
 const CONTACT_EMAIL = supportMailto("Question about HeapHop");
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -111,9 +111,11 @@ export default function PrivacyPage() {
             To request account deletion, email us from the email address associated with the account so we can verify the
             request. When a teacher account is deleted, the deletion process first disables access and transfers the
             teacher&apos;s classrooms (with their enrolled students), lessons and uploaded files to another teacher chosen by an
-            administrator, so students keep access to what was shared with them. It then removes any remaining storage objects
-            and deletes the account and workspace. If the transfer or cleanup cannot be completed, the account remains disabled
-            and nothing is deleted until the issue is resolved.
+            administrator, so students keep access to what was shared with them. If no other active teacher exists, the
+            teacher&apos;s classrooms, lessons and files are deleted together with the account instead. It then removes any
+            remaining storage objects and deletes the account and workspace. If the transfer or cleanup cannot be completed,
+            the account remains disabled and nothing is deleted until the issue is resolved. Audit log entries that mention
+            the account are kept until they expire after one year, as described above.
           </p>
           <p>
             Deleting an account does not clear website Editor programs stored locally in browsers on your devices; remove

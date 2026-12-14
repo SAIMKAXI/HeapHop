@@ -6,6 +6,11 @@ HeapHop is used to teach Cyber Security students, so we take reports seriously.
 
 The production application uses layered controls:
 
+- **Staff two-factor sign-in and recovery:** teacher and admin accounts must use an authenticator app. A teacher who loses it is reset by the admin, who must confirm their own current code first; the admin account uses ten one-time recovery codes, stored only as SHA-256 hashes and limited to five wrong tries an hour. Every reset and recovery is audit-logged.
+- **Leaked passwords:** new passwords are checked against the Have I Been Pwned range API (k-anonymity: only a 5-character SHA-1 prefix is sent). If the service is unreachable, the password is allowed rather than blocking sign-up.
+- **Uploads:** teacher files go from the browser straight to private Storage through one-time signed upload links that only the teacher's own folder accepts. The server then re-reads each file, checks its type and contents, and deletes anything that fails. Files are at most 10 MiB each and 200 MiB per teacher, and `.txt` is refused.
+- **Addresses:** messages after an action travel as AES-256-GCM-encrypted tokens that expire after two minutes, so a crafted address can't put words on a page. Lesson links use meaningless short codes.
+- **Database functions:** RPCs that run with owner rights live in the unexposed `private` schema behind `SECURITY INVOKER` wrappers.
 - **Rate limiting:** Sign-up, login, MFA verification, password recovery, and privileged teacher/admin actions use server-side limits. The Vercel server sends timestamped HMAC-SHA256 requests to the Supabase `rate-limit` Edge Function; the function validates the signature, freshness, payload bounds, allowed rule and exact policy before calling the database.
 - **Rate-limit database permissions:** `public.rate_limit_hit()` is executable only by `service_role`. Direct execution by `anon` and `authenticated` is revoked. The DDL callback `public.rls_auto_enable()` is also not executable through the public API.
 - **Staff MFA:** Admin and teacher database authorization requires an AAL2 (verified authenticator) session. The requirement is enforced in database authorization functions and teacher data-access gates, not only by page redirects.

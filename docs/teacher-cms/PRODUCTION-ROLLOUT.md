@@ -181,3 +181,11 @@ Also deploy:
 
 - **Edge Function `admin-delete-teacher`** (redeploy). When no other active teacher exists, the admin can now delete a teacher **with everything** (`deleteEverything: true`, no receiver). The function refuses this with `receiver_required` while another active teacher exists.
 - **Uploads now go straight from the browser to Storage** through one-time links (`createSignedUploadUrl`), because Vercel refuses request bodies over 4.5 MB. The site's CSP allows `connect-src` to exactly `<SUPABASE_URL>/storage/v1/object/upload/sign/teacher-materials/`. Nothing needs configuring, but check one upload of a 5–10 MB PDF on Production after deploying.
+
+## 2026-12-14 — PRs #22–#26
+
+No database changes. Vercel deploys them with `main`. After deploying, check on Production:
+
+1. Upload a 5–10 MB PDF as a teacher; open it (it shows in the page's frame) and download it.
+2. Open a shared `.cpp` file: it opens in the editor.
+3. Delete a file: the page says "Material deleted." If a delete is refused, the message now says why, and Vercel's logs show `[teacher] material-delete…` with the error code.
