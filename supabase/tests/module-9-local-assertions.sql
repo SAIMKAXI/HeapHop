@@ -26,8 +26,8 @@ begin
   end if;
   select b.public, b.file_size_limit into bucket_public, bucket_limit
     from storage.buckets b where b.id = 'teacher-materials';
-  if bucket_public is distinct from false or bucket_limit is distinct from 20971520 then
-    raise exception 'Teacher materials bucket must be private and capped at 20 MiB';
+  if bucket_public is distinct from false or bucket_limit is distinct from 10485760 then
+    raise exception 'Teacher materials bucket must be private and capped at 10 MiB';
   end if;
   if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'teachers upload own classroom materials' and cmd = 'INSERT')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'teachers read their own classroom materials' and cmd = 'SELECT')

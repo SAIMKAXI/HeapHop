@@ -164,3 +164,20 @@ where user_id = (select id from auth.users where email = 'ADMIN-EMAIL-HERE');
 ```
 
 The admin then signs in with their password and is asked to set up a new authenticator at once. Create new recovery codes straight after.
+
+## 2026-12-14 — classroom and file rules
+
+**Status: NOT YET APPLIED.** Apply after `20261214100000_security_cleanup`.
+
+Migration `20261214110000_classroom_rules`:
+
+1. At most 5 classrooms per teacher **in total**: archived ones count, and deleting one frees its place. Existing teachers who already have more keep them, but can't create another until they're below 5.
+2. At most 70 students per classroom, and a student can be in at most 3 classrooms that aren't archived. Both are checked when a student asks to join and again when the teacher approves.
+3. At most 10 join requests per student per classroom, and a 10-hour wait after a rejection (`private.classroom_join_attempts`). Requests already pending count as the first.
+4. New RPC `delete_teacher_classroom(classroom, name)`: the teacher retypes the name. Memberships, requests and shares go; lessons and files stay. It's audited as `classroom.deleted`.
+5. Files: at most 10 MiB each (table check and bucket `file_size_limit`), and at most 200 MiB per teacher (insert trigger, error `HH020`).
+
+Also deploy:
+
+- **Edge Function `admin-delete-teacher`** (redeploy). When no other active teacher exists, the admin can now delete a teacher **with everything** (`deleteEverything: true`, no receiver). The function refuses this with `receiver_required` while another active teacher exists.
+- **Uploads now go straight from the browser to Storage** through one-time links (`createSignedUploadUrl`), because Vercel refuses request bodies over 4.5 MB. The site's CSP allows `connect-src` to exactly `<SUPABASE_URL>/storage/v1/object/upload/sign/teacher-materials/`. Nothing needs configuring, but check one upload of a 5–10 MB PDF on Production after deploying.

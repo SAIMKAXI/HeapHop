@@ -14,6 +14,11 @@ import { isProtected } from "@/server/validate";
 // server pages/actions can reuse the result instead of repeating the same Auth/profile calls.
 const VIEWER_CONTEXT_HEADER = "x-hh-viewer-context";
 
+/** The Supabase project's origin, for the upload rule in the CSP (empty if it isn't a valid URL). */
+function storageOrigin(url: string | undefined): string {
+  try { return url ? new URL(url).origin : ""; } catch { return ""; }
+}
+
 export async function proxy(request: NextRequest) {
   const nonce = newNonce();
   const https = request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
@@ -21,6 +26,7 @@ export async function proxy(request: NextRequest) {
     dev: process.env.NODE_ENV === "development",
     https,
     captcha: Boolean(process.env.HCAPTCHA_SITE_KEY),
+    supabase: storageOrigin(process.env.SUPABASE_URL),
   });
   const forwarded = new Headers(request.headers);
   // Never trust a client-supplied copy of our internal, verified session context.

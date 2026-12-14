@@ -190,7 +190,15 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                                   </select>
                                 </label>
                               ) : (
-                                <p className="text-xs text-danger" data-no-receiver>There is no other active teacher to receive this content. Create or enable another teacher first, or disable this account instead.</p>
+                                <div className="space-y-2" data-no-receiver>
+                                  <p className="rounded-lg bg-danger/10 p-2 text-xs font-semibold text-danger">
+                                    There is no other active teacher to receive this content. Deleting now permanently deletes ALL of this teacher&apos;s classrooms (their students lose access), lessons and uploaded files, together with the account.
+                                  </p>
+                                  <label className="flex items-start gap-2 text-xs font-semibold">
+                                    <input type="checkbox" name="deleteEverything" value="yes" required className="mt-0.5" data-delete-everything />
+                                    I understand: delete this teacher and everything they created. To keep their content, create or enable another teacher first.
+                                  </label>
+                                </div>
                               )}
                             </>
                           ) : (
@@ -199,7 +207,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                           <label className="block text-xs font-semibold">Retype this email to confirm
                             <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={u.email} className="mt-1 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs min-h-10 lg:min-h-0" />
                           </label>
-                          <button type="submit" disabled={delPending || (teachers && receivers(u.id).length === 0)} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">{teachers ? "Transfer and delete" : "Delete account"}</button>
+                          <button type="submit" disabled={delPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 lg:min-h-0">{teachers ? (receivers(u.id).length ? "Transfer and delete" : "Delete everything") : "Delete account"}</button>
                         </form>
                       </details>
                     </div>

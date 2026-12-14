@@ -31,6 +31,8 @@ async function teacher(path: string) {
 /** Maps a database error code to the ?error= value the classroom pages explain. */
 function errorParam(code: string | undefined): string {
   if (code === "23514") return "limit";
+  if (code === "HH010") return "classfull";
+  if (code === "HH011") return "studentlimit";
   if (code === "22023") return "input";
   if (code === "55000") return "archived";
   if (code === "P0002") return "missing";
@@ -52,7 +54,8 @@ export async function joinTeacherClassroom(form: FormData): Promise<void> {
     const { data: classroomId, error } = await supabase.rpc("join_teacher_classroom", { p_join_code: code });
     if (error) {
       console.warn("[classroom] join: " + (error.code ?? "error"));
-      redirect(error.code === "54000" ? "/classroom?error=full" : "/classroom?error=code");
+      const reason = { "54000": "busy", HH010: "full", HH011: "three", HH012: "attempts", HH013: "wait" }[error.code ?? ""] ?? "code";
+      redirect(`/classroom?error=${reason}`);
     }
     if (isUuid(classroomId)) {
       const { data: member } = await supabase.from("teacher_classroom_memberships")
@@ -192,6 +195,30 @@ export async function removeClassroomMember(form: FormData): Promise<void> {
   }
   refreshClassroomPages(classroomId);
   redirect(`${back}?removed=1`);
+}
+
+/** Deletes a classroom after the teacher retypes its name. Lessons and files stay in the library. */
+export async function deleteClassroom(form: FormData): Promise<void> {
+  const viewer = await teacher("/teacher/classroom");
+  const classroomId = form.get("classroomId");
+  const confirmName = form.get("confirmName");
+  if (!isUuid(classroomId)) redirect("/teacher/classroom?error=1");
+  const back = classroomPath(classroomId);
+  if (typeof confirmName !== "string" || !confirmName.trim()) redirect(`${back}?error=confirm`);
+  try {
+    if (!(await allow("teacherUpdateClassroom", viewer.id))) redirect(`${back}?error=rate`);
+    const { error } = await (await serverSupabase()).rpc("delete_teacher_classroom", { p_classroom_id: classroomId, p_confirm_name: confirmName });
+    if (error) {
+      console.warn("[classroom] delete: " + (error.code ?? "error"));
+      redirect(`${back}?error=${error.code === "22023" ? "confirm" : errorParam(error.code)}`);
+    }
+  } catch (error) {
+    if (isRedirect(error)) throw error;
+    console.warn("[classroom] delete: " + (error as Error).name);
+    redirect(`${back}?error=1`);
+  }
+  refreshClassroomPages();
+  redirect("/teacher/classroom?deleted=1");
 }
 
 // ---------------------------------------------------------------- teachers: sharing

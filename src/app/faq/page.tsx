@@ -41,7 +41,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Which files can teachers upload?",
-    a: "Teachers can upload PDF, DOCX, C++ source files (.cpp, .cc, .cxx) and C++ headers (.h, .hpp). Plain text (.txt) files are not accepted. Each file can be up to 20 MiB. The file is validated and stored in private storage; it is not made public by uploading it.",
+    a: "Teachers can upload PDF, DOCX, C++ source files (.cpp, .cc, .cxx) and C++ headers (.h, .hpp). Plain text (.txt) files are not accepted. Each file can be up to 10 MiB, and each teacher can store up to 200 MiB in total. The file is validated and stored in private storage; it is not made public by uploading it.",
   },
   {
     q: "Where do teacher uploads appear in Learn?",

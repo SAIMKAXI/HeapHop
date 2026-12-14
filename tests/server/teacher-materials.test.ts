@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   TEACHER_MATERIAL_MAX_BYTES,
+  TEACHER_STORAGE_QUOTA_BYTES,
+  validateTeacherMaterialMetadata,
+  formatBytes,
   TEACHER_MATERIAL_TYPES,
   validateTeacherMaterial,
 } from "../../src/core/teacher-materials";
@@ -73,10 +76,11 @@ test("teacher material metadata is normalised and bounded", () => {
   assert.match(check("notes.cpp", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a material title/);
 });
 
-test("teacher material file size is capped at twenty MiB and must match the byte content", () => {
-  assert.equal(TEACHER_MATERIAL_MAX_BYTES, 20 * 1024 * 1024);
+test("teacher material file size is capped at ten MiB and must match the byte content", () => {
+  assert.equal(TEACHER_MATERIAL_MAX_BYTES, 10 * 1024 * 1024);
+  assert.equal(TEACHER_STORAGE_QUOTA_BYTES, 200 * 1024 * 1024);
   const bytes = new TextEncoder().encode("hello");
-  assert.match(check("notes.cpp", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /20 MiB/);
+  assert.match(check("notes.cpp", bytes, { fileSize: TEACHER_MATERIAL_MAX_BYTES + 1 }).errors.file ?? "", /10 MiB/);
   assert.match(check("notes.cpp", bytes, { fileSize: bytes.length + 1 }).errors.file ?? "", /did not match/);
 });
 
@@ -91,4 +95,15 @@ test("teacher material upload and delete operations have independent hourly limi
   assert.deepEqual(RULES.teacherUploadMaterial, { max: 20, seconds: 3600 });
   assert.deepEqual(RULES.teacherDeleteMaterial, { max: 10, seconds: 3600 });
   assert.deepEqual(RULES.teacherShareMaterial, { max: 30, seconds: 3600 });
+});
+
+test("metadata can be checked before the bytes arrive; sizes read as KB or MiB", () => {
+  const ok = validateTeacherMaterialMetadata({ title: "Heaps", description: "", fileName: "heap.pdf", fileSize: 2048 });
+  assert.equal(ok.metadata?.extension, "pdf");
+  assert.equal(ok.metadata?.mimeType, "application/pdf");
+  assert.match(validateTeacherMaterialMetadata({ title: "Heaps", description: "", fileName: "heap.txt", fileSize: 20 }).errors.file ?? "", /Only PDF/);
+  assert.match(validateTeacherMaterialMetadata({ title: "Heaps", description: "", fileName: "big.pdf", fileSize: 11 * 1024 * 1024 }).errors.file ?? "", /10 MiB/);
+  assert.equal(formatBytes(500), "1 KB");
+  assert.equal(formatBytes(3.4 * 1024 * 1024), "3.4 MiB");
+  assert.equal(formatBytes(200 * 1024 * 1024), "200 MiB");
 });

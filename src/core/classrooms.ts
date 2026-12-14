@@ -1,8 +1,16 @@
 // Classroom rules shared by the classroom pages, server actions and tests.
 // The database enforces the same limits; these keep forms and messages consistent.
 
-/** A teacher may have at most this many active (not archived) classrooms. */
-export const MAX_ACTIVE_CLASSROOMS = 5;
+/** A teacher may have at most this many classrooms in total, archived ones included. */
+export const MAX_CLASSROOMS = 5;
+/** A classroom holds at most this many students. */
+export const MAX_CLASSROOM_STUDENTS = 70;
+/** A student can be in at most this many classrooms that are not archived. */
+export const MAX_STUDENT_CLASSROOMS = 3;
+/** A student can send at most this many join requests to one classroom. */
+export const MAX_JOIN_REQUESTS = 10;
+/** After a rejection, a student waits this long before asking the same classroom again. */
+export const REJECTION_WAIT_HOURS = 10;
 
 /** Join-code lifetimes a teacher can choose. `null` means the code does not expire. */
 export const EXPIRY_OPTIONS: { days: number | null; label: string }[] = [
@@ -40,7 +48,10 @@ export function isCodeExpired(expiresAt: string | null, now: Date = new Date()):
 /** Explains a ?error= value set by the classroom actions. */
 export function classroomErrorMessage(code: string | undefined): string | undefined {
   if (!code) return undefined;
-  if (code === "limit") return `You already have ${MAX_ACTIVE_CLASSROOMS} active classrooms. Archive one before creating or restoring another.`;
+  if (code === "limit") return `You already have ${MAX_CLASSROOMS} classrooms (archived ones count too). Delete one you no longer need to make room.`;
+  if (code === "classfull") return `This classroom already has ${MAX_CLASSROOM_STUDENTS} students, the most it can hold.`;
+  if (code === "studentlimit") return `That student is already in ${MAX_STUDENT_CLASSROOMS} classrooms. They can join this one after leaving another, or when one is archived.`;
+  if (code === "confirm") return "Type the classroom's exact name to delete it.";
   if (code === "input") return "Check the classroom name (2 to 80 characters) and the code expiry, then try again.";
   if (code === "archived") return "This classroom is archived, so it is read-only. Restore it first.";
   if (code === "missing") return "That classroom, request or item no longer exists.";

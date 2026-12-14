@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classroomErrorMessage, describeExpiry, isCodeExpired, MAX_ACTIVE_CLASSROOMS, parseExpiryDays } from "../../src/core/classrooms";
+import { classroomErrorMessage, describeExpiry, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS, MAX_STUDENT_CLASSROOMS, parseExpiryDays } from "../../src/core/classrooms";
 
 test("join-code expiry accepts only 1, 7, 14 or 30 days, or never", () => {
   assert.equal(parseExpiryDays("1"), 1);
@@ -22,9 +22,13 @@ test("expiry descriptions distinguish never, future and past codes", () => {
   assert.equal(isCodeExpired("2026-12-11T12:00:00Z", now), false);
 });
 
-test("classroom errors explain the active-classroom limit and archived state", () => {
-  assert.equal(MAX_ACTIVE_CLASSROOMS, 5);
-  assert.match(classroomErrorMessage("limit") ?? "", /5 active classrooms/);
+test("classroom errors explain the classroom limits and archived state", () => {
+  assert.equal(MAX_CLASSROOMS, 5);
+  assert.equal(MAX_CLASSROOM_STUDENTS, 70);
+  assert.equal(MAX_STUDENT_CLASSROOMS, 3);
+  assert.match(classroomErrorMessage("limit") ?? "", /5 classrooms \(archived ones count too\)/);
+  assert.match(classroomErrorMessage("classfull") ?? "", /70 students/);
+  assert.match(classroomErrorMessage("studentlimit") ?? "", /already in 3 classrooms/);
   assert.match(classroomErrorMessage("archived") ?? "", /archived/);
   assert.equal(classroomErrorMessage(undefined), undefined);
   assert.ok(classroomErrorMessage("anything-else"));

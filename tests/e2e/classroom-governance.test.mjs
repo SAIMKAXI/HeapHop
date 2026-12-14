@@ -98,16 +98,32 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
   for (const c of [teacher.context, student.context, other.context]) await c.close();
 });
 
-test("a teacher can keep at most five active classrooms", async () => {
+test("a teacher can have at most five classrooms, archived ones included; deleting one frees a place", async () => {
   const { context, page } = await signedInPage(TEACHER);
   await go(page, "/teacher/classroom");
-  for (let n = await page.$$eval("[data-classroom-list] [data-classroom-card]", (cards) => cards.length); n < 5; n++) {
+  const total = () => page.$$eval("[data-classroom-card]", (cards) => cards.length);
+  for (let n = await total(); n < 5; n++) {
     await page.type("#classroom-name", `Section ${n + 1}`);
     await submit(page, "[data-create-classroom] button[type=submit]", /Classroom created/);
     await go(page, "/teacher/classroom");
   }
-  assert.equal(await page.$$eval("[data-classroom-list] [data-classroom-card]", (cards) => cards.length), 5);
+  assert.equal(await total(), 5);
+  assert.ok(await page.$("[data-archived-classrooms]"), "an archived classroom is among the five");
   assert.ok(await page.$("[data-classroom-limit]"), "the create form is replaced by the limit notice");
+
+  // Delete one: the wrong name is refused, the right name deletes it and frees the place.
+  await page.click("[data-classroom-list] [data-classroom-card]");
+  await page.waitForSelector("[data-delete-classroom]");
+  const name = (await text(page, "[data-classroom-name]")).trim();
+  await page.click("[data-delete-classroom] summary");
+  await page.type("[data-confirm-classroom-name]", "not the name");
+  await submit(page, "[data-confirm-delete-classroom]", /exact name/);
+  await page.click("[data-delete-classroom] summary");
+  await page.type("[data-confirm-classroom-name]", name);
+  await submit(page, "[data-confirm-delete-classroom]", /Classroom deleted/);
+  assert.equal(new URL(page.url()).pathname, "/teacher/classroom");
+  assert.equal(await total(), 4);
+  assert.ok(await page.$("[data-create-classroom] form"), "a classroom can be created again");
   assert.deepEqual(page.errors, []);
   await context.close();
 });

@@ -76,6 +76,7 @@ export function startFakeSupabase() {
   const teacherLessons = new Map(); // private teacher-owned lesson drafts
   const teacherMaterials = new Map(); // private teacher-owned files (metadata rows)
   const storageObjects = new Map(); // "teacherId/materialId.ext" -> { bytes }
+  const uploadTokens = new Map(); // one-time upload token -> object name
   const classrooms = new Map(); // id -> { id, teacher_id, name, join_code, join_code_expires_at, archived_at, created_at }
   const memberships = []; // { classroom_id, student_id, joined_at }
   const joinRequests = []; // { classroom_id, student_id, requested_at }
@@ -105,6 +106,7 @@ export function startFakeSupabase() {
   const refresh = new Map(); // refresh token -> { id, aal }
   const recoveryCodes = new Map(); // user id -> Set of SHA-256 hashes
   let profilesDown = false; // test control: the profile table answers 503
+  const joinAttempts = new Map(); // "classroom:student" -> { count, rejectedAt }
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
   const log = [];
@@ -363,6 +365,25 @@ export function startFakeSupabase() {
       if (!target || target.role !== "teacher") return send(404, { ok: false, code: "teacher_not_found" });
       if (String(json.confirmEmail ?? "").toLowerCase() !== target.email.toLowerCase()) return send(400, { ok: false, code: "email_mismatch" });
       const receiverId = json.receiverId;
+      const everything = json.deleteEverything === true && receiverId === undefined;
+      if (everything) {
+        if ([...profiles.values()].some((x) => x.id !== targetId && x.role === "teacher" && !x.disabled)) return send(400, { ok: false, code: "receiver_required" });
+        target.disabled = true;
+        for (const [id, row] of classrooms) if (row.teacher_id === targetId) {
+          classrooms.delete(id);
+          for (const list of [memberships, joinRequests, lessonShares, materialShares]) {
+            for (let i = list.length - 1; i >= 0; i--) if (list[i].classroom_id === id) list.splice(i, 1);
+          }
+        }
+        for (const [id, row] of teacherLessons) if (row.teacher_id === targetId) teacherLessons.delete(id);
+        for (const [id, row] of teacherMaterials) if (row.teacher_id === targetId) { teacherMaterials.delete(id); storageObjects.delete(row.storage_path); }
+        audit(me.id, "teacher.deleted", "account", targetId, { email: target.email, content: "deleted" });
+        users.delete(targetId);
+        profiles.delete(targetId);
+        workspaces.delete(targetId);
+        for (const [token, entry] of refresh) if (entry.id === targetId) refresh.delete(token);
+        return send(200, { ok: true });
+      }
       if (receiverId === targetId || !teacherActive(receiverId)) return send(400, { ok: false, code: "receiver_invalid" });
       target.disabled = true;
       // Transfer classrooms (with members and shares), lessons and files before deleting.
@@ -436,6 +457,30 @@ export function startFakeSupabase() {
     // ---- Storage for teacher materials (bucket "teacher-materials"), with the RLS rules of
     // supabase/migrations: teachers write and delete under their own folder; teachers read their
     // own files and enrolled students read files shared with their classroom.
+    // One-time upload links (createSignedUploadUrl), used by the browser directly, so with CORS.
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "PUT, OPTIONS", "access-control-allow-headers": "content-type, x-upsert" };
+    const signRoute = p.match(/^\/storage\/v1\/object\/upload\/sign\/teacher-materials\/(.+)$/);
+    if (signRoute && req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+    if (signRoute && req.method === "POST") {
+      const name = decodeURIComponent(signRoute[1]);
+      if (!isTeacher || !name.startsWith(me.id + "/") || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx|cpp|cc|cxx|h|hpp)$/i.test(name)) {
+        return send(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
+      }
+      const token = randomBytes(16).toString("hex");
+      uploadTokens.set(token, name);
+      return send(200, { url: `/object/upload/sign/teacher-materials/${name}?token=${token}` });
+    }
+    if (signRoute && req.method === "PUT") {
+      const name = decodeURIComponent(signRoute[1]);
+      const token = url.searchParams.get("token");
+      const reply = (status, data) => { res.writeHead(status, { "content-type": "application/json", ...cors }); res.end(JSON.stringify(data)); };
+      if (!token || uploadTokens.get(token) !== name) return reply(400, { statusCode: "403", error: "InvalidSignature", message: "The signature is invalid" });
+      if (raw.length > 10 * 1024 * 1024) return reply(413, { statusCode: "413", error: "Payload too large", message: "The object exceeded the maximum allowed size" });
+      if (storageObjects.has(name)) return reply(409, { statusCode: "409", error: "Duplicate", message: "The resource already exists" });
+      uploadTokens.delete(token);
+      storageObjects.set(name, { bytes: raw });
+      return reply(200, { Key: "teacher-materials/" + name });
+    }
     const objectRoute = p.match(/^\/storage\/v1\/object\/teacher-materials(?:\/(.+))?$/);
     if (objectRoute) {
       const name = objectRoute[1] ? decodeURIComponent(objectRoute[1]) : "";
@@ -561,6 +606,12 @@ export function startFakeSupabase() {
     }
     // ---- Classrooms, join requests and per-classroom sharing (see 20261210190000_classroom_governance.sql)
     const rpc = (name) => p === `/rest/v1/rpc/${name}` && req.method === "POST";
+    const activeClassroomCount = (studentId) => memberships.filter((m) => m.student_id === studentId && !classrooms.get(m.classroom_id)?.archived_at).length;
+    const attemptFor = (classroomId, studentId) => {
+      const key = classroomId + ":" + studentId;
+      if (!joinAttempts.has(key)) joinAttempts.set(key, { count: 0, rejectedAt: null });
+      return joinAttempts.get(key);
+    };
     const eqParam = (name) => url.searchParams.get(name)?.replace(/^eq\./, "");
     const pick = (rows) => {
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
@@ -585,10 +636,21 @@ export function startFakeSupabase() {
       const name = String(json.p_name ?? "").replace(/\s+/g, " ").trim();
       const expiresAt = expiry(json.p_expiry_days);
       if (name.length < 2 || name.length > 80 || expiresAt === undefined) return rpcError(400, "22023", "invalid input");
-      if ([...classrooms.values()].filter((c) => c.teacher_id === me.id && !c.archived_at).length >= 5) return rpcError(400, "23514", "limit");
+      if ([...classrooms.values()].filter((c) => c.teacher_id === me.id).length >= 5) return rpcError(400, "23514", "limit"); // archived count too
       const row = newClassroom(me.id, name, expiresAt);
       audit(me.id, "classroom.created", "classroom", row.id, { name });
       return send(200, row.id);
+    }
+    if (rpc("delete_teacher_classroom")) {
+      const c = myClassroom(json.p_classroom_id);
+      if (!c) return rpcError(404, "P0002", "classroom not found");
+      if (String(json.p_confirm_name ?? "").trim() !== c.name) return rpcError(400, "22023", "type the classroom name to confirm");
+      classrooms.delete(c.id);
+      for (const list of [memberships, joinRequests, lessonShares, materialShares]) {
+        for (let i = list.length - 1; i >= 0; i--) if (list[i].classroom_id === c.id) list.splice(i, 1);
+      }
+      audit(me.id, "classroom.deleted", "classroom", c.id, { name: c.name });
+      return send(204);
     }
     if (rpc("rename_teacher_classroom")) {
       const c = myClassroom(json.p_classroom_id);
@@ -618,7 +680,6 @@ export function startFakeSupabase() {
         c.archived_at = new Date().toISOString();
         audit(me.id, "classroom.archived", "classroom", c.id, { name: c.name });
       } else if (!json.p_archived && c.archived_at) {
-        if ([...classrooms.values()].filter((x) => x.teacher_id === me.id && !x.archived_at).length >= 5) return rpcError(400, "23514", "limit");
         c.archived_at = null;
         audit(me.id, "classroom.restored", "classroom", c.id, { name: c.name });
       }
@@ -638,8 +699,11 @@ export function startFakeSupabase() {
       if (json.p_approve && c.archived_at) return rpcError(400, "55000", "archived");
       const index = joinRequests.findIndex((r) => r.classroom_id === c.id && r.student_id === json.p_student_id);
       if (index < 0) return rpcError(404, "P0002", "join request not found");
+      if (json.p_approve && memberships.filter((m) => m.classroom_id === c.id).length >= 70) return rpcError(400, "HH010", "this classroom is full");
+      if (json.p_approve && activeClassroomCount(json.p_student_id) >= 3) return rpcError(400, "HH011", "that student is already in 3 classrooms");
       joinRequests.splice(index, 1);
       if (json.p_approve) memberships.push({ classroom_id: c.id, student_id: json.p_student_id, joined_at: new Date().toISOString() });
+      else attemptFor(c.id, json.p_student_id).rejectedAt = Date.now();
       audit(me.id, json.p_approve ? "classroom.join_approved" : "classroom.join_rejected", "classroom", c.id, { student_id: json.p_student_id });
       return send(204);
     }
@@ -677,6 +741,14 @@ export function startFakeSupabase() {
       if (!c) return rpcError(404, "P0002", "classroom code not found or expired");
       if (!memberships.some((m) => m.classroom_id === c.id && m.student_id === me.id)
         && !joinRequests.some((r) => r.classroom_id === c.id && r.student_id === me.id)) {
+        if (activeClassroomCount(me.id) >= 3) return rpcError(400, "HH011", "a student can be in at most 3 classrooms at a time");
+        if (memberships.filter((m) => m.classroom_id === c.id).length >= 70) return rpcError(400, "HH010", "this classroom is full");
+        const attempt = attemptFor(c.id, me.id);
+        if (attempt.count >= 10) return rpcError(400, "HH012", "no join requests left for this classroom");
+        if (attempt.rejectedAt && Date.now() - attempt.rejectedAt < 10 * 3600_000) {
+          return send(400, { code: "HH013", message: "wait before asking this classroom again", hint: new Date(attempt.rejectedAt + 10 * 3600_000).toISOString() });
+        }
+        attempt.count += 1;
         joinRequests.push({ classroom_id: c.id, student_id: me.id, requested_at: new Date().toISOString() });
         audit(me.id, "classroom.join_requested", "classroom", c.id, { student_id: me.id });
       }

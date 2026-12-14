@@ -32,17 +32,19 @@ Learn and the Editor require a signed-in account. Public information pages such 
 Active teacher accounts have a private workspace at /teacher.
 
 - Teachers can create, edit, preview and delete private lesson drafts with guided checkpoints.
-- Teachers can upload PDF, DOCX, C++ source/header and TXT teaching materials.
-- Each uploaded file is limited to **20 MiB**. Files are validated by extension and content, and stored in a private Supabase Storage bucket.
+- Teachers can upload PDF, DOCX and C++ source/header teaching materials. Plain text (.txt) files are not accepted.
+- Each file can be up to **10 MiB**, and each teacher can store up to **200 MiB** in total. Files go from the browser straight to a private Supabase Storage bucket through a one-time upload link, then the server checks their contents and deletes anything that fails.
 - Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
 
 ## Classrooms
 
-- A teacher can run up to **5 active classrooms**, for example one per section. Each has its own name, join code, roster and shared items.
+- A teacher can have up to **5 classrooms** in total, archived ones included, for example one per section. Deleting a classroom frees its place. Each has its own name, join code, roster and shared items.
+- A classroom holds up to **70 students**, and a student can be in up to **3 classrooms** at a time (archived classrooms don't count for students).
 - Each join code can expire after 1, 7, 14 or 30 days, or never. Changing the code stops the old one immediately.
-- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request.
-- At the end of term a teacher can **archive** a classroom: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what was already shared. Archived classrooms don't count towards the limit.
+- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request. A student can send at most **10 requests** to one classroom and must wait **10 hours** after a rejection before asking again.
+- At the end of term a teacher can **archive** a classroom: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what was already shared.
+- A teacher can **delete** a classroom by retyping its name. Its students lose access to what was shared there; the lessons and files stay in the teacher's workspace.
 - Sharing and classroom membership control access; unshared files and lessons are not visible to students or other teachers.
 
 ## Supported C++

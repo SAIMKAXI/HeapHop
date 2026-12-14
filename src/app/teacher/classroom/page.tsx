@@ -15,5 +15,6 @@ export default async function TeacherClassroomsPage({ searchParams }: {
   if (error) notFound();
   const query = await searchParams;
   return <TeacherClassroomListView classrooms={(data ?? []) as ClassroomSummary[]}
+    notice={query.deleted === "1" ? "Classroom deleted. Your lessons and files are still in your workspace." : undefined}
     error={classroomErrorMessage(typeof query.error === "string" ? query.error : undefined)} />;
 }

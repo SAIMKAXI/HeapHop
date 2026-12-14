@@ -88,22 +88,29 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
   if (!targetRow) return { error: requiredRole === "teacher" ? "That teacher no longer exists." : "That user no longer exists or is listed under Teacher Accounts." };
   if (confirmEmail.trim().toLowerCase() !== targetRow.email.toLowerCase()) return { error: "The email you typed doesn't match this account." };
   let receiver: { id: string; email: string } | null = null;
+  let deleteEverything = false;
   if (requiredRole === "teacher") {
     const receiverId = form.get("receiverId");
-    if (!isUuid(receiverId) || receiverId === target) return { error: "Choose the teacher who will receive this teacher's classrooms, lessons and files." };
-    const receiverRow = await targetAccount(receiverId, "teacher");
-    if (!receiverRow) return { error: "The receiving teacher no longer exists. Choose another teacher." };
-    receiver = { id: receiverRow.id, email: receiverRow.email };
+    if (form.get("deleteEverything") === "yes" && !receiverId) {
+      // Allowed only when no other active teacher could receive the content: the Edge Function
+      // checks that with the service role and answers receiver_required otherwise.
+      deleteEverything = true;
+    } else {
+      if (!isUuid(receiverId) || receiverId === target) return { error: "Choose the teacher who will receive this teacher's classrooms, lessons and files." };
+      const receiverRow = await targetAccount(receiverId, "teacher");
+      if (!receiverRow) return { error: "The receiving teacher no longer exists. Choose another teacher." };
+      receiver = { id: receiverRow.id, email: receiverRow.email };
+    }
   }
   if (!(await allow("adminDelete", viewer.id))) return { error: TOO_MANY };
   const supabase = await serverSupabase();
-  if (requiredRole === "teacher" && receiver) {
+  if (requiredRole === "teacher" && (receiver || deleteEverything)) {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
     if (sessionError || !accessToken) return { error: "Your admin session has expired. Sign in again and retry." };
     const { data: result, error } = await supabase.functions.invoke<{ ok: boolean; code?: string }>(
       "admin-delete-teacher",
-      { body: { targetId: target, confirmEmail: confirmEmail.trim(), receiverId: receiver.id }, headers: { Authorization: `Bearer ${accessToken}` } },
+      { body: receiver ? { targetId: target, confirmEmail: confirmEmail.trim(), receiverId: receiver.id } : { targetId: target, confirmEmail: confirmEmail.trim(), deleteEverything: true }, headers: { Authorization: `Bearer ${accessToken}` } },
     );
     if (error || !result) {
       console.warn(`[admin] teacher-delete-function: ${error?.name ?? "no-response"}`);
@@ -116,6 +123,7 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
       if (result.code === "forbidden" || result.code === "unauthorized") return { error: "Not allowed." };
       if (result.code === "mfa_required") return { error: "Sign in again with your authenticator code, then retry." };
       if (result.code === "receiver_invalid") return { error: "The receiving teacher must be an active teacher account. Choose another teacher." };
+      if (result.code === "receiver_required") return { error: "Another active teacher exists. Choose them to receive this teacher's classrooms, lessons and files." };
       if (result.code === "transfer_failed") {
         return { error: "The teacher has been disabled, but their content could not be fully transferred yet. Nothing was deleted. Retry Delete with the same receiving teacher." };
       }
@@ -137,7 +145,9 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
     ok: true,
     message: receiver
       ? `Moved ${targetRow.email}'s classrooms, lessons and files to ${receiver.email}, then deleted the account.`
-      : `Deleted ${targetRow.email}.`,
+      : deleteEverything
+        ? `Deleted ${targetRow.email} with all of their classrooms, lessons and files.`
+        : `Deleted ${targetRow.email}.`,
   };
 }
 

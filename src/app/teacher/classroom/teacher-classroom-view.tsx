@@ -1,10 +1,10 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import {
-  createClassroom, decideJoinRequest, removeClassroomMember, renameClassroom, rotateClassroomCode,
+  createClassroom, decideJoinRequest, deleteClassroom, removeClassroomMember, renameClassroom, rotateClassroomCode,
   setClassroomArchived, shareTeacherLesson, shareTeacherMaterial,
 } from "@/server/actions/teacher-classroom";
-import { describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_ACTIVE_CLASSROOMS } from "@/core/classrooms";
+import { describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS } from "@/core/classrooms";
 
 export type ClassroomSummary = {
   classroom_id: string; name: string; join_code: string; join_code_expires_at: string | null;
@@ -42,13 +42,13 @@ function Shell({ children, back }: { children: React.ReactNode; back: { href: st
 export function TeacherClassroomListView({ classrooms, notice, error }: { classrooms: ClassroomSummary[]; notice?: string; error?: string }) {
   const active = classrooms.filter((c) => !c.archived_at);
   const archived = classrooms.filter((c) => c.archived_at);
-  const full = active.length >= MAX_ACTIVE_CLASSROOMS;
+  const full = classrooms.length >= MAX_CLASSROOMS;
   return <Shell back={{ href: "/teacher", label: "Teacher workspace" }}>
     <header className="mb-7 mt-5">
       <p className="text-sm font-semibold tracking-wide text-accent">CLASSROOM MANAGEMENT</p>
       <h1 className="mt-2 text-3xl font-bold">Your classrooms</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        Run up to {MAX_ACTIVE_CLASSROOMS} active classrooms, for example one per section. Each has its own join code, roster and shared items.
+        Run up to {MAX_CLASSROOMS} classrooms, for example one per section, with up to {MAX_CLASSROOM_STUDENTS} students each. Each has its own join code, roster and shared items.
         Students who enter a code wait until you approve them.
       </p>
     </header>
@@ -61,8 +61,8 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
 
     <section className={card + " mt-4"} data-create-classroom>
       <h2 className="font-bold">Create a classroom</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{active.length} of {MAX_ACTIVE_CLASSROOMS} active classrooms used. Archived classrooms don&apos;t count.</p>
-      {full ? <p className="mt-4 rounded-lg bg-background p-4 text-sm text-muted-foreground" data-classroom-limit>Archive a classroom you no longer teach before creating another.</p> : (
+      <p className="mt-2 text-sm text-muted-foreground">{classrooms.length} of {MAX_CLASSROOMS} classrooms used. Archived classrooms count too; deleting one frees its place.</p>
+      {full ? <p className="mt-4 rounded-lg bg-background p-4 text-sm text-muted-foreground" data-classroom-limit>Delete a classroom you no longer need before creating another. Open it and use Delete classroom under Settings.</p> : (
         <form action={createClassroom} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
           <div>
             <label htmlFor="classroom-name" className="mb-1.5 block text-sm font-semibold">Classroom name</label>
@@ -142,10 +142,23 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
           {hidden}
           <input type="hidden" name="archived" value={archived ? "0" : "1"} />
           <p className="mb-3 text-xs leading-5 text-muted-foreground">{archived
-            ? "Restoring makes this classroom active again, so students can request to join and you can change sharing. It counts towards your active limit."
+            ? "Restoring makes this classroom active again, so students can request to join and you can change sharing."
             : "Archive at the end of term: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what you shared."}</p>
           <button className={button} type="submit" data-toggle-archive>{archived ? "Restore classroom" : "Archive classroom"}</button>
         </form>
+        <details className="mt-5 border-t border-card-border pt-4" data-delete-classroom>
+          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger">Delete classroom…</summary>
+          <form action={deleteClassroom} className="mt-3 space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">
+            {hidden}
+            <p className="text-xs leading-5 text-muted-foreground">
+              This permanently deletes <span className="font-semibold text-foreground">{c.name}</span>: its join code, its {c.member_count} enrolled student{c.member_count === 1 ? "" : "s"} lose access to everything you shared here, and pending requests are dropped. Your lessons and files stay in your workspace. It cannot be undone.
+            </p>
+            <label className="block text-xs font-semibold">Type the classroom name to confirm
+              <input name="confirmName" autoComplete="off" placeholder={c.name} className={field + " mt-1"} data-confirm-classroom-name />
+            </label>
+            <button type="submit" className="inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" data-confirm-delete-classroom>Delete classroom</button>
+          </form>
+        </details>
       </div>
     </section>
 

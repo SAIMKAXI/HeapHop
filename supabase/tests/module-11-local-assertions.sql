@@ -303,6 +303,8 @@ end $$;
 commit;
 
 -- ----- Archiving: pending requests dropped, no joins or sharing changes, read-only access kept -----
+-- Student H was rejected from room1 above; skip the 10-hour wait (module 13 tests it).
+update private.classroom_join_attempts set last_rejected_at = null where student_id = '88888888-8888-4888-8888-888888888888';
 begin;
 set local role authenticated;
 select pg_temp.act_as('88888888-8888-4888-8888-888888888888', 'aal1');
@@ -327,12 +329,11 @@ begin
   begin perform public.rotate_teacher_classroom_code((select v::uuid from m11 where k = 'room1'), 7);
   exception when object_not_in_prerequisite_state then rejected := true; end;
   if not rejected then raise exception 'Codes must not rotate in an archived classroom'; end if;
-  -- Archiving freed an active slot, so a new classroom fits; restoring the archived one would exceed five.
-  perform public.create_teacher_classroom('Replacement section', 30);
+  -- Archived classrooms still count toward the five (20261214110000_classroom_rules.sql).
   rejected := false;
-  begin perform public.set_teacher_classroom_archived((select v::uuid from m11 where k = 'room1'), false);
+  begin perform public.create_teacher_classroom('Replacement section', 30);
   exception when check_violation then rejected := true; end;
-  if not rejected then raise exception 'Restoring must respect the five-active limit'; end if;
+  if not rejected then raise exception 'Archiving must not free a classroom place'; end if;
 end $$;
 commit;
 
@@ -426,7 +427,7 @@ begin
   if not rejected then raise exception 'Content must not move to a disabled teacher'; end if;
   moved := public.admin_transfer_teacher_records('a1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222',
     'f6666666-6666-4666-8666-666666666666');
-  if (moved ->> 'classrooms')::int < 6 or (moved ->> 'lessons')::int < 1 then
+  if (moved ->> 'classrooms')::int < 5 or (moved ->> 'lessons')::int < 1 then
     raise exception 'All classrooms and lessons must move, got %', moved;
   end if;
   perform public.admin_reassign_teacher_material('33333333-3333-4333-8333-333333333333', 'b2222222-2222-4222-8222-222222222222');

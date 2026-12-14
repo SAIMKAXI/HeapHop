@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   // No source maps in the shipped site.
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
-  experimental: { serverActions: { bodySizeLimit: "22mb" } },
+  // Files no longer pass through server actions (they go straight to Storage), so the default
+  // 1 MB server-action body limit applies.
   // The "Supported C++" page reads this file on the server at request time.
   outputFileTracingIncludes: { "/supported": ["./content/supported-cpp.md"] },
 };
