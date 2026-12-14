@@ -16,11 +16,11 @@ begin
      or has_table_privilege('anon', 'public.teacher_classrooms', 'SELECT') then
     raise exception 'Anonymous users must not read classroom data';
   end if;
-  if not has_function_privilege('authenticated', 'public.teacher_classroom_roster()', 'EXECUTE')
+  if not has_function_privilege('authenticated', 'public.teacher_classroom_rosters()', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.student_teacher_classrooms()', 'EXECUTE') then
     raise exception 'Safe classroom identity functions must be available to signed-in users';
   end if;
-  if has_function_privilege('anon', 'public.teacher_classroom_roster()', 'EXECUTE')
+  if has_function_privilege('anon', 'public.teacher_classroom_rosters()', 'EXECUTE')
      or has_function_privilege('anon', 'public.student_teacher_classrooms()', 'EXECUTE') then
     raise exception 'Anonymous users must not call classroom identity functions';
   end if;
@@ -31,7 +31,7 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
 select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
-select public.teacher_classroom_invite_code() as invite_code \gset
+select join_code as invite_code from public.teacher_classrooms_overview() limit 1 \gset
 commit;
 
 begin;
@@ -85,7 +85,7 @@ select set_config('request.jwt.claims', '{"sub":"a1111111-1111-4111-8111-1111111
 do $$
 declare n integer;
 begin
-  select count(*) into n from public.teacher_classroom_roster()
+  select count(*) into n from public.teacher_classroom_rosters()
     where full_name = 'Student' and university = 'Air University';
   if n <> 1 then raise exception 'Teacher A should see the enrolled student name and university'; end if;
 end
@@ -100,7 +100,7 @@ select set_config('request.jwt.claims', '{"sub":"b2222222-2222-4222-8222-2222222
 do $$
 declare n integer;
 begin
-  select count(*) into n from public.teacher_classroom_roster();
+  select count(*) into n from public.teacher_classroom_rosters();
   if n <> 0 then raise exception 'Teacher B must not see Teacher A roster members'; end if;
 end
 $$;

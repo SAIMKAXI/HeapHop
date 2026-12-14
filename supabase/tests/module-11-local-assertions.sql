@@ -413,8 +413,8 @@ commit;
 
 -- ----- Transfer a departing teacher's content -----
 insert into public.teacher_materials (id, teacher_id, title, file_name, file_extension, mime_type, storage_path, size_bytes)
-values ('33333333-3333-4333-8333-333333333333', 'a1111111-1111-4111-8111-111111111111', 'Transfer handout', 'notes.txt', 'txt', 'text/plain',
-  'a1111111-1111-4111-8111-111111111111/33333333-3333-4333-8333-333333333333.txt', 10);
+values ('33333333-3333-4333-8333-333333333333', 'a1111111-1111-4111-8111-111111111111', 'Transfer handout', 'notes.cpp', 'cpp', 'text/plain',
+  'a1111111-1111-4111-8111-111111111111/33333333-3333-4333-8333-333333333333.cpp', 10);
 
 begin;
 set local role service_role;
@@ -441,7 +441,7 @@ begin
   end if;
   if not exists (select 1 from public.teacher_materials where id = '33333333-3333-4333-8333-333333333333'
                  and teacher_id = 'b2222222-2222-4222-8222-222222222222'
-                 and storage_path = 'b2222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.txt') then
+                 and storage_path = 'b2222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.cpp') then
     raise exception 'A reassigned file must point at the receiving teacher folder';
   end if;
   if not exists (select 1 from public.audit_log where action = 'teacher.content_transferred'

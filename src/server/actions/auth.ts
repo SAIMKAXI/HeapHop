@@ -8,6 +8,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { referenceFor, reviewMailto } from "../reference";
 import { allow, clientIp } from "../rate-limit";
 import { serverSupabase } from "../supabase";
+import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import { cleanEmail, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
 import { AFTER_AUTH_COOKIE, SESSION_COOKIE } from "../policy";
 import { requireViewer } from "../session";
@@ -53,6 +54,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (Object.keys(errors).length) return { fields: errors, values };
   try {
     if (!(await allow("signupIp", await clientIp()))) return { error: TOO_MANY, values };
+    if (await isLeakedPassword(input.password)) return { fields: { password: LEAKED_PASSWORD }, values };
     const supabase = await serverSupabase();
     const { error } = await supabase.auth.signUp({
       email: input.email,
@@ -154,6 +156,34 @@ export async function verifyMfa(_prev: FormState, form: FormData): Promise<FormS
   redirect(next, RedirectType.replace);
 }
 
+/** Lost authenticator: a one-time recovery code (only the admin account has them). */
+export async function redeemRecoveryCode(_prev: FormState, form: FormData): Promise<FormState> {
+  const code = String(form.get("recoveryCode") ?? "").replace(/[^A-Za-z0-9]/g, "");
+  const failed = { fields: { recoveryCode: "That recovery code didn't work. If you can't use your authenticator, contact the HeapHop team." } };
+  if (code.length !== 10) return failed;
+  try {
+    const supabase = await serverSupabase();
+    const { data: claims } = await supabase.auth.getClaims();
+    const sub = claims?.claims?.sub;
+    if (!sub) redirect("/login");
+    if (!(await allow("mfaUser", sub))) return { error: TOO_MANY };
+    const { data, error } = await supabase.rpc("use_mfa_recovery_code", { p_code: code });
+    if (error) {
+      logCode("recovery-code", error as { code?: string });
+      return error.code === "54000" ? { error: TOO_MANY } : failed;
+    }
+    if (data !== true) return failed;
+    // The stored session still lists the removed authenticator; fetch a fresh one.
+    await supabase.auth.refreshSession();
+  } catch (e) {
+    if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
+    console.warn(`[auth] recovery-code: ${(e as Error).name}`);
+    return { error: BROKEN };
+  }
+  // The old authenticator is gone; the account page makes them add a new one before anything else.
+  redirect("/account?mfa=required", RedirectType.replace);
+}
+
 export async function logOut(): Promise<void> {
   try {
     const supabase = await serverSupabase();
@@ -196,6 +226,7 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
   if (problem) return { fields: { password: problem } };
   if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
   if (!(await allow("passwordUser", viewer.id))) return { error: TOO_MANY };
+  if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.updateUser({ password: password as string });
   if (error) {
@@ -216,6 +247,7 @@ export async function changeTeacherPassword(_prev: FormState, form: FormData): P
   if (problem) return { fields: { password: problem } };
   if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
   if (!(await allow("teacherPasswordChange", viewer.id))) return { error: TOO_MANY };
+  if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
 
   const supabase = await serverSupabase();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();

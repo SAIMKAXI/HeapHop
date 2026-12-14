@@ -97,8 +97,10 @@ export async function deleteTeacherMaterial(form: FormData): Promise<void> {
       .delete().eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
     if (deleteError || !deleted) redirect("/teacher?error=1");
 
-    const { error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
+    const { data: removed, error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
     if (storageError) console.warn("[teacher] material-object-cleanup: " + storageError.name);
+    // Storage answers "nothing removed" (not an error) when its policies refuse the delete.
+    else if (!removed?.length) console.warn("[teacher] material-object-cleanup: nothing removed");
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
     console.warn("[teacher] material-delete: " + (error as Error).name);

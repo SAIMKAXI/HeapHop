@@ -2,11 +2,13 @@
 // The account page: change name and university, change password, set up or remove MFA.
 // Each action re-reads the session on the server; the database's RLS and column grants decide
 // again what may change (only your own name and university).
+import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { allow } from "../rate-limit";
 import { requireViewer } from "../session";
 import { bareSupabase, serverSupabase } from "../supabase";
 import { cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
+import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import type { FormState } from "./auth";
 
 const BROKEN = "Something went wrong on our side. Please try again.";
@@ -39,6 +41,7 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   // Check the current password with a separate client, so the visitor's session is not replaced.
   const { error: wrong } = await bareSupabase().auth.signInWithPassword({ email: viewer.email, password: current });
   if (wrong) return { fields: { current: "Your current password is wrong." } };
+  if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.updateUser({ password: password as string });
   if (error) return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
@@ -62,7 +65,41 @@ export async function startMfa(): Promise<MfaSetup> {
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }
 
-export async function confirmMfa(_prev: FormState, form: FormData): Promise<FormState> {
+// Ten one-time codes, ten characters each (no 0/O, 1/I/L), shown as XXXXX-XXXXX.
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function newRecoveryCodes(): string[] {
+  const codes = new Set<string>();
+  while (codes.size < 10) {
+    let code = "";
+    for (let i = 0; i < 10; i++) code += CODE_LETTERS[randomInt(CODE_LETTERS.length)];
+    codes.add(code);
+  }
+  return [...codes];
+}
+const showCode = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
+
+export interface RecoveryCodesState extends FormState {
+  codes?: string[];
+}
+
+/** The admin's recovery codes are replaced; the new ones are returned once and never stored in plain text. */
+async function replaceRecoveryCodes(): Promise<RecoveryCodesState> {
+  const codes = newRecoveryCodes();
+  const { error } = await (await serverSupabase()).rpc("replace_mfa_recovery_codes", { p_codes: codes });
+  if (error) return { error: error.code === "42501" ? "Enter your authenticator code again (log out and in), then retry." : BROKEN };
+  return { ok: true, codes: codes.map(showCode) };
+}
+
+export async function createRecoveryCodes(): Promise<RecoveryCodesState> {
+  const viewer = await requireViewer("/account");
+  if (viewer.role !== "admin") return { error: BROKEN };
+  if (!(await allow("mfaUser", viewer.id))) return { error: "Too many attempts. Wait a few minutes and try again." };
+  const result = await replaceRecoveryCodes();
+  revalidatePath("/account");
+  return result.ok ? { ...result, message: "New recovery codes created. Your old codes no longer work." } : result;
+}
+
+export async function confirmMfa(_prev: RecoveryCodesState, form: FormData): Promise<RecoveryCodesState> {
   const viewer = await requireViewer("/account");
   const factorId = form.get("factorId");
   const code = String(form.get("code") ?? "").trim();
@@ -73,14 +110,18 @@ export async function confirmMfa(_prev: FormState, form: FormData): Promise<Form
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) return { fields: { code: "That code didn't work. Check your phone's clock and try the newest code." } };
   revalidatePath("/account");
-  return { ok: true, message: "MFA is on. You'll be asked for a code each time you log in." };
+  const done = { ok: true, message: "MFA is on. You'll be asked for a code each time you log in." };
+  if (viewer.role !== "admin") return done;
+  // The session is now two-factor, so the admin's first set of recovery codes can be made.
+  const codes = await replaceRecoveryCodes();
+  return codes.ok ? { ...done, codes: codes.codes } : { ...done, message: `${done.message} Create your recovery codes below.` };
 }
 
 export async function removeMfa(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/account");
   const factorId = form.get("factorId");
   if (viewer.role !== "student") {
-    return { error: "Two-factor authentication is required for teacher and admin accounts, so it can't be turned off." };
+    return { error: "Two-factor authentication is required for your account, so it can't be turned off." };
   }
   if (!isUuid(factorId) || !viewer.mfaDone) return { error: BROKEN };
   const supabase = await serverSupabase();

@@ -9,6 +9,26 @@ import { createServer } from "node:http";
 
 // ---- universities: the same list and matching rules as the real database (migration
 // 20261122085049_universities.sql; src/ui/auth/university-search.ts explains the keys).
+/** The file part of a multipart/form-data upload (how storage-js sends a Blob). */
+function fileFromMultipart(raw, contentType) {
+  const boundary = /boundary=([^;]+)/.exec(contentType)?.[1];
+  if (!boundary) return raw;
+  const marker = Buffer.from("--" + boundary);
+  let at = raw.indexOf(marker);
+  while (at !== -1) {
+    const next = raw.indexOf(marker, at + marker.length);
+    if (next === -1) break;
+    const part = raw.subarray(at + marker.length + 2, next - 2);
+    const split = part.indexOf("\r\n\r\n");
+    const headers = part.subarray(0, split).toString("utf8");
+    if (/filename=|name=""/.test(headers)) return Buffer.from(part.subarray(split + 4));
+    at = next;
+  }
+  return raw;
+}
+
+/** The one password the fake Have I Been Pwned service reports as leaked. */
+export const LEAKED_TEST_PASSWORD = "Breached-Pass-2024!";
 const HEC = JSON.parse(readFileSync(new URL("./universities.json", import.meta.url), "utf8"));
 const SPELLINGS = new Set(["uni", "univ", "univeristy", "universty", "unversity", "universiti", "universitiy"]);
 const FILLER = new Set(["university", "the", "of", "and"]);
@@ -54,7 +74,8 @@ export function startFakeSupabase() {
   const profiles = new Map(); // id -> profile
   const workspaces = new Map(); // teacher id -> private workspace row
   const teacherLessons = new Map(); // private teacher-owned lesson drafts
-  const teacherMaterials = new Map(); // private teacher-owned files; storage operations are covered by disposable DB tests
+  const teacherMaterials = new Map(); // private teacher-owned files (metadata rows)
+  const storageObjects = new Map(); // "teacherId/materialId.ext" -> { bytes }
   const classrooms = new Map(); // id -> { id, teacher_id, name, join_code, join_code_expires_at, archived_at, created_at }
   const memberships = []; // { classroom_id, student_id, joined_at }
   const joinRequests = []; // { classroom_id, student_id, requested_at }
@@ -82,6 +103,8 @@ export function startFakeSupabase() {
     }
   };
   const refresh = new Map(); // refresh token -> { id, aal }
+  const recoveryCodes = new Map(); // user id -> Set of SHA-256 hashes
+  let profilesDown = false; // test control: the profile table answers 503
   const limits = new Map();
   const codes = new Map(); // one-time code from an email link -> { id, challenge, email }
   const log = [];
@@ -136,7 +159,9 @@ export function startFakeSupabase() {
   // account MFA tests and by classroom-governance.test.mjs.
   const addUser = ({ email, password, fullName, university, role = "student", confirmed = true, mustChangePassword = false, mfa }) => {
     const id = randomUUID();
-    const factors = mfa === "session" ? [{ id: randomUUID(), status: "verified", name: "fixture", secret: "JBSWY3DPEHPK3PXP" }] : [];
+    // mfa: "factor" gives a verified authenticator without the shortcut, so password sign-in
+    // stops at the two-factor step like a real staff login.
+    const factors = mfa === "session" || mfa === "factor" ? [{ id: randomUUID(), status: "verified", name: "fixture", secret: "JBSWY3DPEHPK3PXP" }] : [];
     const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors, sessionAal: mfa === "session" ? "aal2" : undefined, created_at: new Date().toISOString() };
     users.set(id, u);
     profiles.set(id, resolve({ id, full_name: fullName, university, email: u.email, role, disabled: false, created_at: u.created_at }));
@@ -149,9 +174,12 @@ export function startFakeSupabase() {
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const json = body ? JSON.parse(body) : {};
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
+    const body = raw.toString("utf8");
+    let json = {};
+    try { json = body ? JSON.parse(body) : {}; } catch { json = {}; } // file uploads are not JSON
     const send = (status, data, extra = {}) => {
       res.writeHead(status, { "content-type": "application/json", "x-supabase-api-version": "2024-01-01", ...extra });
       res.end(data === undefined ? "" : JSON.stringify(data));
@@ -165,6 +193,9 @@ export function startFakeSupabase() {
     // ---- test controls
     if (p === "/__test/users" && req.method === "POST") return send(200, userJson(addUser(json)));
     if (p === "/__test/reset" && req.method === "POST") { limits.clear(); return send(200, {}); }
+    if (p === "/__test/storage") return send(200, { objects: [...storageObjects.keys()] });
+    if (p === "/__test/profiles-down" && req.method === "POST") { profilesDown = Boolean(json.down); return send(200, {}); }
+    if (profilesDown && p === "/rest/v1/profiles" && req.method === "GET") return send(503, { message: "temporarily unavailable" });
     if (p === "/__test/lesson" && req.method === "POST") {
       const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
       const now = new Date().toISOString();
@@ -183,6 +214,14 @@ export function startFakeSupabase() {
     if (p === "/__test/link") {
       const hit = [...codes.entries()].reverse().find(([, v]) => v.email === url.searchParams.get("email"));
       return send(200, { code: hit?.[0] ?? null });
+    }
+
+    // ---- Have I Been Pwned range API (PWNED_PASSWORDS_URL points here). One known leaked password.
+    if (p.startsWith("/pwned/range/")) {
+      const hash = createHash("sha1").update(LEAKED_TEST_PASSWORD).digest("hex").toUpperCase();
+      const prefix = p.slice("/pwned/range/".length).toUpperCase();
+      res.writeHead(200, { "content-type": "text/plain" });
+      return res.end(prefix === hash.slice(0, 5) ? `0000000000000000000000000000000000A:0\r\n${hash.slice(5)}:3861493\r\n` : "0000000000000000000000000000000000A:0\r\n");
     }
 
     // ---- auth
@@ -394,15 +433,75 @@ export function startFakeSupabase() {
       }
       return send(200, selected);
     }
+    // ---- Storage for teacher materials (bucket "teacher-materials"), with the RLS rules of
+    // supabase/migrations: teachers write and delete under their own folder; teachers read their
+    // own files and enrolled students read files shared with their classroom.
+    const objectRoute = p.match(/^\/storage\/v1\/object\/teacher-materials(?:\/(.+))?$/);
+    if (objectRoute) {
+      const name = objectRoute[1] ? decodeURIComponent(objectRoute[1]) : "";
+      const ownFolder = isTeacher && name.startsWith(me.id + "/");
+      if (req.method === "POST" && name) {
+        if (!ownFolder || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx|cpp|cc|cxx|h|hpp)$/i.test(name)) return send(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
+        if (storageObjects.has(name)) return send(409, { statusCode: "409", error: "Duplicate", message: "The resource already exists" });
+        storageObjects.set(name, { bytes: fileFromMultipart(raw, req.headers["content-type"] ?? ""), contentType: "application/octet-stream" });
+        return send(200, { Id: randomUUID(), Key: "teacher-materials/" + name });
+      }
+      if (req.method === "DELETE" && !name) {
+        const removed = [];
+        for (const prefix of json.prefixes ?? []) {
+          if (isTeacher && prefix.startsWith(me.id + "/") && storageObjects.delete(prefix)) removed.push({ name: prefix, bucket_id: "teacher-materials" });
+        }
+        return send(200, removed);
+      }
+      if (req.method === "GET" && name) {
+        const material = [...teacherMaterials.values()].find((m) => m.storage_path === name);
+        const readable = ownFolder || (material && materialShares.some((x) => x.material_id === material.id && studentIn(x.classroom_id)));
+        const object = storageObjects.get(name);
+        if (!readable || !object) return send(400, { statusCode: "404", error: "not_found", message: "Object not found" });
+        res.writeHead(200, { "content-type": "application/octet-stream" });
+        return res.end(object.bytes);
+      }
+    }
+    if (p === "/rest/v1/teacher_materials" && req.method === "POST") {
+      if (!isTeacher || json.teacher_id !== me.id) return send(403, { code: "42501", message: "new row violates row-level security policy" });
+      if (!["pdf", "docx", "cpp", "cc", "cxx", "h", "hpp"].includes(json.file_extension)) return send(400, { code: "23514", message: "violates check constraint" });
+      const now = new Date().toISOString();
+      const row = { description: "", topic_slug: null, shared_at: null, ...json, created_at: now, updated_at: now };
+      teacherMaterials.set(row.id, row);
+      audit(me.id, "material.uploaded", "material", row.id, { title: row.title });
+      return send(201, undefined);
+    }
+    if (p === "/rest/v1/teacher_materials" && req.method === "DELETE") {
+      const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const row = idEq && teacherMaterials.get(idEq);
+      const rows = row && isTeacher && row.teacher_id === me.id ? [row] : [];
+      for (const r of rows) {
+        teacherMaterials.delete(r.id);
+        for (let i = materialShares.length - 1; i >= 0; i--) if (materialShares[i].material_id === r.id) materialShares.splice(i, 1);
+        audit(me.id, "material.deleted", "material", r.id, { title: r.title });
+      }
+      const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
+      const out = rows.map((r) => cols[0] === "*" ? r : Object.fromEntries(cols.map((c) => [c, r[c]])));
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) return out.length === 1 ? send(200, out[0]) : send(406, { code: "PGRST116", details: `The result contains ${out.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
+      return send(200, out);
+    }
     if (p === "/rest/v1/teacher_materials" && req.method === "GET") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_materials" });
       const profile = profiles.get(me.id);
       const activeTeacher = profile?.role === "teacher" && !profile.disabled && me.app_metadata?.must_change_password !== true && aal2;
       let rows = activeTeacher ? [...teacherMaterials.values()].filter((row) => row.teacher_id === me.id)
         : [...teacherMaterials.values()].filter((row) => materialShares.some((x) => x.material_id === row.id && studentIn(x.classroom_id)));
+      for (const column of ["id", "teacher_id"]) {
+        const wanted = url.searchParams.get(column)?.replace(/^eq\./, "");
+        if (wanted) rows = rows.filter((row) => row[column] === wanted);
+      }
       if (url.searchParams.get("order") === "created_at.desc") rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
       const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
-      return send(200, rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]))));
+      const out = rows.map((row) => cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]])));
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+        return out.length === 1 ? send(200, out[0]) : send(406, { code: "PGRST116", details: `The result contains ${out.length} rows`, message: "JSON object requested, multiple (or no) rows returned" });
+      }
+      return send(200, out);
     }
     if (p === "/rest/v1/teacher_lessons") {
       if (!me) return send(401, { code: "42501", message: "permission denied for table teacher_lessons" });
@@ -668,6 +767,42 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/rpc/rate_limit_hit") {
       return send(403, { code: "42501", message: "rate-limit RPC is server-only" });
     }
+    // ---- Two-factor recovery (20261214100000_security_cleanup.sql)
+    const recoveryHash = (code) => createHash("sha256").update(String(code ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).digest("hex");
+    if (p === "/rest/v1/rpc/replace_mfa_recovery_codes") {
+      if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
+      const codes = json.p_codes;
+      if (!Array.isArray(codes) || codes.length !== 10 || !codes.every((c) => /^[A-HJ-NP-Z2-9]{10}$/.test(c))) return send(400, { code: "22023", message: "bad codes" });
+      recoveryCodes.set(me.id, new Set(codes.map(recoveryHash)));
+      audit(me.id, "mfa.recovery_codes_created", "user", me.id);
+      return send(204);
+    }
+    if (p === "/rest/v1/rpc/mfa_recovery_codes_left") {
+      if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
+      return send(200, recoveryCodes.get(me.id)?.size ?? 0);
+    }
+    if (p === "/rest/v1/rpc/use_mfa_recovery_code") {
+      const row = me && profiles.get(me.id);
+      if (!row || row.role !== "admin" || row.disabled) return send(403, { code: "42501", message: "not allowed" });
+      const set = recoveryCodes.get(me.id);
+      const hash = recoveryHash(json.p_code);
+      if (!set?.has(hash)) return send(200, false);
+      recoveryCodes.delete(me.id);
+      me.factors = [];
+      me.sessionAal = undefined;
+      audit(me.id, "mfa.recovery_code_used", "user", me.id);
+      return send(200, true);
+    }
+    if (p === "/rest/v1/rpc/admin_reset_teacher_mfa") {
+      if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
+      const target = users.get(json.p_teacher);
+      if (!target || profiles.get(target.id)?.role !== "teacher") return send(404, { code: "P0002", message: "no such teacher" });
+      target.factors = [];
+      target.sessionAal = undefined;
+      for (const [token, r] of refresh) if (r.id === target.id) refresh.delete(token);
+      audit(me.id, "teacher.mfa_reset", "user", target.id);
+      return send(204);
+    }
     if (p === "/rest/v1/rpc/admin_set_disabled") {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });
       const row = profiles.get(json.target);
@@ -720,6 +855,7 @@ export function startFakeSupabase() {
       resolve({
         origin,
         addUser: (u) => fetch(`${origin}/__test/users`, { method: "POST", body: JSON.stringify(u) }).then((r) => r.json()),
+        profilesDown: (down) => fetch(`${origin}/__test/profiles-down`, { method: "POST", body: JSON.stringify({ down }) }),
         state: () => fetch(`${origin}/__test/state`).then((r) => r.json()),
         confirm: (email) => fetch(`${origin}/__test/confirm`, { method: "POST", body: JSON.stringify({ email }) }),
         linkCode: (email) => fetch(`${origin}/__test/link?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((j) => j.code),

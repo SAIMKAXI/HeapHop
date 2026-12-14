@@ -31,7 +31,7 @@ begin
 
   rejected := false;
   begin
-    perform public.teacher_classroom_invite_code();
+    perform * from public.teacher_classrooms_overview();
   exception when sqlstate '42501' then
     rejected := true;
   end;
@@ -39,7 +39,7 @@ begin
 
   rejected := false;
   begin
-    perform public.rotate_teacher_classroom_invite_code();
+    perform public.rotate_teacher_classroom_code((select c.id from public.teacher_classrooms c limit 1), 7);
   exception when sqlstate '42501' then
     rejected := true;
   end;
@@ -47,7 +47,7 @@ begin
 
   rejected := false;
   begin
-    perform * from public.teacher_classroom_roster();
+    perform * from public.teacher_classroom_rosters();
     rejected := false;
   exception when sqlstate '42501' then
     rejected := true;
@@ -82,17 +82,17 @@ begin
   if n <> 1 then raise exception 'Teacher must regain their own classroom after password change'; end if;
   select count(*) into n from public.teacher_materials;
   if n < 1 then raise exception 'Teacher must regain their own materials after password change'; end if;
-  invite_code := public.teacher_classroom_invite_code();
+  select join_code into invite_code from public.teacher_classrooms_overview() limit 1;
   if invite_code is null or length(invite_code) <> 10 then
     raise exception 'Teacher must regain the classroom invite-code RPC after password change';
   end if;
-  if public.rotate_teacher_classroom_invite_code() = invite_code then
+  if public.rotate_teacher_classroom_code((select classroom_id from public.teacher_classrooms_overview() limit 1), 7) = invite_code then
     raise exception 'Classroom invite-code rotation must generate a new code';
   end if;
-  if length(public.teacher_classroom_invite_code()) <> 10 then
+  if length((select join_code from public.teacher_classrooms_overview() limit 1)) <> 10 then
     raise exception 'Teacher must be able to retrieve the rotated classroom invite code';
   end if;
-  select count(*) into n from public.teacher_classroom_roster();
+  select count(*) into n from public.teacher_classroom_rosters();
   if n <> 1 then raise exception 'Teacher must regain the own-classroom roster RPC after password change'; end if;
 end
 $$;
