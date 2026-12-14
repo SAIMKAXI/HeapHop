@@ -37,6 +37,7 @@ Active teacher accounts have a private workspace at /teacher.
 - Teachers can create, edit, preview and delete private lesson drafts with guided checkpoints. A teacher's lesson starts at the first line of the program, and each checkpoint appears when the run reaches it.
 - Teachers can upload PDF, DOCX and C++ source/header teaching materials. Plain text (.txt) files are not accepted.
 - Each file can be up to **10 MiB**, and each teacher can store up to **200 MiB** in total. Files go from the browser straight to a private Supabase Storage bucket through a one-time upload link, then the server checks their contents and deletes anything that fails.
+- Deleting a file asks for confirmation first, and if a delete doesn't happen the page says why (for example, the limit of 10 deletions an hour).
 - Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose.
 - Files open read-only with a **Full screen** button: PDFs in the browser's own viewer (through a short-lived signed link), Word documents as text, and C++ files straight in the editor as one of the reader's programs.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
