@@ -13,15 +13,27 @@ import "./globals.css";
 // Fonts are bundled with the site. Nothing is fetched from Google at
 // build time or in the visitor's browser.
 
-const DESCRIPTION = "Step through C++ linked-list and tree programs and watch the stack, the heap and every pointer change, one line at a time.";
+const TITLE = "HeapHop — Visualise C++ Execution";
+const DESCRIPTION = "See what your C++ code does in memory. Step through execution and follow variables, pointers, linked lists and trees in your browser or VS Code.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "HeapHop: see what your C++ does to memory", template: "%s · HeapHop" },
+  title: { default: TITLE, template: "%s | HeapHop" },
   description: DESCRIPTION,
   applicationName: "HeapHop",
-  openGraph: { type: "website", siteName: "HeapHop", locale: "en", url: "/", title: "HeapHop: see what your C++ does to memory", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: "HeapHop: see what your C++ does to memory", description: DESCRIPTION },
+  openGraph: {
+    type: "website",
+    siteName: "HeapHop",
+    locale: "en",
+    url: "/",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
