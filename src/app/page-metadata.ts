@@ -24,7 +24,7 @@ export function pageMetadata({ title, description, path }: PageMetadataInput): M
       description,
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: `${title} | HeapHop`,
       description,
     },
