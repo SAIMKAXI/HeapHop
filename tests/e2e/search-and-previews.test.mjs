@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { setupBrowser } from "./harness.mjs";
 
 const { newPage, origin } = setupBrowser({ loggedIn: false });
-const SITE = "https://heaphop.vercel.app";
+const SITE = "https://heaphop.dev";
 
 test("robots.txt keeps crawlers out of the pages behind the login and points at the sitemap", async () => {
   const res = await fetch(origin() + "/robots.txt");
@@ -29,7 +29,7 @@ test("a shared link shows the title, the description and the preview picture", a
     .map((m) => [m.getAttribute("property") ?? m.getAttribute("name"), m.getAttribute("content")])));
   assert.equal(meta["og:site_name"], "HeapHop");
   assert.match(meta["og:title"], /HeapHop/);
-  assert.match(meta["og:description"], /stack, the heap and every pointer/);
+  assert.match(meta["og:description"], /follow variables, pointers, linked lists and trees/);
   assert.equal(meta["twitter:card"], "summary_large_image");
   assert.match(meta["og:image"], new RegExp(`^${SITE}/opengraph-image\\.png`), "an absolute address, as previews need");
   assert.ok(meta["og:image:alt"]);
@@ -43,6 +43,6 @@ test("a shared link shows the title, the description and the preview picture", a
 
 test("every page title names the page once, then HeapHop", async () => {
   const page = await newPage({ path: "/supported", ready: "header" });
-  assert.equal(await page.title(), "What C++ is supported · HeapHop");
+  assert.equal(await page.title(), "Supported C++ Features | HeapHop");
   await page.close();
 });
