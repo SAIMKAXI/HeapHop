@@ -1,7 +1,14 @@
+import { pageMetadata } from "@/app/page-metadata";
 import { getViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import { LearnClient } from "./learn-client";
+
+export const metadata = pageMetadata({
+  title: "Interactive C++ Data Structures Lessons",
+  description: "Learn data structures by stepping through C++ programs. Explore linked lists, stacks, queues, trees, heaps and graphs with guided visual explanations.",
+  path: "/learn",
+});
 
 export const dynamic = "force-dynamic";
 
