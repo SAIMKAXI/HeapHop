@@ -7,7 +7,7 @@ type PageMetadataInput = {
   path: string;
 };
 
-/** Consistent search and social-preview metadata for public HeapHop pages. */
+/** Shared search and social-preview metadata for HeapHop application pages. */
 export function pageMetadata({ title, description, path }: PageMetadataInput): Metadata {
   const url = new URL(path, SITE_URL).toString();
 
