@@ -8,6 +8,7 @@ import { LoginAside } from "@/ui/auth/login-aside";
 import { DisabledNotice } from "@/ui/auth/disabled-notice";
 
 export function LoginForm({ next, notice, noticeKind, disabled, captchaSiteKey }: {
+  /** The page that was asked for, or "" to go to the account's own first page. */
   next: string; notice?: string; noticeKind: "ok" | "error";
   /** The account was disabled while signed in (the proxy sent the visitor here). */
   disabled?: FormState["disabled"];

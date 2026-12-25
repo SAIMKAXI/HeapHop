@@ -10,9 +10,11 @@ import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
 import { isUuid } from "@/server/validate";
-import { parseExpiryDays } from "@/core/classrooms";
+import { bulkApprovalNotice, classroomErrorMessage, cleanJoinCode, parseExpiryDays, type ActionNotice } from "@/core/classrooms";
 
 const isRedirect = (error: unknown) => (error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT");
+/** More than any class, so a form can't ask for endless work. */
+const MAX_BULK_APPROVALS = 200;
 const classroomPath = (id: string) => `/teacher/classroom/${id}`;
 
 function refreshClassroomPages(id?: string) {
@@ -45,9 +47,8 @@ function errorParam(code: string | undefined): string {
 export async function joinTeacherClassroom(form: FormData): Promise<void> {
   const viewer = await requireViewer("/classroom");
   if (viewer.role !== "student") redirect(withNotice("/classroom", "error:role"));
-  const raw = form.get("joinCode");
-  const code = typeof raw === "string" ? raw.replace(/\s+/g, "").toUpperCase() : "";
-  if (!/^[A-F0-9]{10}$/.test(code)) redirect(withNotice("/classroom", "error:code"));
+  const code = cleanJoinCode(form.get("joinCode"));
+  if (!code) redirect(withNotice("/classroom", "error:code"));
   let outcome = "requested";
   try {
     if (!(await allow("studentJoinClassroom", viewer.id))) redirect(withNotice("/classroom", "error:rate"));
@@ -143,104 +144,123 @@ export async function createClassroom(form: FormData): Promise<void> {
   redirect(withNotice(classroomPath(created), "created"));
 }
 
-/** Runs one classroom RPC for the classroom in the form, then returns to its page with a notice. */
+const refused = (code = "failed"): ActionNotice => ({ kind: "error", text: classroomErrorMessage(code) as string });
+
+/** Runs one classroom RPC for the classroom in the form, refreshes the page and says how it went. */
 async function classroomChange(
   form: FormData,
-  rule: "teacherUpdateClassroom" | "teacherRotateClassroomCode" | "teacherDecideJoinRequest" | "teacherShareLesson" | "teacherShareMaterial",
-  notice: string,
+  rule: "teacherUpdateClassroom" | "teacherRotateClassroomCode" | "teacherDecideJoinRequest" | "teacherRemoveClassroomMember" | "teacherShareLesson" | "teacherShareMaterial",
+  done: string,
   run: (classroomId: string) => Promise<{ error: { code?: string } | null } | null>,
-): Promise<void> {
+): Promise<ActionNotice> {
   const viewer = await teacher("/teacher/classroom");
   const classroomId = form.get("classroomId");
-  if (!isUuid(classroomId)) redirect(withNotice("/teacher/classroom", "error:failed"));
-  const back = classroomPath(classroomId);
+  if (!isUuid(classroomId)) return refused();
   try {
-    if (!(await allow(rule, viewer.id))) redirect(withNotice(back, "error:rate"));
+    if (!(await allow(rule, viewer.id))) return refused("rate");
     // run() returns null when the submitted form values are invalid.
     const result = await run(classroomId);
-    if (!result) redirect(withNotice(back, "error:input"));
-    const { error } = result;
-    if (error) {
-      console.warn(`[classroom] ${rule}: ${error.code ?? "error"}`);
-      redirect(withNotice(back, "error:" + (errorParam(error.code))));
+    if (!result) return refused("input");
+    if (result.error) {
+      console.warn(`[classroom] ${rule}: ${result.error.code ?? "error"}`);
+      refreshClassroomPages(classroomId); // the page was probably out of date
+      return refused(errorParam(result.error.code));
     }
   } catch (error) {
-    if (isRedirect(error)) throw error;
     console.warn(`[classroom] ${rule}: ${(error as Error).name}`);
-    redirect(withNotice(back, "error:1"));
+    return refused();
   }
   refreshClassroomPages(classroomId);
-  redirect(withNotice(back, notice));
+  return { kind: "ok", text: done };
 }
 
-export async function renameClassroom(form: FormData): Promise<void> {
+export async function renameClassroom(form: FormData): Promise<ActionNotice> {
   const name = form.get("name");
-  await classroomChange(form, "teacherUpdateClassroom", "renamed", async (id) => typeof name === "string"
+  return classroomChange(form, "teacherUpdateClassroom", "Classroom renamed.", async (id) => typeof name === "string"
     ? (await serverSupabase()).rpc("rename_teacher_classroom", { p_classroom_id: id, p_name: name }) : null);
 }
 
-export async function rotateClassroomCode(form: FormData): Promise<void> {
+export async function rotateClassroomCode(form: FormData): Promise<ActionNotice> {
   const days = parseExpiryDays(form.get("expiryDays"));
-  await classroomChange(form, "teacherRotateClassroomCode", "rotated", async (id) => days === undefined ? null
+  return classroomChange(form, "teacherRotateClassroomCode", "Join code changed. The previous code no longer works.", async (id) => days === undefined ? null
     : (await serverSupabase()).rpc("rotate_teacher_classroom_code", { p_classroom_id: id, p_expiry_days: days }));
 }
 
-export async function setClassroomArchived(form: FormData): Promise<void> {
+export async function setClassroomArchived(form: FormData): Promise<ActionNotice> {
   const archived = form.get("archived") === "1";
-  await classroomChange(form, "teacherUpdateClassroom", archived ? "archived" : "restored", async (id) =>
+  return classroomChange(form, "teacherUpdateClassroom", archived ? "Classroom archived. It is now read-only." : "Classroom restored.", async (id) =>
     (await serverSupabase()).rpc("set_teacher_classroom_archived", { p_classroom_id: id, p_archived: archived }));
 }
 
-export async function decideJoinRequest(form: FormData): Promise<void> {
+export async function decideJoinRequest(form: FormData): Promise<ActionNotice> {
   const studentId = form.get("studentId");
   const approve = form.get("approve") === "1";
-  await classroomChange(form, "teacherDecideJoinRequest", approve ? "approved" : "rejected", async (id) => isUuid(studentId)
+  return classroomChange(form, "teacherDecideJoinRequest", approve ? "Request approved. The student is now enrolled." : "Request rejected.", async (id) => isUuid(studentId)
     ? (await serverSupabase()).rpc("decide_classroom_join_request", { p_classroom_id: id, p_student_id: studentId, p_approve: approve }) : null);
 }
 
-export async function removeClassroomMember(form: FormData): Promise<void> {
+/** Approves the ticked students. Each is decided on its own, so one who can't join doesn't stop the rest. */
+export async function approveJoinRequests(form: FormData): Promise<ActionNotice> {
   const viewer = await teacher("/teacher/classroom");
   const classroomId = form.get("classroomId");
-  const studentId = form.get("studentId");
-  if (!isUuid(classroomId) || !isUuid(studentId)) redirect(withNotice("/teacher/classroom", "error:failed"));
-  const back = classroomPath(classroomId);
+  const studentIds = [...new Set(form.getAll("studentId"))].filter(isUuid);
+  if (!isUuid(classroomId) || !studentIds.length || studentIds.length > MAX_BULK_APPROVALS) return refused();
+  const left = { full: 0, studentLimit: 0, gone: 0, failed: 0 };
+  let approved = 0;
   try {
-    if (!(await allow("teacherRemoveClassroomMember", viewer.id))) redirect(withNotice(back, "error:rate"));
-    // RLS allows deleting memberships only from classrooms this teacher owns.
-    const { data, error } = await (await serverSupabase()).from("teacher_classroom_memberships")
-      .delete().eq("classroom_id", classroomId).eq("student_id", studentId).select("student_id").maybeSingle();
-    if (error || !data) {
-      if (error) console.warn("[classroom] remove-member: " + (error.code ?? "error"));
-      redirect(withNotice(back, "error:1"));
-    }
+    // One click counts once towards the hourly limit, however many students it approves.
+    if (!(await allow("teacherDecideJoinRequest", viewer.id))) return refused("rate");
+    const supabase = await serverSupabase();
+    const decide = async (studentId: string) => {
+      const { error } = await supabase.rpc("decide_classroom_join_request", { p_classroom_id: classroomId, p_student_id: studentId, p_approve: true });
+      if (!error) approved += 1;
+      else if (error.code === "HH010") left.full += 1;
+      else if (error.code === "HH011") left.studentLimit += 1;
+      else if (error.code === "P0002") left.gone += 1;
+      else {
+        left.failed += 1;
+        console.warn("[classroom] approve-several: " + (error.code ?? "error"));
+      }
+    };
+    // A few at a time: quick for a whole class without flooding the database.
+    for (let i = 0; i < studentIds.length; i += 5) await Promise.all(studentIds.slice(i, i + 5).map(decide));
   } catch (error) {
-    if (isRedirect(error)) throw error;
-    console.warn("[classroom] remove-member: " + (error as Error).name);
-    redirect(withNotice(back, "error:1"));
+    console.warn("[classroom] approve-several: " + (error as Error).name);
+    refreshClassroomPages(classroomId);
+    return refused();
   }
   refreshClassroomPages(classroomId);
-  redirect(withNotice(back, "removed"));
+  return bulkApprovalNotice(approved, left);
+}
+
+export async function removeClassroomMember(form: FormData): Promise<ActionNotice> {
+  const studentId = form.get("studentId");
+  return classroomChange(form, "teacherRemoveClassroomMember", "Student removed from this classroom.", async (id) => {
+    if (!isUuid(studentId)) return null;
+    // RLS allows deleting memberships only from classrooms this teacher owns.
+    const { data, error } = await (await serverSupabase()).from("teacher_classroom_memberships")
+      .delete().eq("classroom_id", id).eq("student_id", studentId).select("student_id").maybeSingle();
+    return { error: error ?? (data ? null : { code: "P0002" }) };
+  });
 }
 
 /** Deletes a classroom after the teacher retypes its name. Lessons and files stay in the library. */
-export async function deleteClassroom(form: FormData): Promise<void> {
+export async function deleteClassroom(form: FormData): Promise<ActionNotice> {
   const viewer = await teacher("/teacher/classroom");
   const classroomId = form.get("classroomId");
   const confirmName = form.get("confirmName");
-  if (!isUuid(classroomId)) redirect(withNotice("/teacher/classroom", "error:failed"));
-  const back = classroomPath(classroomId);
-  if (typeof confirmName !== "string" || !confirmName.trim()) redirect(withNotice(back, "error:confirm"));
+  if (!isUuid(classroomId)) return refused();
+  if (typeof confirmName !== "string" || !confirmName.trim()) return refused("confirm");
   try {
-    if (!(await allow("teacherUpdateClassroom", viewer.id))) redirect(withNotice(back, "error:rate"));
+    if (!(await allow("teacherUpdateClassroom", viewer.id))) return refused("rate");
     const { error } = await (await serverSupabase()).rpc("delete_teacher_classroom", { p_classroom_id: classroomId, p_confirm_name: confirmName });
     if (error) {
       console.warn("[classroom] delete: " + (error.code ?? "error"));
-      redirect(withNotice(back, "error:" + (error.code === "22023" ? "confirm" : errorParam(error.code))));
+      return refused(error.code === "22023" ? "confirm" : errorParam(error.code));
     }
   } catch (error) {
-    if (isRedirect(error)) throw error;
     console.warn("[classroom] delete: " + (error as Error).name);
-    redirect(withNotice(back, "error:1"));
+    return refused();
   }
   refreshClassroomPages();
   redirect(withNotice("/teacher/classroom", "deleted"));
@@ -248,16 +268,18 @@ export async function deleteClassroom(form: FormData): Promise<void> {
 
 // ---------------------------------------------------------------- teachers: sharing
 
-export async function shareTeacherLesson(form: FormData): Promise<void> {
+const shareNotice = (shared: boolean) => shared ? "Shared. Students in that classroom can open it now." : "Sharing stopped. Students in that classroom can no longer open it.";
+
+export async function shareTeacherLesson(form: FormData): Promise<ActionNotice> {
   const lessonId = form.get("lessonId");
   const shared = form.get("shared") === "1";
-  await classroomChange(form, "teacherShareLesson", "updated", async (id) => isUuid(lessonId)
+  return classroomChange(form, "teacherShareLesson", shareNotice(shared), async (id) => isUuid(lessonId)
     ? (await serverSupabase()).rpc("set_classroom_lesson_share", { p_lesson_id: lessonId, p_classroom_id: id, p_shared: shared }) : null);
 }
 
-export async function shareTeacherMaterial(form: FormData): Promise<void> {
+export async function shareTeacherMaterial(form: FormData): Promise<ActionNotice> {
   const materialId = form.get("materialId");
   const shared = form.get("shared") === "1";
-  await classroomChange(form, "teacherShareMaterial", "updated", async (id) => isUuid(materialId)
+  return classroomChange(form, "teacherShareMaterial", shareNotice(shared), async (id) => isUuid(materialId)
     ? (await serverSupabase()).rpc("set_classroom_material_share", { p_material_id: materialId, p_classroom_id: id, p_shared: shared }) : null);
 }

@@ -2,7 +2,7 @@ import { noticeParts, readNotice } from "@/server/notice";
 import { ForgetNotice } from "@/app/_parts/forget-notice";
 import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
-import { MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
+import { cleanJoinCode, joinPath, MAX_CLASSROOM_STUDENTS, MAX_JOIN_REQUESTS, MAX_STUDENT_CLASSROOMS, REJECTION_WAIT_HOURS } from "@/core/classrooms";
 import { requireViewer } from "@/server/session";
 import { studentClassrooms } from "@/server/queries/classrooms";
 import { StudentClassroomView } from "./student-classroom-view";
@@ -29,13 +29,15 @@ const ERRORS: Record<string, string> = {
 export default async function StudentClassroomPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const viewer = await requireViewer("/classroom");
+  const query = await searchParams;
+  // From a join link. Someone who must log in first comes back with the code still filled in.
+  const joinCode = cleanJoinCode(query.code);
+  const viewer = await requireViewer(joinCode ? joinPath(joinCode) : "/classroom");
   if (viewer.role !== "student") notFound();
   const shown = await studentClassrooms();
   if (!shown) notFound();
 
-  const query = await searchParams;
   const { ok: noticeKey, error: errorKey } = noticeParts(readNotice(query.n));
   const notice = noticeKey && Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : errorKey ? { kind: "error" as const, text: ERRORS[errorKey] ?? "That classroom action could not be completed." } : undefined;
-  return <><LiveRefresh /><ForgetNotice /><StudentClassroomView {...shown} notice={notice} /></>;
+  return <><LiveRefresh /><ForgetNotice /><StudentClassroomView {...shown} notice={notice} joinCode={joinCode} /></>;
 }

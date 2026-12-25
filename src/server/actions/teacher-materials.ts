@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  formatBytes, TEACHER_STORAGE_QUOTA_BYTES, validateTeacherMaterial, validateTeacherMaterialMetadata,
+  formatBytes, TEACHER_STORAGE_QUOTA_BYTES, validateTeacherMaterial, validateTeacherMaterialDetails, validateTeacherMaterialMetadata,
+  type MaterialEditState,
 } from "@/core/teacher-materials";
 import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
@@ -105,6 +106,36 @@ export async function finishMaterialUpload(fields: UploadFields & { materialId: 
   revalidatePath("/learn");
   revalidatePath("/classroom");
   return { ok: true, next: withNotice("/teacher", "uploaded") };
+}
+
+/** Changes a file's title, description and Learn module. The file itself stays as it was uploaded. */
+export async function updateTeacherMaterial(_previous: MaterialEditState, form: FormData): Promise<MaterialEditState> {
+  const viewer = await requireViewer("/teacher");
+  const materialId = form.get("materialId");
+  if (viewer.role !== "teacher" || !isUuid(materialId)) return { error: "That file could not be found." };
+  const { values, errors, details } = validateTeacherMaterialDetails({ title: form.get("title"), description: form.get("description"), topicSlug: form.get("topicSlug") });
+  if (!details) return { fields: errors, values };
+  const failed = { error: "Your changes could not be saved. Please try again.", values };
+  try {
+    // Shares the limit for saving lessons: both are edits to the teacher's own content.
+    if (!(await allow("teacherWriteLesson", viewer.id))) return { error: "Too many changes. Wait a while and try again.", values };
+    const { data, error } = await (await serverSupabase()).from("teacher_materials")
+      .update({ title: details.title, description: details.description, topic_slug: details.topicSlug })
+      .eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
+    if (error) {
+      console.warn("[teacher] material-update: " + (error.code ?? "error"));
+      return failed;
+    }
+    if (!data) return { error: "That file no longer exists.", values };
+  } catch (error) {
+    console.warn("[teacher] material-update: " + (error as Error).name);
+    return failed;
+  }
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/classroom");
+  revalidatePath("/learn");
+  revalidatePath("/classroom");
+  redirect(withNotice("/teacher", "updatedMaterial"));
 }
 
 export async function deleteTeacherMaterial(form: FormData): Promise<void> {

@@ -3,7 +3,8 @@ import { withNotice } from "@/server/notice";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { validateTeacherLessonDraft, type TeacherLessonFormState } from "@/core/teacher-lessons";
+import { validateTeacherLessonDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { teacherLesson } from "@/server/queries/lessons";
 import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
@@ -88,6 +89,12 @@ export async function updateTeacherLesson(
   revalidatePath(`/teacher/lessons/${lessonId}/edit`);
   if (form.get("then") === "preview") redirect(`/teacher/lessons/${lessonId}/preview`);
   redirect(withNotice("/teacher", "updated"));
+}
+
+/** The teacher's saved lesson, for the check their browser makes before sharing it. */
+export async function lessonToCheck(lessonId: string): Promise<TeacherLessonRecord | null> {
+  const viewer = await requireViewer("/teacher");
+  return viewer.role === "teacher" && isUuid(lessonId) ? teacherLesson(lessonId) : null;
 }
 
 export async function deleteTeacherLesson(form: FormData): Promise<void> {

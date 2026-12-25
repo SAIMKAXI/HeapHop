@@ -1,14 +1,35 @@
 // Reads behind the classroom pages. The RPCs and RLS policies return only what the caller may see:
 // a teacher's own classrooms, or the classrooms a student belongs to and what is shared there.
+import { cache } from "react";
 import type {
   ClassroomMember, ClassroomRequest, ClassroomSummary, PendingRequest, RejectedRequest, StudentClassroom, StudentLesson, StudentMaterial,
 } from "@/core/classrooms";
 import { serverSupabase } from "../supabase";
 
-/** The teacher's classrooms with their student and request counts, or null if they can't be read. */
-export async function teacherClassrooms(): Promise<ClassroomSummary[] | null> {
+/** The teacher's classrooms with their student and request counts, or null if they can't be read. Read once per page. */
+export const teacherClassrooms = cache(async function teacherClassrooms(): Promise<ClassroomSummary[] | null> {
   const { data, error } = await (await serverSupabase()).rpc("teacher_classrooms_overview");
   return error ? null : (data ?? []) as ClassroomSummary[];
+});
+
+/** Which of the teacher's classrooms each lesson and file is shared with: item id -> classroom ids. */
+export async function teacherShares(): Promise<Map<string, Set<string>>> {
+  const supabase = await serverSupabase();
+  const [lessons, materials] = await Promise.all([
+    supabase.from("teacher_classroom_lesson_shares").select("classroom_id, lesson_id"),
+    supabase.from("teacher_classroom_material_shares").select("classroom_id, material_id"),
+  ]);
+  const shares = new Map<string, Set<string>>();
+  const add = (item: string, classroom: string) => shares.set(item, (shares.get(item) ?? new Set()).add(classroom));
+  for (const row of lessons.data ?? []) add(row.lesson_id, row.classroom_id);
+  for (const row of materials.data ?? []) add(row.material_id, row.classroom_id);
+  return shares;
+}
+
+/** The names of the classrooms a lesson or file is shared with. */
+export async function sharedWith(itemId: string): Promise<string[]> {
+  const [classrooms, shares] = await Promise.all([teacherClassrooms(), teacherShares()]);
+  return (classrooms ?? []).filter((c) => shares.get(itemId)?.has(c.classroom_id)).map((c) => c.name);
 }
 
 /** One of the teacher's classrooms with its roster, requests and what can be shared, or null. */

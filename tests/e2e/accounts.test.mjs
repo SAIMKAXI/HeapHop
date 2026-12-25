@@ -338,11 +338,11 @@ test("the admin page answers 404 to visitors who aren't logged in, too", async (
   await page.close();
 });
 
-test("the header: Learn, Editor, About, FAQ, then the profile icon with Account settings and Log out, and a small theme switch", async () => {
+test("the header: Learn, Editor, the student's Classroom, About, FAQ, then the profile icon with Account settings and Log out, and a small theme switch", async () => {
   const page = await freshPage();
   await submitLogin(page, STUDENT, "/learn");
   const links = await page.$$eval("header nav[aria-label=Site] a", (as) => as.map((a) => a.textContent));
-  assert.deepEqual(links, ["Learn", "Editor", "About", "FAQ"]);
+  assert.deepEqual(links, ["Learn", "Editor", "Classroom", "About", "FAQ"]);
   const order = await page.$eval("header", (h) => [...h.querySelectorAll("nav[aria-label=Site], [data-profile-button], [data-theme-toggle]")]
     .map((e) => ("profileButton" in e.dataset ? "profile" : "themeToggle" in e.dataset ? "theme" : "nav")));
   assert.deepEqual(order, ["nav", "profile", "theme"]);

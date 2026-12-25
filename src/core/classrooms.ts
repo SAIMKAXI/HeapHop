@@ -46,6 +46,29 @@ export function isCodeExpired(expiresAt: string | null, now: Date = new Date()):
   return Boolean(expiresAt) && new Date(expiresAt as string).getTime() <= now.getTime();
 }
 
+/** Where a join link leads: the student's Classroom page with the code filled in. */
+export const joinPath = (code: string) => `/classroom?code=${code}`;
+
+/** A join code as typed or pasted, without spaces and in capitals; undefined if it can't be one. */
+export function cleanJoinCode(raw: unknown): string | undefined {
+  const code = typeof raw === "string" ? raw.replace(/\s+/g, "").toUpperCase() : "";
+  return /^[A-F0-9]{10}$/.test(code) ? code : undefined;
+}
+
+/** What a form that stays on its page says when it is done. */
+export type ActionNotice = { kind: "ok" | "error"; text: string };
+
+/** How approving several students went. `left` counts why the others were not approved. */
+export function bulkApprovalNotice(approved: number, left: { full: number; studentLimit: number; gone: number; failed: number }): ActionNotice {
+  const students = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
+  const parts = [approved ? `${students(approved)} approved.` : "No students were approved."];
+  if (left.full) parts.push(`The classroom is full (${MAX_CLASSROOM_STUDENTS}), so ${students(left.full)} could not join.`);
+  if (left.studentLimit) parts.push(`${students(left.studentLimit)} could not join because of being in ${MAX_STUDENT_CLASSROOMS} classrooms already.`);
+  if (left.gone) parts.push(`${left.gone} request${left.gone === 1 ? " was" : "s were"} no longer waiting.`);
+  if (left.failed) parts.push(`${left.failed} could not be approved. Try again.`);
+  return { kind: approved && !left.full && !left.studentLimit && !left.failed ? "ok" : "error", text: parts.join(" ") };
+}
+
 /** Explains a ?error= value set by the classroom actions. */
 export function classroomErrorMessage(code: string | undefined): string | undefined {
   if (!code) return undefined;
@@ -61,6 +84,10 @@ export function classroomErrorMessage(code: string | undefined): string | undefi
 }
 
 // ---- rows the classroom pages show ----
+
+/** Join requests waiting in all of a teacher's classrooms that are not archived. */
+export const pendingRequestCount = (classrooms: ClassroomSummary[]) =>
+  classrooms.filter((c) => !c.archived_at).reduce((sum, c) => sum + Number(c.pending_count ?? 0), 0);
 
 /** A classroom in its teacher's list. */
 export type ClassroomSummary = {

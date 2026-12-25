@@ -6,11 +6,11 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/ui/utils";
-import { NAV_LINKS, type SitePage } from "./links";
+import type { NAV_LINKS, SitePage } from "./links";
 
 const row = "flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent";
 
-export function MobileMenu({ current, signedIn }: { current?: SitePage; signedIn: boolean }) {
+export function MobileMenu({ current, links, signedIn }: { current?: SitePage; links: typeof NAV_LINKS; signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -64,7 +64,7 @@ export function MobileMenu({ current, signedIn }: { current?: SitePage; signedIn
         className="absolute inset-x-0 top-full z-50 border-b-2 border-card-border bg-header px-3 pb-4 pt-2 shadow-2xl sm:hidden"
       >
         <nav aria-label="Site menu" className="flex flex-col gap-1">
-          {NAV_LINKS.map((l) => (
+          {links.map((l) => (
             <a
               key={l.page}
               href={l.href}

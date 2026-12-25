@@ -142,7 +142,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
       lesson={previewLesson.checkpoints.length > 0 ? previewLesson : undefined}
       lessonFromStart
       current="learn"
-      backLabel="Edit draft"
+      backLabel="Edit lesson"
       onBack={backToEditor}
       banner={banner}
     />

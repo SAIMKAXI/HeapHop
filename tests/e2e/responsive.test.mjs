@@ -93,7 +93,7 @@ test("on a phone the page links are in a menu button; Escape closes it", async (
   assert.equal(await visible("[data-menu-panel]"), false);
   await page.click("[data-menu-button]");
   assert.equal(await visible("[data-menu-panel]"), true);
-  assert.deepEqual(await page.$$eval("nav[aria-label='Site menu'] a", (a) => a.map((x) => x.getAttribute("href"))), ["/learn", "/editor", "/about", "/faq"]);
+  assert.deepEqual(await page.$$eval("nav[aria-label='Site menu'] a", (a) => a.map((x) => x.getAttribute("href"))), ["/learn", "/editor", "/classroom", "/about", "/faq"]);
   assert.equal(await page.$eval("nav[aria-label='Site menu'] a[aria-current=page]", (a) => a.textContent), "Learn");
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "/learn", "focus moves into the menu");
   await page.keyboard.press("Escape");
