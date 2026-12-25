@@ -1,5 +1,5 @@
 -- Module 14: students leave classrooms and see rejected requests
--- (20261225160000_student_leave_and_rejections.sql). Runs after module 13, whose students it uses.
+-- (20261225162236_student_leave_and_rejections.sql). Runs after module 13, whose students it uses.
 
 create or replace function pg_temp.act_as(p_user uuid, p_aal text) returns void language plpgsql as $$
 begin

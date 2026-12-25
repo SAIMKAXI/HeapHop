@@ -329,7 +329,7 @@ begin
   begin perform public.rotate_teacher_classroom_code((select v::uuid from m11 where k = 'room1'), 7);
   exception when object_not_in_prerequisite_state then rejected := true; end;
   if not rejected then raise exception 'Codes must not rotate in an archived classroom'; end if;
-  -- Archived classrooms still count toward the five (20261214110000_classroom_rules.sql).
+  -- Archived classrooms still count toward the five (20261225162230_classroom_rules.sql).
   rejected := false;
   begin perform public.create_teacher_classroom('Replacement section', 30);
   exception when check_violation then rejected := true; end;

@@ -139,9 +139,9 @@ Rollback: redeploy the previous app and Edge Functions. Leave the schema in plac
 
 ## 2026-12-14 — security clean-up and two-factor recovery
 
-**Status: NOT YET APPLIED.** Apply after the app PR is merged and its checks are green.
+**Status: APPLIED 2026-12-25.** The file was renamed to the version Supabase recorded; its SQL is unchanged.
 
-Migration `20261214100000_security_cleanup`:
+Migration `20261225162211_security_cleanup`:
 
 1. Drops the single-classroom RPCs `teacher_classroom_invite_code()`, `rotate_teacher_classroom_invite_code()` and `teacher_classroom_roster()`, and the unused helpers `private.student_in_teacher_classroom()` and `private.student_can_read_teacher_materials()`. The app no longer calls any of them.
 2. **Deletes every `.txt` teacher material** (rows, their classroom shares, and their stored objects) and refuses `.txt` from now on. If Storage refuses the SQL delete, the migration logs a notice and continues: then open **Storage → teacher-materials**, search for `.txt`, and delete what is left by hand.
@@ -167,9 +167,9 @@ The admin then signs in with their password and is asked to set up a new authent
 
 ## 2026-12-14 — classroom and file rules
 
-**Status: NOT YET APPLIED.** Apply after `20261214100000_security_cleanup`.
+**Status: APPLIED 2026-12-25.** The file was renamed to the version Supabase recorded; its SQL is unchanged.
 
-Migration `20261214110000_classroom_rules`:
+Migration `20261225162230_classroom_rules`:
 
 1. At most 5 classrooms per teacher **in total**: archived ones count, and deleting one frees its place. Existing teachers who already have more keep them, but can't create another until they're below 5.
 2. At most 70 students per classroom, and a student can be in at most 3 classrooms that aren't archived. Both are checked when a student asks to join and again when the teacher approves.
@@ -192,11 +192,11 @@ No database changes. Vercel deploys them with `main`. After deploying, check on 
 
 ## 2026-12-25 — leaving a classroom and rejected requests
 
-**Status: NOT YET APPLIED.** Apply after `20261214110000_classroom_rules` and **before** the website change is merged. It only adds, so the current website keeps working with it, and it is safe to run twice.
+**Status: APPLIED 2026-12-25.** The file was renamed to the version Supabase recorded; its SQL is unchanged. It only adds, so the website works with it before and after PR #32.
 
-Migration `20261225160000_student_leave_and_rejections`:
+Migration `20261225162236_student_leave_and_rejections`:
 
 1. Policy `students leave own classrooms`: a student may delete their own membership. It is audited as `classroom.member_left`.
 2. New RPC `student_rejected_join_requests()`: the student's requests turned down in the last 14 days. A trigger clears a rejection once the student is enrolled.
 
-Without it the website still works, but **Leave classroom** says the action could not be completed and rejections are not shown.
+Checked after applying: row counts of profiles, classrooms, memberships, lessons and files were unchanged, and no owner-privileged function in `public` can be called by signed-in or anonymous users.

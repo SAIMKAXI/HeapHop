@@ -880,7 +880,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/rpc/rate_limit_hit") {
       return send(403, { code: "42501", message: "rate-limit RPC is server-only" });
     }
-    // ---- Two-factor recovery (20261214100000_security_cleanup.sql)
+    // ---- Two-factor recovery (20261225162211_security_cleanup.sql)
     const recoveryHash = (code) => createHash("sha256").update(String(code ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).digest("hex");
     if (p === "/rest/v1/rpc/replace_mfa_recovery_codes") {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });

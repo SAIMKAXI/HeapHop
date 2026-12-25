@@ -1,4 +1,4 @@
--- Module 13: classroom and file rules (20261214110000_classroom_rules.sql).
+-- Module 13: classroom and file rules (20261225162230_classroom_rules.sql).
 -- Five classrooms per teacher (archived included, deleting frees a place), 70 students per
 -- classroom, 3 active classrooms per student, 10 join requests per classroom with a 10-hour wait
 -- after a rejection, and 10 MiB / 200 MiB file limits. Runs after modules 3-12.
