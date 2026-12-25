@@ -206,7 +206,7 @@ export function startFakeSupabase() {
       const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
       const now = new Date().toISOString();
       const row = { id: randomUUID(), teacher_id: owner.id, title: json.title, summary: json.summary ?? "", topic: "lists",
-        code: "int main() { return 0; }", program_input: "", checkpoints: [], shared_at: null, created_at: now, updated_at: now };
+        code: json.code ?? "int main() { return 0; }", program_input: "", checkpoints: [], shared_at: null, created_at: now, updated_at: now };
       teacherLessons.set(row.id, row);
       return send(200, row);
     }
@@ -541,6 +541,14 @@ export function startFakeSupabase() {
       teacherMaterials.set(row.id, row);
       audit(me.id, "material.uploaded", "material", row.id, { title: row.title });
       return send(201, undefined);
+    }
+    if (p === "/rest/v1/teacher_materials" && req.method === "PATCH") {
+      // Only the columns granted by 20261225190000_edit_material_details.sql.
+      if (Object.keys(json).some((key) => !["title", "description", "topic_slug"].includes(key))) return send(403, { code: "42501", message: "permission denied for table teacher_materials" });
+      const row = teacherMaterials.get(url.searchParams.get("id")?.replace(/^eq\./, ""));
+      const own = row && isTeacher && row.teacher_id === me.id;
+      if (own) Object.assign(row, json, { updated_at: new Date().toISOString() });
+      return send(200, own ? { id: row.id } : null);
     }
     if (p === "/rest/v1/teacher_materials" && req.method === "DELETE") {
       const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");

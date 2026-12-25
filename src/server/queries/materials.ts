@@ -23,6 +23,16 @@ export async function learnMaterials(viewer: Viewer | null, topic?: string): Pro
   return { audience, materials: error ? [] : (data ?? []) as TeacherMaterialRecord[] };
 }
 
+/** What a teacher wrote about one of their files, for editing it. */
+export async function teacherMaterial(id: string) {
+  const { data, error } = await (await serverSupabase()).from("teacher_materials")
+    .select("id, title, description, file_name, topic_slug")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.warn(`[teacher] material-read: ${error.code ?? "error"}`);
+  return error ? null : data as Pick<TeacherMaterialRecord, "id" | "title" | "description" | "file_name" | "topic_slug"> | null;
+}
+
 /** How much of their storage a teacher has used. */
 export async function usedStorageBytes(teacherId: string): Promise<number> {
   const { data } = await (await serverSupabase()).from("teacher_materials").select("size_bytes").eq("teacher_id", teacherId);

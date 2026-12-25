@@ -72,7 +72,7 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
   assert.match(await text(teacher.page, "[data-join-requests]"), /Test Student/);
   await submit(teacher.page, "[data-join-requests] [data-approve-request]", /Request approved/);
   assert.match(await text(teacher.page, "[data-classroom-members]"), /Test Student/);
-  await submit(teacher.page, "[data-share-list='lesson'] [data-toggle-sharing]", /Sharing updated/);
+  await submit(teacher.page, "[data-share-list='lesson'] [data-toggle-sharing]", /Shared\. Students in that classroom can open it/);
   assert.match(await text(teacher.page, "[data-share-list='lesson']"), /Shared with this classroom/);
 
   await go(student.page, "/classroom");
@@ -81,6 +81,7 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
 
   // Archive: read-only for everyone, but the student keeps what was shared.
   await go(teacher.page, new URL(classroomUrl).pathname);
+  await teacher.page.click("[data-archive-classroom] summary");
   await submit(teacher.page, "[data-toggle-archive]", /Classroom archived/);
   assert.equal(await teacher.page.$("[data-share-list='lesson'] [data-toggle-sharing]"), null, "sharing is frozen");
   assert.equal(await teacher.page.$("[data-rotate-code]"), null, "the code cannot be changed");
@@ -118,7 +119,7 @@ test("a teacher can have at most five classrooms, archived ones included; deleti
   await page.click("[data-delete-classroom] summary");
   await page.type("[data-confirm-classroom-name]", "not the name");
   await submit(page, "[data-confirm-delete-classroom]", /exact name/);
-  await page.click("[data-delete-classroom] summary");
+  // The box stays open where it was, ready for the right name.
   await page.type("[data-confirm-classroom-name]", name);
   await submit(page, "[data-confirm-delete-classroom]", /Classroom deleted/);
   assert.equal(new URL(page.url()).pathname, "/teacher/classroom");

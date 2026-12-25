@@ -1,5 +1,5 @@
 // The site's pages, for the header and the footer.
-export type SitePage = "home" | "learn" | "editor" | "faq" | "about" | "privacy" | "terms" | "supported";
+export type SitePage = "classroom" | "teacher" | "home" | "learn" | "editor" | "faq" | "about" | "privacy" | "terms" | "supported";
 
 export const NAV_LINKS: { page: SitePage; href: string; label: string }[] = [
   { page: "learn", href: "/learn", label: "Learn" },
@@ -7,6 +7,14 @@ export const NAV_LINKS: { page: SitePage; href: string; label: string }[] = [
   { page: "about", href: "/about", label: "About" },
   { page: "faq", href: "/faq", label: "FAQ" },
 ];
+
+/** The header's links: a student also gets Classroom, and a teacher their workspace, right after the Editor. */
+export function navLinksFor(visitor: { teacher: boolean; student: boolean } | null): typeof NAV_LINKS {
+  const own: typeof NAV_LINKS = visitor?.teacher ? [{ page: "teacher", href: "/teacher", label: "Workspace" }]
+    : visitor?.student ? [{ page: "classroom", href: "/classroom", label: "Classroom" }]
+    : [];
+  return [...NAV_LINKS.slice(0, 2), ...own, ...NAV_LINKS.slice(2)];
+}
 
 /** HeapHop for VS Code on the Visual Studio Marketplace. */
 export const EXTENSION_HREF = "https://marketplace.visualstudio.com/items?itemName=heaphop.heaphop";

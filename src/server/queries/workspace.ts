@@ -2,12 +2,12 @@
 import type { TeacherLessonRecord } from "@/core/teacher-lessons";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import { serverSupabase } from "../supabase";
-import { teacherClassrooms } from "./classrooms";
+import { teacherClassrooms, teacherShares } from "./classrooms";
 
-/** The teacher's lessons, files and classroom counts, or null if there is no workspace or it can't be read. */
+/** The teacher's lessons, files, classrooms and what is shared where, or null if there is no workspace or it can't be read. */
 export async function teacherWorkspace(teacherId: string) {
   const supabase = await serverSupabase();
-  const [workspace, lessons, materials, classrooms] = await Promise.all([
+  const [workspace, lessons, materials, classrooms, shares] = await Promise.all([
     supabase.from("teacher_workspaces").select("created_at").eq("teacher_id", teacherId).maybeSingle(),
     supabase.from("teacher_lessons")
       .select("id, title, summary, topic, code, program_input, checkpoints, shared_at, created_at, updated_at")
@@ -16,6 +16,7 @@ export async function teacherWorkspace(teacherId: string) {
       .select("id, title, description, file_name, file_extension, mime_type, size_bytes, shared_at, created_at")
       .order("created_at", { ascending: false }),
     teacherClassrooms(),
+    teacherShares(),
   ]);
   if (workspace.error || !workspace.data) {
     if (workspace.error) console.warn(`[teacher] workspace-read: ${workspace.error.code ?? "error"}`);
@@ -25,11 +26,10 @@ export async function teacherWorkspace(teacherId: string) {
     console.warn("[teacher] content-read: " + (lessons.error?.code ?? materials.error?.code ?? "error"));
     return null;
   }
-  const rooms = classrooms ?? [];
   return {
     lessons: (lessons.data ?? []) as TeacherLessonRecord[],
     materials: (materials.data ?? []) as TeacherMaterialRecord[],
-    classroomCount: rooms.length,
-    pendingCount: rooms.filter((r) => !r.archived_at).reduce((sum, r) => sum + Number(r.pending_count ?? 0), 0),
+    classrooms: classrooms ?? [],
+    shares,
   };
 }

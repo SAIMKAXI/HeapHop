@@ -115,7 +115,7 @@ test("the owner can edit and delete their private draft", async () => {
   await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
   await page.click(`[data-delete-lesson="${lessonId}"] summary`);
   await page.click(`[data-delete-lesson="${lessonId}"] button[type=submit]`);
-  await page.waitForFunction(() => /Lesson draft deleted/.test(document.querySelector("[data-banner]")?.textContent ?? ""), { timeout: 15000 });
+  await page.waitForFunction(() => /Lesson deleted/.test(document.querySelector("[data-banner]")?.textContent ?? ""), { timeout: 15000 });
   assert.equal(await page.$(`[data-teacher-lesson="${lessonId}"]`), null);
   assert.deepEqual(page.errors, []);
   await context.close();

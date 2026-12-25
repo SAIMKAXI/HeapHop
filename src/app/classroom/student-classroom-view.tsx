@@ -8,12 +8,14 @@ import { card, confirmDangerButton, dangerButton, field, primaryButton, smallBut
 
 const codeField = `${field} font-mono uppercase tracking-widest`;
 
-export function StudentClassroomView({ classrooms, pending, rejected, lessons, materials, notice }: {
+export function StudentClassroomView({ classrooms, pending, rejected, lessons, materials, notice, joinCode }: {
   classrooms: StudentClassroom[]; pending: PendingRequest[]; rejected: RejectedRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
   notice?: { kind: "ok" | "error"; text: string };
+  /** From a join link: already typed into the form, but sent only by the student. */
+  joinCode?: string;
 }) {
   return <div className="flex min-h-dvh flex-col bg-background" data-student-classroom>
-    <AppHeader />
+    <AppHeader current="classroom" />
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
       <header className="mb-7"><p className="text-sm font-semibold tracking-wide text-accent">YOUR CLASSROOMS</p>
         <h1 className="mt-2 text-3xl font-bold">Classroom</h1>
@@ -22,10 +24,11 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
 
       <section className={card}>
         <h2 className="font-bold">Join a classroom</h2>
+        {joinCode && <p className="mt-2 text-sm text-muted-foreground" data-join-link-hint>Your teacher&apos;s code is filled in. Press Request to join to ask for a place.</p>}
         <form action={joinTeacherClassroom} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="classroom-join-code">Teacher join code</label>
           {/* A pasted code often brings spaces along: they are accepted here and removed on the server. */}
-          <input id="classroom-join-code" className={codeField} name="joinCode" required maxLength={60} pattern="\s*([A-Fa-f0-9]\s*){10}" title="The 10 letters and numbers your teacher gave you" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="10-character join code" />
+          <input id="classroom-join-code" className={codeField} name="joinCode" required maxLength={60} pattern="\s*([A-Fa-f0-9]\s*){10}" title="The 10 letters and numbers your teacher gave you" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="10-character join code" defaultValue={joinCode} />
           <SubmitButton className={primaryButton} pendingLabel="Sending…">Request to join</SubmitButton>
         </form>
       </section>

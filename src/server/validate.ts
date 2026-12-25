@@ -69,6 +69,9 @@ export function validateSignup(form: { get(name: string): unknown }): { input: S
   return { input: { fullName: fullName.value, email: email.value, university: university.value, password }, errors };
 }
 
+/** Where people land after login when they did not ask for a particular page. */
+export const homeFor = (role: string) => (role === "teacher" ? "/teacher" : "/learn");
+
 /** Where to go after logging in: only a path on this site, never another site (open redirect). */
 export function safeNext(raw: unknown, fallback = "/learn"): string {
   if (typeof raw !== "string" || raw.length > 300) return fallback;

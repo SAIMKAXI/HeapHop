@@ -10,7 +10,7 @@ import { referenceFor, reviewMailto } from "../reference";
 import { allow, clientIp } from "../rate-limit";
 import { serverSupabase } from "../supabase";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
-import { cleanEmail, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
+import { cleanEmail, homeFor, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
 import { AFTER_AUTH_COOKIE, SESSION_COOKIE } from "../policy";
 import { requireViewer } from "../session";
 
@@ -87,7 +87,7 @@ const DISABLED = "Your account has been disabled.";
 export async function logIn(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   const password = form.get("password");
-  let next = safeNext(form.get("next"));
+  let next = safeNext(form.get("next"), "");
   const values = { email: email.value };
   if (email.error || typeof password !== "string" || !password) return { error: "Enter your email and password.", values };
   if (password.length > 200) return { error: "Email or password is wrong.", values };
@@ -123,6 +123,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
       // Staff accounts must set up two-factor sign-in before anything else (see proxy.ts).
       next = "/account";
     }
+    next ||= homeFor(profile.role);
   } catch (e) {
     console.warn(`[auth] login: ${(e as Error).name}`);
     return { error: BROKEN, values };

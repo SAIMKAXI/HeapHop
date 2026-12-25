@@ -112,6 +112,27 @@ export function validateTeacherMaterialMetadata(input: {
   return { values: result.values, errors: result.errors, metadata: { title, description, fileName, extension, mimeType, sizeBytes, topicSlug } };
 }
 
+/** Checks what a teacher writes about a file, when uploading it and when editing it later. */
+export function validateTeacherMaterialDetails(input: { title: unknown; description: unknown; topicSlug?: unknown }): {
+  values: { title: string; description: string; topicSlug: string };
+  errors: { title?: string; description?: string; topicSlug?: string };
+  details?: { title: string; description: string; topicSlug: TeacherMaterialTopic | null };
+} {
+  const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const topicSlug = typeof input.topicSlug === "string" ? input.topicSlug.trim() : "";
+  const errors: { title?: string; description?: string; topicSlug?: string } = {};
+  if (title.length < 2) errors.title = "Enter a material title.";
+  else if (title.length > 120) errors.title = "Keep the title under 120 characters.";
+  else if (CONTROL.test(title)) errors.title = "The title contains unsupported characters.";
+  if (description.length > 500) errors.description = "Keep the description under 500 characters.";
+  else if (CONTROL.test(description)) errors.description = "The description contains unsupported characters.";
+  if (topicSlug && !TEACHER_MATERIAL_TOPIC_VALUES.has(topicSlug)) errors.topicSlug = "Choose a valid Learn module or keep this file in your private library.";
+  const values = { title, description, topicSlug };
+  if (Object.keys(errors).length) return { values, errors };
+  return { values, errors, details: { title, description, topicSlug: (topicSlug || null) as TeacherMaterialTopic | null } };
+}
+
 /** Validates file content and metadata; browser-supplied MIME types are never trusted. */
 export function validateTeacherMaterial(input: {
   title: unknown;
@@ -122,18 +143,14 @@ export function validateTeacherMaterial(input: {
   bytes: Uint8Array | null;
   topicSlug?: unknown;
 }): TeacherMaterialValidation {
-  const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
-  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const about = validateTeacherMaterialDetails(input);
+  const { title, description } = about.values;
   const fileName = safeFileName(input.fileName);
   const values = { title, description };
   const errors: TeacherMaterialFieldErrors = {};
 
-  if (title.length < 2) errors.title = "Enter a material title.";
-  else if (title.length > 120) errors.title = "Keep the title under 120 characters.";
-  else if (CONTROL.test(title)) errors.title = "The title contains unsupported characters.";
-
-  if (description.length > 500) errors.description = "Keep the description under 500 characters.";
-  else if (CONTROL.test(description)) errors.description = "The description contains unsupported characters.";
+  if (about.errors.title) errors.title = about.errors.title;
+  if (about.errors.description) errors.description = about.errors.description;
 
   if (!fileName || fileName.length > 255 || CONTROL.test(fileName) || /[<>:"|?*]/.test(fileName)) {
     errors.file = "Choose a file with a valid file name.";
@@ -145,8 +162,7 @@ export function validateTeacherMaterial(input: {
     : undefined;
 
   if (!errors.file && !extension) errors.file = "Only PDF, DOCX and C++ source or header files are supported.";
-  const topicSlug = typeof input.topicSlug === "string" && input.topicSlug.trim() ? input.topicSlug.trim() : null;
-  if (topicSlug && !TEACHER_MATERIAL_TOPIC_VALUES.has(topicSlug)) errors.file = "Choose a valid Learn module or keep this file in your private library.";
+  if (about.errors.topicSlug) errors.file = about.errors.topicSlug;
   if (!errors.file && (typeof input.fileSize !== "number" || !Number.isSafeInteger(input.fileSize)
     || input.fileSize < 1 || input.fileSize > TEACHER_MATERIAL_MAX_BYTES)) {
     errors.file = "Files must be between 1 byte and 10 MiB.";
@@ -170,9 +186,16 @@ export function validateTeacherMaterial(input: {
       mimeType: spec.mimeType,
       sizeBytes: input.fileSize as number,
       bytes: input.bytes ?? new Uint8Array(),
-      topicSlug: topicSlug as TeacherMaterialTopic | null,
+      topicSlug: about.details?.topicSlug ?? null,
     },
   };
+}
+
+export interface MaterialEditState {
+  error?: string;
+  fields?: { title?: string; description?: string; topicSlug?: string };
+  /** What was typed, to put back in the form. */
+  values?: { title: string; description: string; topicSlug: string };
 }
 
 export interface TeacherMaterialRecord {

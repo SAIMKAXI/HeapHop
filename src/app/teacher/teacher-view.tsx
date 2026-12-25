@@ -1,17 +1,22 @@
 // The teacher workspace: a summary row (lessons, files and space used, classrooms, requests to
 // review), then the lesson drafts and the file library, each item with icon actions.
+import Link from "next/link";
 import {
-  BookOpen, Eye, FileCode2, FileText, FileType2, HardDrive, Inbox, Lock, Pencil, Plus, Trash2, Upload, Users,
+  BookOpen, Eye, FileCode2, FileText, FileType2, HardDrive, Inbox, Lock, Pencil, Plus, Share2, Trash2, Upload, Users,
 } from "lucide-react";
+import { InPlaceNotices } from "@/app/_parts/in-place";
 import { AppHeader } from "@/ui/site/app-header";
+import { LocalDate } from "@/ui/site/local-time";
+import { Popover } from "@/ui/site/popover";
 import { Banner } from "@/ui/auth/form-bits";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
 import { TEACHER_LESSON_TOPICS, type TeacherLessonRecord } from "@/core/teacher-lessons";
 import { formatBytes, TEACHER_STORAGE_QUOTA_BYTES, type TeacherMaterialRecord } from "@/core/teacher-materials";
-import { MAX_CLASSROOMS } from "@/core/classrooms";
+import { MAX_CLASSROOMS, pendingRequestCount, type ClassroomSummary } from "@/core/classrooms";
 import { deleteTeacherLesson } from "@/server/actions/teacher-lessons";
 import { deleteTeacherMaterial } from "@/server/actions/teacher-materials";
 import { card, confirmDangerButton, dangerButton, panel, primaryButton, smallButton } from "@/ui/styles";
+import { ShareToggle } from "./share-toggle";
 
 const iconButton = `${smallButton} gap-1.5 focus-visible:outline-2 focus-visible:outline-accent`;
 const deleteButton = `${dangerButton} gap-1.5`;
@@ -19,7 +24,8 @@ const deleteButton = `${dangerButton} gap-1.5`;
 // from the row of buttons on a phone, where one hung from its own button would leave the screen.
 const itemRow = "flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between";
 const itemActions = "relative flex flex-wrap items-center gap-2 sm:static";
-const deleteBox = "absolute left-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl sm:left-auto sm:right-0";
+const floating = "absolute left-0 z-10 mt-2 rounded-xl border-2 bg-card p-3 shadow-xl sm:left-auto sm:right-0";
+const deleteBox = `${floating} w-64 border-danger/40`;
 const topicLabels = new Map(TEACHER_LESSON_TOPICS.map((topic) => [topic.value, topic.label]));
 
 function FileIcon({ extension }: { extension: string }) {
@@ -40,24 +46,55 @@ function Stat({ href, Icon, value, label, note }: { href: string; Icon: typeof B
   );
 }
 
+type Shares = { itemId: string; classrooms: ClassroomSummary[]; shares: Map<string, Set<string>> };
+
+function SharedWith({ itemId, classrooms, shares, unshared }: Shares & { unshared: string }) {
+  const names = classrooms.filter((c) => shares.get(itemId)?.has(c.classroom_id)).map((c) => c.name);
+  return <span className="rounded-2xl border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground" data-shared-with>{names.length ? `Shared with ${names.join(", ")}` : unshared}</span>;
+}
+
+/** The Share button of a lesson or file: a list of the classrooms, each with its own switch. */
+function ShareMenu({ kind, itemId, title, classrooms, shares }: Shares & { kind: "lesson" | "material"; title: string }) {
+  const active = classrooms.filter((c) => !c.archived_at);
+  return (
+    <Popover className="sm:relative" data-share-menu={itemId}>
+      <summary className={iconButton + " cursor-pointer list-none"} aria-label={`Share ${title}`}><Share2 size={14} aria-hidden /> Share</summary>
+      <div className={`${floating} w-80 max-w-[calc(100vw-5rem)] border-card-border`}>
+        {active.length === 0 ? <p className="text-sm">You have no active classrooms. <Link href="/teacher/classroom" className="font-semibold text-accent hover:underline">Open Classrooms</Link></p> : (
+          <ul className="divide-y divide-card-border">{active.map((c) => {
+            const shared = shares.get(itemId)?.has(c.classroom_id) ?? false;
+            return <li key={c.classroom_id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-share-classroom={c.classroom_id}>
+              <span className="min-w-0 flex-1 text-sm"><span className="block break-words font-semibold">{c.name}</span>
+                <span className="text-xs text-muted-foreground">{shared ? "Shared" : "Not shared"}</span></span>
+              <ShareToggle kind={kind} itemId={itemId} classroomId={c.classroom_id} classroomName={c.name} shared={shared} />
+            </li>;
+          })}</ul>
+        )}
+      </div>
+    </Popover>
+  );
+}
+
 export function TeacherView({
-  fullName, lessons, materials, classroomCount, pendingCount, notice, error,
+  fullName, lessons, materials, classrooms, shares, notice, error,
 }: {
   fullName: string;
   lessons: TeacherLessonRecord[];
   materials: TeacherMaterialRecord[];
-  classroomCount: number;
-  pendingCount: number;
+  classrooms: ClassroomSummary[];
+  /** Item id -> the classrooms it is shared with. */
+  shares: Map<string, Set<string>>;
   notice?: string;
   error?: string;
 }) {
   const firstName = fullName.trim().split(/\s+/)[0] || "Teacher";
+  const pendingCount = pendingRequestCount(classrooms);
   const used = materials.reduce((sum, m) => sum + m.size_bytes, 0);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background" data-teacher-workspace>
-      <AppHeader />
-      <TeacherNav current="workspace" pending={pendingCount} />
+    <InPlaceNotices><div className="flex min-h-dvh flex-col bg-background" data-teacher-workspace>
+      <AppHeader current="teacher" />
+      <TeacherNav current="workspace" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-10">
         <header className="mb-6">
           <h1 className="text-3xl font-bold tracking-tight">Welcome, {firstName}</h1>
@@ -68,9 +105,9 @@ export function TeacherView({
         {error && <Banner kind="error">{error}</Banner>}
 
         <section className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="Summary">
-          <Stat href="#lessons" Icon={BookOpen} value={String(lessons.length)} label={lessons.length === 1 ? "lesson draft" : "lesson drafts"} />
+          <Stat href="#lessons" Icon={BookOpen} value={String(lessons.length)} label={lessons.length === 1 ? "lesson" : "lessons"} />
           <Stat href="#materials" Icon={HardDrive} value={formatBytes(used)} label="files" note={`of ${formatBytes(TEACHER_STORAGE_QUOTA_BYTES)}`} />
-          <Stat href="/teacher/classroom" Icon={Users} value={`${classroomCount} / ${MAX_CLASSROOMS}`} label="classrooms" />
+          <Stat href="/teacher/classroom" Icon={Users} value={`${classrooms.length} / ${MAX_CLASSROOMS}`} label="classrooms" />
           <Stat href="/teacher/classroom" Icon={Inbox} value={String(pendingCount)} label={pendingCount === 1 ? "join request to review" : "join requests to review"} />
         </section>
 
@@ -95,22 +132,23 @@ export function TeacherView({
                   <div className="min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{lesson.title}</h3>
-                      <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{lesson.shared_at ? "Shared" : "Private draft"}</span>
+                      <SharedWith itemId={lesson.id} classrooms={classrooms} shares={shares} unshared="Private draft" />
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{topicLabels.get(lesson.topic) ?? lesson.topic} · {lesson.checkpoints.length} checkpoint{lesson.checkpoints.length === 1 ? "" : "s"} · Updated {new Date(lesson.updated_at).toLocaleDateString()}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{topicLabels.get(lesson.topic) ?? lesson.topic} · {lesson.checkpoints.length} checkpoint{lesson.checkpoints.length === 1 ? "" : "s"} · Updated <LocalDate iso={lesson.updated_at} /></p>
                     {lesson.summary && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{lesson.summary}</p>}
                   </div>
                   <div className={itemActions}>
                     <a href={`/teacher/lessons/${lesson.id}/preview`} className={iconButton} data-preview-lesson-link><Eye size={14} aria-hidden /> Preview</a>
                     <a href={`/teacher/lessons/${lesson.id}/edit`} className={iconButton} data-edit-lesson><Pencil size={14} aria-hidden /> Edit</a>
-                    <details className="sm:relative" data-delete-lesson={lesson.id}>
+                    <ShareMenu kind="lesson" itemId={lesson.id} title={lesson.title} classrooms={classrooms} shares={shares} />
+                    <Popover className="sm:relative" data-delete-lesson={lesson.id}>
                       <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
                       <form action={deleteTeacherLesson} className={deleteBox}>
                         <input type="hidden" name="lessonId" value={lesson.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this lesson? Classrooms it was shared with lose it too. This cannot be undone.</p>
                         <button type="submit" className={`${confirmDangerButton} mt-3`}>Delete lesson</button>
                       </form>
-                    </details>
+                    </Popover>
                   </div>
                 </li>
               ))}
@@ -136,7 +174,7 @@ export function TeacherView({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">{material.title}</h3>
-                        <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] text-muted-foreground">{material.shared_at ? "Shared" : "Private"}</span>
+                        <SharedWith itemId={material.id} classrooms={classrooms} shares={shares} unshared="Private" />
                       </div>
                       <p className="mt-0.5 break-all text-xs text-muted-foreground">{material.file_name} · {formatBytes(material.size_bytes)}</p>
                       {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
@@ -144,14 +182,16 @@ export function TeacherView({
                   </div>
                   <div className={itemActions}>
                     <a href={`/materials/${material.id}/preview`} className={iconButton} data-open-material-preview><Eye size={14} aria-hidden /> Open</a>
-                    <details className="sm:relative" data-delete-material-confirm>
+                    <a href={`/teacher/materials/${material.id}/edit`} className={iconButton} data-edit-material><Pencil size={14} aria-hidden /> Edit</a>
+                    <ShareMenu kind="material" itemId={material.id} title={material.title} classrooms={classrooms} shares={shares} />
+                    <Popover className="sm:relative" data-delete-material-confirm>
                       <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
                       <form action={deleteTeacherMaterial} className={deleteBox}>
                         <input type="hidden" name="materialId" value={material.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this file? Classrooms it was shared with lose it too.</p>
                         <button type="submit" className={`${confirmDangerButton} mt-3`} data-delete-material>Delete file</button>
                       </form>
-                    </details>
+                    </Popover>
                   </div>
                 </li>
               ))}
@@ -159,6 +199,6 @@ export function TeacherView({
           )}
         </section>
       </main>
-    </div>
+    </div></InPlaceNotices>
   );
 }

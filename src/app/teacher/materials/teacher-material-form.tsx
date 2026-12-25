@@ -5,10 +5,11 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TOPICS, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
+import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
 import { finishMaterialUpload, prepareMaterialUpload, type UploadFinish, type UploadStart } from "@/server/actions/teacher-materials";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
 import { card, field } from "@/ui/styles";
+import { MaterialDetailsFields } from "./material-details-fields";
 
 const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:opacity-60";
 const ACCEPT = Object.keys(TEACHER_MATERIAL_TYPES).map((ext) => "." + ext).join(",");
@@ -58,7 +59,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
   }
 
   return <div className="flex min-h-dvh flex-col bg-background">
-    <AppHeader />
+    <AppHeader current="teacher" />
     <TeacherNav current="upload" />
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
       <a href="/teacher" className="text-sm text-muted-foreground hover:text-accent">← Teacher workspace</a>
@@ -69,22 +70,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
       </header>
       {phase.kind === "error" && <div data-upload-error><Banner kind="error">{phase.message}</Banner></div>}
       <form onSubmit={submit} className={`${card} space-y-5`} data-teacher-material-form>
-        <div>
-          <label htmlFor="material-title" className="mb-1.5 block text-sm font-semibold">Material title</label>
-          <input id="material-title" name="title" className={field} minLength={2} maxLength={120} required placeholder="e.g. Linked Lists Lab Manual" />
-        </div>
-        <div>
-          <label htmlFor="material-description" className="mb-1.5 block text-sm font-semibold">Description <span className="font-normal text-muted-foreground">(optional)</span></label>
-          <textarea id="material-description" name="description" className={field} maxLength={500} rows={3} placeholder="What should students know before opening this file?" />
-        </div>
-        <div>
-          <label htmlFor="material-topic" className="mb-1.5 block text-sm font-semibold">Add to a Learn module <span className="font-normal text-muted-foreground">(optional)</span></label>
-          <select id="material-topic" name="topicSlug" defaultValue="" className={field}>
-            <option value="">Private library only — do not add to Learn</option>
-            {TEACHER_MATERIAL_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
-          </select>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Choose where this lecture belongs. It appears in that module for your enrolled students only after you explicitly share it with your classroom.</p>
-        </div>
+        <MaterialDetailsFields />
         <div>
           <label htmlFor="material-file" className="mb-1.5 block text-sm font-semibold">File</label>
           <input id="material-file" ref={fileInput} name="file" type="file" required accept={ACCEPT} className={field} data-material-file />

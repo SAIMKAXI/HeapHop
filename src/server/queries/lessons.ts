@@ -5,7 +5,7 @@ import { serverSupabase } from "../supabase";
 /** A teacher's own lesson, for editing or previewing. */
 export async function teacherLesson(id: string): Promise<TeacherLessonRecord | null> {
   const { data, error } = await (await serverSupabase()).from("teacher_lessons")
-    .select("id, title, summary, topic, code, program_input, checkpoints, created_at, updated_at")
+    .select("id, title, summary, topic, code, program_input, checkpoints, shared_at, created_at, updated_at")
     .eq("id", id)
     .maybeSingle();
   if (error) console.warn(`[teacher] lesson-read: ${error.code ?? "error"}`);

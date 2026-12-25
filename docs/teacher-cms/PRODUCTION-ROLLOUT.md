@@ -190,6 +190,10 @@ No database changes. Vercel deploys them with `main`. After deploying, check on 
 2. Open a shared `.cpp` file: it opens in the editor.
 3. Delete a file: the page says "Material deleted." If a delete is refused, the message now says why, and Vercel's logs show `[teacher] material-delete…` with the error code.
 
+## 2026-12-25 — editing file details
+
+**Status: NOT YET APPLIED.** Migration `20261225190000_edit_material_details` grants signed-in users an update of `title`, `description` and `topic_slug` on `teacher_materials`; the existing row policy limits it to the active teacher who owns the file. It only adds, so it is safe to apply before the website is deployed. Until then, saving an edited file is refused with a message.
+
 ## 2026-12-25 — leaving a classroom and rejected requests
 
 **Status: APPLIED 2026-12-25.** The file was renamed to the version Supabase recorded; its SQL is unchanged. It only adds, so the website works with it before and after PR #32.

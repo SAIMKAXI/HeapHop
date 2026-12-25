@@ -13,11 +13,12 @@ import { panel, validatedField } from "@/ui/styles";
 const labelClass = "mb-1.5 block text-sm font-semibold";
 const previewButton = "inline-flex min-h-11 items-center rounded-full border border-accent/40 px-5 py-2 text-sm font-semibold text-accent hover:border-accent";
 
-export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) {
+export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: TeacherLessonRecord; /** The names of the classrooms that can open it. */ sharedWith?: string[] }) {
   const actionFn = lesson ? updateTeacherLesson : createTeacherLesson;
   const [state, action, pending] = useActionState<TeacherLessonFormState, FormData>(actionFn, {});
   const [edited, setEdited] = useState(false);
   useUnsavedWarning(edited && !pending);
+  const shared = sharedWith.length > 0;
   const values = state.values;
   const checkpointValues: TeacherLessonCheckpointDraft[] = values?.checkpoints ?? (lesson?.checkpoints ?? []).map((checkpoint) => ({
     line: String(checkpoint.line ?? ""),
@@ -29,15 +30,16 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
 
   return (
     <div className="flex min-h-dvh flex-col bg-background" data-teacher-lesson-editor>
-      <AppHeader />
+      <AppHeader current="teacher" />
       <TeacherNav current={lesson ? undefined : "lesson"} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:py-12">
         <a href="/teacher" className="text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← My Lessons</a>
         <header className="mt-5 mb-7">
-          <p className="text-sm font-semibold tracking-wide text-accent">PRIVATE LESSON DRAFT</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{lesson ? "Edit lesson draft" : "Create a lesson draft"}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Drafts are private to your teacher account. They are not added to the student Learn library or shared with another teacher.
+          <p className="text-sm font-semibold tracking-wide text-accent">{shared ? "SHARED LESSON" : "PRIVATE LESSON DRAFT"}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">{shared ? "Edit shared lesson" : lesson ? "Edit lesson draft" : "Create a lesson draft"}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground" data-lesson-audience>
+            {shared ? <>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> can open this lesson. They see your changes as soon as you save.</>
+              : "Drafts are private to your teacher account. They are not added to the student Learn library or shared with another teacher."}
           </p>
         </header>
 
@@ -86,14 +88,14 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
             <div className="flex flex-wrap items-center gap-3 border-t border-card-border pt-5">
               <button type="submit" data-save-lesson disabled={pending}
                 className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
-                {pending ? "Saving…" : "Save private draft"}
+                {pending ? "Saving…" : shared ? "Save for students" : "Save private draft"}
               </button>
               {/* The preview runs the saved lesson, so edits are saved on the way there. */}
               {lesson && (edited
                 ? <button type="submit" name="then" value="preview" data-preview-lesson disabled={pending} className={`${previewButton} disabled:cursor-wait disabled:opacity-50`}>Save and preview</button>
-                : <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className={previewButton}>Preview draft</a>)}
+                : <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className={previewButton}>{shared ? "Preview lesson" : "Preview draft"}</a>)}
               <a href="/teacher" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
-              <span className="text-xs text-muted-foreground">Only you can view, edit or delete this draft.</span>
+              <span className="text-xs text-muted-foreground">{shared ? "Only you can edit or delete this lesson." : "Only you can view, edit or delete this draft."}</span>
             </div>
           </form>
         </section>

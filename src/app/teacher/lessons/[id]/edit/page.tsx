@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { sharedWith } from "@/server/queries/classrooms";
 import { teacherLesson } from "@/server/queries/lessons";
 import { requireViewer } from "@/server/session";
 import { isUuid } from "@/server/validate";
@@ -13,8 +14,8 @@ export default async function EditTeacherLessonPage({ params }: { params: Promis
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const lesson = await teacherLesson(id);
+  const [lesson, classrooms] = await Promise.all([teacherLesson(id), sharedWith(id)]);
   if (!lesson) notFound();
 
-  return <TeacherLessonForm lesson={lesson} />;
+  return <TeacherLessonForm lesson={lesson} sharedWith={classrooms} />;
 }

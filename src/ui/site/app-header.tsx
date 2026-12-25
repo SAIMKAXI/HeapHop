@@ -7,7 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { ThemeToggle } from "@/ui/theme-toggle";
 import { cn } from "@/ui/utils";
 import { Logo } from "./logo";
-import { NAV_LINKS, type SitePage } from "./links";
+import { NAV_LINKS, navLinksFor, type SitePage } from "./links";
 import { MobileMenu } from "./mobile-menu";
 import { ProfileMenu } from "./profile-menu";
 import { useOnWebsite, useSession } from "./website";
@@ -29,6 +29,9 @@ const pill = "inline-flex items-center rounded-full px-3.5 py-2.5 lg:py-1.5 text
 export function AppHeader({ current, onBack, backLabel = "Back", showSessionControls = true, showNavigation = true }: AppHeaderProps) {
   const onWebsite = useOnWebsite();
   const session = useSession();
+  const links = navLinksFor(showSessionControls ? session : null);
+  // A back button and the visitor's own link together leave no room for the last links on a tablet.
+  const crowded = !!onBack && links.length > NAV_LINKS.length;
   // With a back button beside it, the name gives way to the logo alone on narrow phones.
   const name = <span className="flex items-center gap-2 text-lg font-bold"><Logo /><span className={onBack ? "max-[419px]:sr-only" : undefined}>HeapHop</span></span>;
   return (
@@ -50,12 +53,13 @@ export function AppHeader({ current, onBack, backLabel = "Back", showSessionCont
       <div className="flex items-center gap-1.5">
         {onWebsite && showNavigation && (
           <nav aria-label="Site" className="hidden items-center gap-1 sm:flex">
-            {NAV_LINKS.map((l) => (
+            {links.map((l) => (
               <a
                 key={l.page}
                 href={l.href}
                 aria-current={current === l.page ? "page" : undefined}
                 className={cn(
+                  crowded && (l.page === "about" || l.page === "faq") && "max-lg:hidden",
                   "inline-flex items-center rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors lg:py-1.5 focus-visible:outline-2 focus-visible:outline-accent",
                   current === l.page ? "bg-accent text-on-accent" : "text-muted-foreground hover:bg-card-border/40 hover:text-foreground"
                 )}
@@ -74,7 +78,7 @@ export function AppHeader({ current, onBack, backLabel = "Back", showSessionCont
           </div>
         ))}
         <ThemeToggle />
-        {onWebsite && showSessionControls && <MobileMenu current={current} signedIn={!!session} />}
+        {onWebsite && showSessionControls && <MobileMenu current={current} links={links} signedIn={!!session} />}
       </div>
     </header>
   );

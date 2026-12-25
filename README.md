@@ -29,14 +29,15 @@ Learn and the Editor require a signed-in account. Public information pages such 
 
 ## Teacher workspace
 
-Active teacher accounts have a private workspace.
+Active teacher accounts have a private workspace. Teachers land there after logging in, and **Workspace** is in the main menu.
 
 - The Workspace page sums up lessons, storage used, classrooms and join requests waiting.
 - Teachers can create, edit, preview and delete private lesson drafts with guided checkpoints. A teacher's lesson starts at the first line of the program, and each checkpoint appears when the run reaches it.
 - Teachers can upload PDF, DOCX and C++ source/header teaching materials.
 - Each file can be up to **10 MiB**, and each teacher can store up to **200 MiB** in total.
 - Deleting a file asks for confirmation first, and if a delete doesn't happen the page says why (for example, the limit of 10 deletions an hour).
-- Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose.
+- A file's title, description and Learn module can be edited after uploading it.
+- Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose, from the workspace or from the classroom, and the workspace names the classrooms each one is shared with. A lesson is run before it is shared, and the teacher is warned if students would have trouble with it.
 - Files open read-only with a **Full screen** button: PDFs in the browser's own viewer, Word documents as text, and C++ files as code with an **Open in the editor** button that adds them to the reader's programs.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
 
@@ -44,8 +45,8 @@ Active teacher accounts have a private workspace.
 
 - A teacher can have up to **5 classrooms** in total, archived ones included, for example one per section. Deleting a classroom frees its place. Each has its own name, join code, roster and shared items.
 - A classroom holds up to **70 students**, and a student can be in up to **3 classrooms** at a time (archived classrooms don't count for students).
-- Each join code can expire after 1, 7, 14 or 30 days, or never. Changing the code stops the old one immediately.
-- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request. A student can send at most **10 requests** to one classroom and must wait **10 hours** after a rejection before asking again. The Classroom page shows a rejected request for two weeks and when the student can ask again.
+- Each join code can expire after 1, 7, 14 or 30 days, or never. Changing the code stops the old one immediately. The code can be copied, or sent as a link that opens the student's Classroom page with the code filled in.
+- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, one by one or several at once, so a leaked code alone admits nobody. Students can cancel a pending request. A student can send at most **10 requests** to one classroom and must wait **10 hours** after a rejection before asking again. The Classroom page shows a rejected request for two weeks and when the student can ask again.
 - A student can **leave** a classroom. They lose access to what was shared there, and need the code and the teacher's approval to come back.
 - At the end of term a teacher can **archive** a classroom: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what was already shared.
 - A teacher can **delete** a classroom by retyping its name. Its students lose access to what was shared there; the lessons and files stay in the teacher's workspace.

@@ -22,9 +22,10 @@ export default async function TeacherPage({
   const query = await searchParams;
   const { ok, error } = noticeParts(readNotice(query.n));
   const notice = ok === "created" ? "Private lesson draft created."
-    : ok === "updated" ? "Lesson draft saved."
-    : ok === "deleted" ? "Lesson draft deleted."
+    : ok === "updated" ? "Lesson saved."
+    : ok === "deleted" ? "Lesson deleted."
     : ok === "uploaded" ? "Material added to your private library."
+    : ok === "updatedMaterial" ? "File details saved."
     : ok === "deletedMaterial" ? "Material deleted."
     : undefined;
   const problem = !error ? undefined
@@ -36,8 +37,8 @@ export default async function TeacherPage({
 
   return <><LiveRefresh /><ForgetNotice /><TeacherView
     fullName={viewer.fullName}
-    classroomCount={workspace.classroomCount}
-    pendingCount={workspace.pendingCount}
+    classrooms={workspace.classrooms}
+    shares={workspace.shares}
     error={problem}
     lessons={workspace.lessons}
     materials={workspace.materials}
