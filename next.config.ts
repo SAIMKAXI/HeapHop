@@ -3,11 +3,12 @@ import type { NextConfig } from "next";
 // Accounts need a small server (sessions in httpOnly cookies), so the site runs as a Next.js app
 // on Vercel rather than as plain static files.
 const nextConfig: NextConfig = {
-  // Keep static generation predictable on small CI/build machines: use one worker and
-  // render one page at a time rather than retaining several page renders concurrently.
+  // Spread static routes across the available build workers, while keeping each worker's
+  // page-render concurrency low so it does not retain many rendered pages at once.
   experimental: {
-    cpus: 1,
+    cpus: 3,
     staticGenerationMaxConcurrency: 1,
+    staticGenerationMinPagesPerWorker: 1,
   },
   // No source maps in the shipped site.
   productionBrowserSourceMaps: false,
