@@ -8,6 +8,7 @@ import { ByteHero } from "@/ui/landing/byte-hero";
 import { CodeTicker } from "@/ui/landing/code-ticker";
 import { EXTENSION_HREF } from "@/ui/site/links";
 import { LiveDemoPlayer } from "./live-demo-player";
+import { panel } from "@/ui/styles";
 
 // One punchy line each, with a short sentence to back it up.
 const FEATURES: { icon: ReactNode; title: string; text: string }[] = [
@@ -65,7 +66,7 @@ export default function LandingPage() {
           <h2 data-reveal className="text-2xl font-bold tracking-tight">Three ways to use HeapHop</h2>
           <div data-reveal-children className="mt-6 grid gap-5 md:grid-cols-3">
             {WAYS.map((w) => (
-              <a key={w.href} href={w.href} className="group flex flex-col rounded-2xl border-2 border-card-border bg-card p-6 transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <a key={w.href} href={w.href} className={`${panel} group flex flex-col p-6 transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent" aria-hidden>{w.icon}</span>
                 <span className="mt-4 text-xl font-bold">{w.title}</span>
                 <span className="mt-2 flex-1 leading-relaxed text-muted-foreground">{w.text}</span>

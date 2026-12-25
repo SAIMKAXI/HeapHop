@@ -5,14 +5,13 @@ import { PageScene } from "@/ui/three/page-scene";
 import { EXTENSION_HREF, supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
 import { pageMetadata } from "@/app/page-metadata";
+import { panel, textLink as link } from "@/ui/styles";
 
 export const metadata = pageMetadata({
-  title: "HeapHop FAQ",
+  title: "FAQ",
   description: "Answers about HeapHop's C++ support, code execution, visualisations, browser privacy, VS Code extension and teacher materials.",
   path: "/faq",
 });
-
-const link = "font-semibold text-accent underline-offset-4 hover:underline";
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
@@ -99,7 +98,7 @@ export default function FaqPage() {
     >
       <div data-reveal-children className="gap-5 sm:columns-2" data-faq-list>
         {QUESTIONS.map(({ q, a }) => (
-          <details key={q} data-faq className="group mb-5 break-inside-avoid rounded-2xl border-2 border-card-border bg-card px-5 transition-colors open:border-accent/50 hover:border-accent/40">
+          <details key={q} data-faq className={`${panel} group mb-5 break-inside-avoid px-5 transition-colors open:border-accent/50 hover:border-accent/40`}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded py-4 font-semibold focus-visible:outline-2 focus-visible:outline-accent">
               {q}
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-lg leading-none text-accent transition-transform group-open:rotate-45" aria-hidden>+</span>

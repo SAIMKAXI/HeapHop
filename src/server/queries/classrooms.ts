@@ -1,0 +1,82 @@
+// Reads behind the classroom pages. The RPCs and RLS policies return only what the caller may see:
+// a teacher's own classrooms, or the classrooms a student belongs to and what is shared there.
+import type {
+  ClassroomMember, ClassroomRequest, ClassroomSummary, PendingRequest, StudentClassroom, StudentLesson, StudentMaterial,
+} from "@/core/classrooms";
+import { serverSupabase } from "../supabase";
+
+/** The teacher's classrooms with their student and request counts, or null if they can't be read. */
+export async function teacherClassrooms(): Promise<ClassroomSummary[] | null> {
+  const { data, error } = await (await serverSupabase()).rpc("teacher_classrooms_overview");
+  return error ? null : (data ?? []) as ClassroomSummary[];
+}
+
+/** One of the teacher's classrooms with its roster, requests and what can be shared, or null. */
+export async function teacherClassroom(id: string) {
+  const supabase = await serverSupabase();
+  const [classrooms, rosters, requests, lessons, materials, lessonShares, materialShares] = await Promise.all([
+    teacherClassrooms(),
+    supabase.rpc("teacher_classroom_rosters"),
+    supabase.rpc("teacher_pending_join_requests"),
+    supabase.from("teacher_lessons").select("id, title").order("updated_at", { ascending: false }),
+    supabase.from("teacher_materials").select("id, title, file_name, size_bytes").order("created_at", { ascending: false }),
+    supabase.from("teacher_classroom_lesson_shares").select("lesson_id").eq("classroom_id", id),
+    supabase.from("teacher_classroom_material_shares").select("material_id").eq("classroom_id", id),
+  ]);
+  const classroom = classrooms?.find((c) => c.classroom_id === id);
+  if (!classroom || rosters.error || requests.error) return null;
+  const sharedLessons = new Set((lessonShares.data ?? []).map((row) => row.lesson_id as string));
+  const sharedMaterials = new Set((materialShares.data ?? []).map((row) => row.material_id as string));
+  const here = (row: { classroom_id: string }) => row.classroom_id === id;
+  return {
+    classroom,
+    members: (rosters.data ?? []).filter(here) as ClassroomMember[],
+    requests: (requests.data ?? []).filter(here) as ClassroomRequest[],
+    lessons: (lessons.data ?? []).map((l) => ({ id: l.id, title: l.title, shared: sharedLessons.has(l.id) })),
+    materials: (materials.data ?? []).map((m) => ({ ...m, shared: sharedMaterials.has(m.id) })),
+  };
+}
+
+type ClassroomRow = { classroom_id: string; classroom_name: string; teacher_id: string; teacher_name: string; teacher_university: string; archived_at: string | null };
+
+/** The student's classrooms, pending requests and everything shared with them, or null if any of it can't be read. */
+export async function studentClassrooms(): Promise<{
+  classrooms: StudentClassroom[]; pending: PendingRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
+} | null> {
+  const supabase = await serverSupabase();
+  const [classroomResult, pendingResult] = await Promise.all([
+    supabase.rpc("student_teacher_classrooms"),
+    supabase.rpc("student_pending_join_requests"),
+  ]);
+  if (classroomResult.error || pendingResult.error) return null;
+  const pending = (pendingResult.data ?? []) as PendingRequest[];
+  const classrooms = ((classroomResult.data ?? []) as ClassroomRow[]).map((row) => ({
+    id: row.classroom_id, name: row.classroom_name, teacherName: row.teacher_name,
+    teacherUniversity: row.teacher_university, archived: Boolean(row.archived_at),
+  }));
+  if (!classrooms.length) return { classrooms, pending, lessons: [], materials: [] };
+
+  // RLS returns only items shared with classrooms this student belongs to, and only those share rows.
+  const [lessonRows, materialRows, lessonShares, materialShares] = await Promise.all([
+    supabase.from("teacher_lessons").select("id, title, summary").not("shared_at", "is", null),
+    supabase.from("teacher_materials").select("id, title, description, file_name, size_bytes").not("shared_at", "is", null),
+    supabase.from("teacher_classroom_lesson_shares").select("classroom_id, lesson_id, shared_at").order("shared_at", { ascending: false }),
+    supabase.from("teacher_classroom_material_shares").select("classroom_id, material_id, shared_at").order("shared_at", { ascending: false }),
+  ]);
+  if (lessonRows.error || materialRows.error || lessonShares.error || materialShares.error) return null;
+  const lessonById = new Map((lessonRows.data ?? []).map((row) => [row.id as string, row]));
+  const materialById = new Map((materialRows.data ?? []).map((row) => [row.id as string, row]));
+  return {
+    classrooms,
+    pending,
+    lessons: (lessonShares.data ?? []).flatMap((share) => {
+      const lesson = lessonById.get(share.lesson_id as string);
+      return lesson ? [{ classroomId: share.classroom_id as string, id: lesson.id, title: lesson.title, summary: lesson.summary ?? "" }] : [];
+    }),
+    materials: (materialShares.data ?? []).flatMap((share) => {
+      const material = materialById.get(share.material_id as string);
+      return material ? [{ classroomId: share.classroom_id as string, id: material.id, title: material.title,
+        description: material.description ?? "", fileName: material.file_name, sizeBytes: material.size_bytes }] : [];
+    }),
+  };
+}

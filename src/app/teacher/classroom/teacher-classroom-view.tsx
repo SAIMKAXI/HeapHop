@@ -4,22 +4,17 @@ import {
   createClassroom, decideJoinRequest, deleteClassroom, removeClassroomMember, renameClassroom, rotateClassroomCode,
   setClassroomArchived, shareTeacherLesson, shareTeacherMaterial,
 } from "@/server/actions/teacher-classroom";
-import { describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS } from "@/core/classrooms";
+import {
+  describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS,
+  type ClassroomMember, type ClassroomRequest, type ClassroomSummary,
+} from "@/core/classrooms";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { card, confirmDangerButton, dangerButton, field, primaryButton, secondaryButton } from "@/ui/styles";
 
-export type ClassroomSummary = {
-  classroom_id: string; name: string; join_code: string; join_code_expires_at: string | null;
-  archived_at: string | null; created_at: string; member_count: number; pending_count: number;
-};
-type Member = { student_id: string; full_name: string; university: string; joined_at: string };
-type Request = { student_id: string; full_name: string; university: string; requested_at: string };
 type Lesson = { id: string; title: string; shared: boolean };
 type Material = { id: string; title: string; file_name: string; size_bytes: number; shared: boolean };
 
-const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
-const button = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent disabled:opacity-50";
-const primary = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90";
-const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent";
+const button = `${secondaryButton} disabled:opacity-50`;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium" });
 
 function ExpirySelect({ id, defaultDays = 7 }: { id: string; defaultDays?: number | null }) {
@@ -74,7 +69,7 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
             <label htmlFor="classroom-expiry" className="mb-1.5 block text-sm font-semibold">Join code expires after</label>
             <ExpirySelect id="classroom-expiry" />
           </div>
-          <button type="submit" className={primary}>Create classroom</button>
+          <button type="submit" className={primaryButton}>Create classroom</button>
         </form>
       )}
     </section>
@@ -103,7 +98,7 @@ function ClassroomCard({ classroom: c }: { classroom: ClassroomSummary }) {
 // ---------------------------------------------------------------- one classroom
 
 export function TeacherClassroomDetailView({ classroom: c, members, requests, lessons, materials, notice, error }: {
-  classroom: ClassroomSummary; members: Member[]; requests: Request[]; lessons: Lesson[]; materials: Material[]; notice?: string; error?: string;
+  classroom: ClassroomSummary; members: ClassroomMember[]; requests: ClassroomRequest[]; lessons: Lesson[]; materials: Material[]; notice?: string; error?: string;
 }) {
   const archived = Boolean(c.archived_at);
   const hidden = <input type="hidden" name="classroomId" value={c.classroom_id} />;
@@ -149,7 +144,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
           <button className={button} type="submit" data-toggle-archive>{archived ? "Restore classroom" : "Archive classroom"}</button>
         </form>
         <details className="mt-5 border-t border-card-border pt-4" data-delete-classroom>
-          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger">Delete classroom…</summary>
+          <summary className={`${dangerButton} cursor-pointer list-none`}>Delete classroom…</summary>
           <form action={deleteClassroom} className="mt-3 space-y-2 rounded-xl border-2 border-danger/40 bg-background/40 p-3">
             {hidden}
             <p className="text-xs leading-5 text-muted-foreground">
@@ -158,7 +153,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
             <label className="block text-xs font-semibold">Type the classroom name to confirm
               <input name="confirmName" autoComplete="off" placeholder={c.name} className={field + " mt-1"} data-confirm-classroom-name />
             </label>
-            <button type="submit" className="inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" data-confirm-delete-classroom>Delete classroom</button>
+            <button type="submit" className={confirmDangerButton} data-confirm-delete-classroom>Delete classroom</button>
           </form>
         </details>
       </div>
@@ -173,7 +168,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
             <p className="mt-0.5 text-xs text-muted-foreground">{r.university} · Requested {day(r.requested_at)}</p></div>
           <div className="flex gap-2">
             <form action={decideJoinRequest}>{hidden}<input type="hidden" name="studentId" value={r.student_id} /><input type="hidden" name="approve" value="1" />
-              <button type="submit" className={primary} data-approve-request>Approve</button></form>
+              <button type="submit" className={primaryButton} data-approve-request>Approve</button></form>
             <form action={decideJoinRequest}>{hidden}<input type="hidden" name="studentId" value={r.student_id} /><input type="hidden" name="approve" value="0" />
               <button type="submit" className={button} data-reject-request>Reject</button></form>
           </div>
@@ -188,11 +183,11 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
           <div className="min-w-0"><p className="font-semibold">{m.full_name}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined {day(m.joined_at)}</p></div>
           <details className="relative">
-            <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger">Remove…</summary>
+            <summary className={`${dangerButton} cursor-pointer list-none`}>Remove…</summary>
             <form action={removeClassroomMember} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
               {hidden}<input type="hidden" name="studentId" value={m.student_id} />
               <p className="text-xs leading-5 text-muted-foreground">Remove {m.full_name} from {c.name}? They immediately lose access to what you shared with this classroom.</p>
-              <button type="submit" className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Remove student</button>
+              <button type="submit" className={`${confirmDangerButton} mt-3`}>Remove student</button>
             </form>
           </details>
         </li>)}</ul>

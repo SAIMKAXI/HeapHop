@@ -37,6 +37,22 @@ module.exports = {
       to: { path: "^src/server/" },
     },
     {
+      name: "pages-read-through-queries",
+      comment:
+        "Pages get their data from src/server/queries, so a database change is made in one place. " +
+        "Only the sign-in routes under src/app/auth use the Supabase client themselves.",
+      severity: "error",
+      from: { path: "^src/app/", pathNot: "^src/app/auth/" },
+      to: { path: "^src/server/supabase\\.ts$" },
+    },
+    {
+      name: "server-never-imports-pages",
+      comment: "Pages use the server code, never the other way round.",
+      severity: "error",
+      from: { path: "^src/server/" },
+      to: { path: "^src/app/" },
+    },
+    {
       name: "core-is-pure",
       comment: "src/core must stay plain TypeScript: no React, no Next, no other HeapHop layer.",
       severity: "error",

@@ -2,9 +2,10 @@ import { Avatar } from "@/ui/site/avatar";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { pageMetadata } from "@/app/page-metadata";
+import { panel, textLink } from "@/ui/styles";
 
 export const metadata = pageMetadata({
-  title: "About HeapHop",
+  title: "About",
   description: "Meet the team behind HeapHop, a C++ learning and visualisation tool that makes pointers, memory and data structures easier to understand.",
   path: "/about",
 });
@@ -17,7 +18,7 @@ const TEAM = [
   { name: "Syeda Nazalia Zehra", kind: "girl", background: "#f8e2c4", shirt: "#c0702a" },
 ] as const;
 
-const card = "rounded-2xl border-2 border-card-border bg-card p-6";
+const card = `${panel} p-6`;
 const p = "mt-3 leading-relaxed text-muted-foreground";
 
 export default function AboutPage() {
@@ -44,7 +45,7 @@ export default function AboutPage() {
             <p className={p}>
               HeapHop is our Data Structures semester project. Your programs run entirely in your browser and are never
               uploaded. A free account keeps only your name, email and university; the{" "}
-              <a href="/privacy" className="font-semibold text-accent underline-offset-4 hover:underline">privacy policy</a> has the details.
+              <a href="/privacy" className={textLink}>privacy policy</a> has the details.
             </p>
           </section>
         </div>

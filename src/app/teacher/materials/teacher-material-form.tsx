@@ -8,8 +8,8 @@ import { Banner } from "@/ui/auth/form-bits";
 import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TOPICS, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
 import { finishMaterialUpload, prepareMaterialUpload, type UploadFinish, type UploadStart } from "@/server/actions/teacher-materials";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { card, field } from "@/ui/styles";
 
-const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent";
 const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:opacity-60";
 const ACCEPT = Object.keys(TEACHER_MATERIAL_TYPES).map((ext) => "." + ext).join(",");
 
@@ -68,7 +68,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">Add a lab manual, reading or C++ example to your private library. Sharing is a separate step.</p>
       </header>
       {phase.kind === "error" && <div data-upload-error><Banner kind="error">{phase.message}</Banner></div>}
-      <form onSubmit={submit} className="space-y-5 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-teacher-material-form>
+      <form onSubmit={submit} className={`${card} space-y-5`} data-teacher-material-form>
         <div>
           <label htmlFor="material-title" className="mb-1.5 block text-sm font-semibold">Material title</label>
           <input id="material-title" name="title" className={field} minLength={2} maxLength={120} required placeholder="e.g. Linked Lists Lab Manual" />

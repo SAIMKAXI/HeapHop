@@ -9,14 +9,14 @@ import { inspectTeacherLessonPreview } from "@/core/teacher-lesson-preview";
 import { runProgram } from "@/runtime";
 import { PageFrame } from "@/ui/site/page-frame";
 import { Visualizer } from "@/ui/visualizer/visualizer";
+import { primaryButton, secondaryButton } from "@/ui/styles";
 
 type PreviewState =
   | { kind: "running" }
   | { kind: "failed"; message: string }
   | { kind: "finished"; trace: Trace; report: TeacherLessonPreviewReport };
 
-const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50";
-const secondary = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent";
+const button = `${primaryButton} disabled:cursor-wait disabled:opacity-50`;
 
 export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLessonRecord }) {
   const router = useRouter();
@@ -82,7 +82,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
           <p className="mt-3 rounded-xl border border-danger/30 bg-danger-dim p-4 text-sm leading-6 text-danger" role="alert" data-preview-run-error>{state.message}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="button" className={button} onClick={rerun}>Run again</button>
-            <a href={editHref} className={secondary} data-preview-edit>Back to editing</a>
+            <a href={editHref} className={secondaryButton} data-preview-edit>Back to editing</a>
           </div>
         </section>
       </PageFrame>
@@ -129,7 +129,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
 
         <div className="flex flex-wrap gap-2">
           <button type="button" className={button} onClick={rerun}>Run preview again</button>
-          <a href={editHref} className={secondary} data-preview-edit>Back to editing</a>
+          <a href={editHref} className={secondaryButton} data-preview-edit>Back to editing</a>
         </div>
       </div>
     </section>

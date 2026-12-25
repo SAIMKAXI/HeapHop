@@ -11,10 +11,10 @@ import { formatBytes, TEACHER_STORAGE_QUOTA_BYTES, type TeacherMaterialRecord } 
 import { MAX_CLASSROOMS } from "@/core/classrooms";
 import { deleteTeacherLesson } from "@/server/actions/teacher-lessons";
 import { deleteTeacherMaterial } from "@/server/actions/teacher-materials";
+import { card, confirmDangerButton, dangerButton, panel, primaryButton, smallButton } from "@/ui/styles";
 
-const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
-const iconButton = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
-const dangerButton = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:border-danger";
+const iconButton = `${smallButton} gap-1.5 focus-visible:outline-2 focus-visible:outline-accent`;
+const deleteButton = `${dangerButton} gap-1.5`;
 const topicLabels = new Map(TEACHER_LESSON_TOPICS.map((topic) => [topic.value, topic.label]));
 
 function FileIcon({ extension }: { extension: string }) {
@@ -25,7 +25,7 @@ function FileIcon({ extension }: { extension: string }) {
 
 function Stat({ href, Icon, value, label, note }: { href: string; Icon: typeof BookOpen; value: string; label: string; note?: string }) {
   return (
-    <a href={href} className="flex items-center gap-2.5 rounded-2xl border-2 border-card-border bg-card p-3 transition-colors hover:border-accent sm:gap-3 sm:p-4" data-workspace-stat={label}>
+    <a href={href} className={`${panel} flex items-center gap-2.5 p-3 transition-colors hover:border-accent sm:gap-3 sm:p-4`} data-workspace-stat={label}>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent sm:size-11"><Icon size={20} aria-hidden /></span>
       <span className="min-w-0">
         <span className="block text-lg font-bold leading-tight sm:text-xl">{value}</span>
@@ -72,7 +72,7 @@ export function TeacherView({
         <section id="lessons" className={card} data-my-lessons>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen size={20} className="text-accent" aria-hidden /> My lessons</h2>
-            <a href="/teacher/lessons/new" data-new-lesson className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90">
+            <a href="/teacher/lessons/new" data-new-lesson className={`${primaryButton} gap-2`}>
               <Plus size={16} aria-hidden /> New lesson
             </a>
           </div>
@@ -99,11 +99,11 @@ export function TeacherView({
                     <a href={`/teacher/lessons/${lesson.id}/preview`} className={iconButton} data-preview-lesson-link><Eye size={14} aria-hidden /> Preview</a>
                     <a href={`/teacher/lessons/${lesson.id}/edit`} className={iconButton} data-edit-lesson><Pencil size={14} aria-hidden /> Edit</a>
                     <details className="relative" data-delete-lesson={lesson.id}>
-                      <summary className={dangerButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
+                      <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
                       <form action={deleteTeacherLesson} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
                         <input type="hidden" name="lessonId" value={lesson.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this lesson? Classrooms it was shared with lose it too. This cannot be undone.</p>
-                        <button type="submit" className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Delete lesson</button>
+                        <button type="submit" className={`${confirmDangerButton} mt-3`}>Delete lesson</button>
                       </form>
                     </details>
                   </div>
@@ -116,7 +116,7 @@ export function TeacherView({
         <section id="materials" className={card + " mt-4"} data-my-materials>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold"><FileText size={20} className="text-accent" aria-hidden /> My files</h2>
-            <a href="/teacher/materials/new" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90" data-upload-material>
+            <a href="/teacher/materials/new" className={`${primaryButton} gap-2`} data-upload-material>
               <Upload size={16} aria-hidden /> Upload file
             </a>
           </div>
@@ -140,11 +140,11 @@ export function TeacherView({
                   <div className="flex flex-wrap items-center gap-2">
                     <a href={`/materials/${material.id}/preview`} className={iconButton} data-open-material-preview><Eye size={14} aria-hidden /> Open</a>
                     <details className="relative" data-delete-material-confirm>
-                      <summary className={dangerButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
+                      <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
                       <form action={deleteTeacherMaterial} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
                         <input type="hidden" name="materialId" value={material.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this file? Classrooms it was shared with lose it too.</p>
-                        <button type="submit" className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" data-delete-material>Delete file</button>
+                        <button type="submit" className={`${confirmDangerButton} mt-3`} data-delete-material>Delete file</button>
                       </form>
                     </details>
                   </div>

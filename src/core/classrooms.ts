@@ -58,3 +58,19 @@ export function classroomErrorMessage(code: string | undefined): string | undefi
   if (code === "rate") return "Too many classroom changes. Try again later.";
   return "That classroom change could not be completed.";
 }
+
+// ---- rows the classroom pages show ----
+
+/** A classroom in its teacher's list. */
+export type ClassroomSummary = {
+  classroom_id: string; name: string; join_code: string; join_code_expires_at: string | null;
+  archived_at: string | null; created_at: string; member_count: number; pending_count: number;
+};
+export type ClassroomMember = { student_id: string; full_name: string; university: string; joined_at: string };
+export type ClassroomRequest = { student_id: string; full_name: string; university: string; requested_at: string };
+
+/** What a student sees. */
+export type StudentClassroom = { id: string; name: string; teacherName: string; teacherUniversity: string; archived: boolean };
+export type StudentLesson = { classroomId: string; id: string; title: string; summary: string };
+export type StudentMaterial = { classroomId: string; id: string; title: string; description: string; fileName: string; sizeBytes: number };
+export type PendingRequest = { classroom_id: string; classroom_name: string; teacher_name: string; teacher_university: string; requested_at: string };

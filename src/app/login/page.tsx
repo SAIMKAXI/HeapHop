@@ -1,13 +1,17 @@
 import { readNotice } from "@/server/notice";
 import { ForgetNotice } from "@/app/_parts/forget-notice";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/app/page-metadata";
 import { headers } from "next/headers";
 import { DISABLED_HEADER } from "@/server/policy";
 import { isReference, reviewMailto } from "@/server/reference";
 import { safeNext } from "@/server/validate";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Log in", description: "Log in to HeapHop." };
+export const metadata = pageMetadata({
+  title: "Log in",
+  description: "Log in to HeapHop.",
+  path: "/login",
+});
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;

@@ -1,6 +1,6 @@
 "use server";
 import { withNotice } from "@/server/notice";
-// Sign-up, login, the MFA step and logout. These run only on the server. Next.js checks that
+// Sign-up, login, the MFA step and password changes (logout is src/app/auth/logout). These run only on the server. Next.js checks that
 // every server action call comes from this site's own pages (Origin must match Host), and the
 // session cookie is SameSite, so another site cannot submit these forms for a visitor (CSRF).
 // Errors are logged by code only: never an email, a password or a token.
@@ -184,17 +184,6 @@ export async function redeemRecoveryCode(_prev: FormState, form: FormData): Prom
   // The old authenticator is gone; the account page makes them add a new one before anything else.
   redirect("/account", RedirectType.replace);
 }
-
-export async function logOut(): Promise<void> {
-  try {
-    const supabase = await serverSupabase();
-    await supabase.auth.signOut();
-  } catch {
-    // Signing out of a session that is already gone is fine.
-  }
-  redirect("/");
-}
-
 
 export async function requestReset(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));

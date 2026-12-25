@@ -1,4 +1,3 @@
-export const TEACHER_MATERIAL_BUCKET = "teacher-materials";
 /** Largest file a teacher can upload (the bucket and the database refuse anything bigger). */
 export const TEACHER_MATERIAL_MAX_BYTES = 10 * 1024 * 1024;
 /** Total size of all files one teacher can store. */

@@ -6,8 +6,9 @@ import { LESSONS } from "@content/lessons";
 import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf } from "./topics";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
+import { card, panel, smallButton } from "@/ui/styles";
 
-export const learnCard = "group relative flex flex-col overflow-hidden rounded-2xl border-2 border-card-border bg-card p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-[0_0_28px_-8px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+export const learnCard = `${panel} group relative flex flex-col overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-[0_0_28px_-8px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`;
 export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -68,7 +69,7 @@ export function LearnHome({
       </ul>
 
       {(materials.length > 0 || isTeacher) && (
-        <section className="mt-8 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6"
+        <section className={`${card} mt-8`}
           data-classroom-materials={!isTeacher ? "true" : undefined}
           data-teaching-library={isTeacher ? "true" : undefined}>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -109,7 +110,7 @@ export function LearnHome({
                       </p>
                     </div>
                     <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent"
+                      className={smallButton}
                       data-open-material-preview>Open file</a>
                   </li>
                 );

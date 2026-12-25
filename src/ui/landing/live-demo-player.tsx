@@ -15,6 +15,7 @@ import type { RunFn } from "@/ui/editor/editor-shell";
 import { SyntaxView } from "@/ui/editor/syntax-view";
 import { RichText } from "@/ui/rich-text";
 import { cn } from "@/ui/utils";
+import { panel } from "@/ui/styles";
 
 const PROGRAM = `#include <iostream>
 using namespace std;
@@ -57,7 +58,7 @@ function DemoFrame({ activeLine, step, steps, playing, onToggle, canvas, caption
   caption: ReactNode;
 }) {
   return (
-    <figure data-live-demo-player data-live-demo className="overflow-hidden rounded-2xl border-2 border-card-border bg-card shadow-2xl shadow-accent/5">
+    <figure data-live-demo-player data-live-demo className={`${panel} overflow-hidden shadow-2xl shadow-accent/5`}>
       <div className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-2.5">
         <span className="text-xs font-semibold text-muted-foreground">A three-node list, built, walked and freed</span>
         <span className="flex items-center gap-2">

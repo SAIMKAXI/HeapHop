@@ -7,8 +7,8 @@ import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherL
 import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { panel, validatedField } from "@/ui/styles";
 
-const fieldClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
 const labelClass = "mb-1.5 block text-sm font-semibold";
 
 export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) {
@@ -37,26 +37,26 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
           </p>
         </header>
 
-        <section className="rounded-2xl border-2 border-card-border bg-card p-5 sm:p-7">
+        <section className={`${panel} p-5 sm:p-7`}>
           {state.error && <Banner kind="error">{state.error}</Banner>}
           <form action={action} className="space-y-5">
             {lesson && <input type="hidden" name="lessonId" value={lesson.id} />}
             <div>
               <label htmlFor="lesson-title" className={labelClass}>Lesson title</label>
               <input id="lesson-title" name="title" required minLength={2} maxLength={120} defaultValue={values?.title ?? lesson?.title ?? ""}
-                aria-invalid={Boolean(state.fields?.title)} className={fieldClass} placeholder="e.g. Insert a node into a linked list" />
+                aria-invalid={Boolean(state.fields?.title)} className={validatedField} placeholder="e.g. Insert a node into a linked list" />
               {state.fields?.title && <p className="mt-1 text-xs text-danger">{state.fields.title}</p>}
             </div>
             <div>
               <label htmlFor="lesson-summary" className={labelClass}>Short summary <span className="font-normal text-muted-foreground">(optional)</span></label>
               <textarea id="lesson-summary" name="summary" rows={2} maxLength={500} defaultValue={values?.summary ?? lesson?.summary ?? ""}
-                aria-invalid={Boolean(state.fields?.summary)} className={fieldClass} placeholder="What will the student learn?" />
+                aria-invalid={Boolean(state.fields?.summary)} className={validatedField} placeholder="What will the student learn?" />
               {state.fields?.summary && <p className="mt-1 text-xs text-danger">{state.fields.summary}</p>}
             </div>
             <div>
               <label htmlFor="lesson-topic" className={labelClass}>Topic</label>
               <select id="lesson-topic" name="topic" required defaultValue={values?.topic ?? lesson?.topic ?? "lists"}
-                aria-invalid={Boolean(state.fields?.topic)} className={fieldClass}>
+                aria-invalid={Boolean(state.fields?.topic)} className={validatedField}>
                 {TEACHER_LESSON_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
               </select>
               {state.fields?.topic && <p className="mt-1 text-xs text-danger">{state.fields.topic}</p>}
@@ -65,7 +65,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
               <label htmlFor="lesson-code" className={labelClass}>C++ program</label>
               <textarea id="lesson-code" name="code" required rows={15} maxLength={20000} spellCheck={false} autoCapitalize="off" autoCorrect="off"
                 defaultValue={values?.code ?? lesson?.code ?? "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your lesson program here\n    return 0;\n}\n"}
-                aria-invalid={Boolean(state.fields?.code)} className={`${fieldClass} min-h-72 resize-y font-mono text-xs leading-6`} />
+                aria-invalid={Boolean(state.fields?.code)} className={`${validatedField} min-h-72 resize-y font-mono text-xs leading-6`} />
               <p className="mt-1 text-xs text-muted-foreground">Up to 20,000 characters. Checkpoint lines use 1-based line numbers from this program.</p>
               {state.fields?.code && <p className="mt-1 text-xs text-danger">{state.fields.code}</p>}
             </div>
@@ -74,7 +74,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
               <label htmlFor="lesson-input" className={labelClass}>Program input <span className="font-normal text-muted-foreground">(optional)</span></label>
               <textarea id="lesson-input" name="programInput" rows={3} maxLength={5000} spellCheck={false}
                 defaultValue={values?.programInput ?? lesson?.program_input ?? ""} aria-invalid={Boolean(state.fields?.programInput)}
-                className={`${fieldClass} resize-y font-mono text-xs`} placeholder="Input that the program reads from cin" />
+                className={`${validatedField} resize-y font-mono text-xs`} placeholder="Input that the program reads from cin" />
               {state.fields?.programInput && <p className="mt-1 text-xs text-danger">{state.fields.programInput}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-card-border pt-5">
