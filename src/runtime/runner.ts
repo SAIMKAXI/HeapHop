@@ -21,6 +21,8 @@ export interface RunOptions {
   input?: string;
   /** Skip the cache (used by benchmarks). */
   fresh?: boolean;
+  /** Narrow feature switches requested by the caller, never a replacement for worker capabilities. */
+  features?: { stdList?: boolean };
 }
 
 interface Pending {
@@ -28,6 +30,7 @@ interface Pending {
   code: string;
   input: string;
   limits: RunLimits;
+  features?: { stdList?: boolean };
   resolve: (result: RunResult) => void;
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -58,8 +61,9 @@ export class Runner {
   run(code: string, options: RunOptions = {}): Promise<RunResult> {
     const limits = options.limits ?? DEFAULT_LIMITS;
     const input = options.input ?? "";
+    const features = options.features;
     if (!options.fresh) {
-      const hit = this.cache.get(code, limits, input);
+      const hit = this.cache.get(code, limits, input, features);
       if (hit) return Promise.resolve(hit);
     }
     // Only one run at a time: a newer run replaces one that is still going.
@@ -69,13 +73,13 @@ export class Runner {
 
     return new Promise<RunResult>((resolve) => {
       const id = this.nextId++;
-      const p: Pending = { id, code, input, limits, resolve };
+      const p: Pending = { id, code, input, limits, features, resolve };
       this.pending = p;
 
       try {
         const worker = this.ensureWorker();
         this.armTimer(p);
-        worker.postMessage({ v: PROTOCOL_VERSION, id, type: "run", code, input, limits });
+        worker.postMessage({ v: PROTOCOL_VERSION, id, type: "run", code, input, limits, features });
       } catch (e) {
         this.finish({ ok: false, error: { kind: "internal", message: `HeapHop could not start its worker: ${e instanceof Error ? e.message : String(e)}` } }, true);
       }
@@ -154,7 +158,7 @@ export class Runner {
     this.pending = null;
     clearTimeout(p.timer);
     if (kill) this.killWorker();
-    this.cache.set(p.code, p.limits, result, p.input);
+    this.cache.set(p.code, p.limits, result, p.input, p.features);
     p.resolve(result);
   }
 

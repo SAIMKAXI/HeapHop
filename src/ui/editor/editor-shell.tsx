@@ -8,7 +8,7 @@ import type { RunError, RunResult, Trace } from "@/core/types";
 import { LazyVisualizer } from "@/ui/visualizer/lazy-visualizer";
 import { CodeEditor } from "./code-editor";
 
-export type RunFn = (code: string, options: { input: string }) => Promise<RunResult>;
+export type RunFn = (code: string, options: { input: string; features?: { stdList?: boolean } }) => Promise<RunResult>;
 
 export function EditorShell({ run }: { run: RunFn }) {
   const [trace, setTrace] = useState<Trace | null>(null);
@@ -19,7 +19,7 @@ export function EditorShell({ run }: { run: RunFn }) {
   async function start(code: string) {
     setIsRunning(true);
     setError(null);
-    const result = await run(code, { input });
+    const result = await run(code, { input, features: { stdList: true } });
     if (!result.ok && result.error.kind === "cancelled") return; // a newer run is on its way
     setIsRunning(false);
     if (result.ok) setTrace(result.trace);

@@ -7,7 +7,7 @@ message that names the line, so a picture is never drawn from code HeapHop did n
 **yes**: works. **no**: not supported yet; the program stops with an "is not supported yet"
 message and the line number.
 
-The same list is on the site: [heaphop.vercel.app/supported](https://heaphop.vercel.app/supported).
+The same list is on the site: [heaphop.dev/supported](https://heaphop.dev/supported).
 
 ## Program structure
 | Construct | Example | Status |
@@ -45,8 +45,22 @@ The same list is on the site: [heaphop.vercel.app/supported](https://heaphop.ver
 | Member objects that have their own constructor | `class A { B b; };` | no (use a pointer member) |
 | Inheritance, virtual functions | | no |
 | Operator overloading, friend functions | | no |
-| STL containers | `vector`, `list`, `stack`, `queue` | no |
+| STL containers other than `std::list` | `vector`, `stack`, `queue` | no |
+| `std::list<T>` | `std::list<int> values;` | yes (Editor only; no dedicated Learn lesson) |
 | References as variables | `int& r = x;` | no (reference parameters work) |
+
+### std::list in the website Editor
+
+The Editor supports `std::list<T>` when `#include <list>` (or `<bits/stdc++.h>`) is present.
+Use `std::list<T>`, or add `using namespace std;` / `using std::list;` before writing `list<T>`.
+It supports construction, copying, explicit-type range-for loops, iterators, `push_back`,
+`push_front`, `pop_back`, `pop_front`, `front`, `back`, `size`, `empty`, `clear`,
+single-element `insert` and `erase`, `remove`, `reverse`, `sort` and `unique`.
+The extension supports its existing wider feature set. Learn has no dedicated std::list lesson.
+
+Not yet supported: nested lists, custom allocators, reverse iterators, range insert/erase,
+`splice`, `merge`, `resize`, `assign`, `swap`, `remove_if`, and comparator overloads
+of `sort` and `unique`.
 
 ## Statements
 | Construct | Status |

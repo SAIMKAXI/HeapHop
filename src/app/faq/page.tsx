@@ -33,11 +33,11 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Can it run any C++ program?",
-    a: <>No. HeapHop does not compile C++; it runs a part of the language that covers structs, classes, pointers, new and delete, arrays, functions, loops, recursion and cin. On the website, templates, the STL (vector, list, stack, queue) and inheritance are not supported; the full list is on <a href="/supported" className={link}>What C++ is supported</a>. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> runs those too.</>,
+    a: <>No. HeapHop does not compile C++; it runs a supported part of C++. The website Editor supports structs, classes, pointers, arrays, functions, loops, recursion, cin and std::list. Other STL containers such as vector, stack and queue, as well as templates and inheritance, remain unsupported on the website. There is no dedicated std::list lesson in Learn. The <a href="/supported" className={link}>full support list</a> has the details. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> supports a broader C++ subset.</>,
   },
   {
     q: "Can I use HeapHop in VS Code?",
-    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
+    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, list, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
   },
   {
     q: "How do teachers get a HeapHop account?",

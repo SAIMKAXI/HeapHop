@@ -13,8 +13,10 @@ import type {
 
 /** What the parser may accept beyond the core subset. */
 export interface ParseOptions {
-  /** The VS Code extension's larger C++ (std::list and the STL, templates, exceptions...). Off on the website. */
+  /** The VS Code extension's larger C++ (STL, templates, exceptions...). Off on the website. */
   extended?: boolean;
+  /** Enable only std::list, for the website Editor without enabling the rest of extended C++. */
+  stdList?: boolean;
   /** What the #include lines name, from the tokenizer. */
   includes?: string[];
   /** The using lines, from the tokenizer. */
@@ -82,8 +84,10 @@ class Parser {
   private classes = new Map<string, ClassDef>();
   /** File-level integer constants (`const int MAX = 100;`), usable as array sizes. */
   private consts = new Map<string, number>();
-  /** std::list is switched on for this run. */
+  /** The extension's full C++ feature set is switched on. */
   private extended: boolean;
+  /** std::list alone may be enabled in the website Editor. */
+  private stdList: boolean;
   /** `#include <list>` or `#include <bits/stdc++.h>` is present. */
   private listIncluded: boolean;
   /** `using namespace std;` or `using std::list;` is present, so plain `list` means std::list. */
@@ -116,6 +120,7 @@ class Parser {
 
   constructor(private tokens: Token[], options: ParseOptions = {}) {
     this.extended = options.extended === true;
+    this.stdList = options.stdList === true || this.extended;
     const includes = options.includes ?? [];
     const usings = options.usings ?? [];
     this.listIncluded = includes.includes("<list>") || includes.includes("<bits/stdc++.h>");
@@ -213,14 +218,14 @@ class Parser {
   }
   /** `std::` in front of a name changes nothing for us, except for std::list (see parseListType). */
   private skipStd() {
-    if (this.isIdent() && this.peek().value === "std" && this.is("::", 1) && !(this.extended && this.isListAt(0))) this.pos += 2;
+    if (this.isIdent() && this.peek().value === "std" && this.is("::", 1) && !(this.stdList && this.isListAt(0))) this.pos += 2;
   }
 
   // ---- types ---------------------------------------------------------------
 
   private isTypeStart(offset = 0): boolean {
     const t = this.peek(offset);
-    if (this.extended && this.isListAt(offset)) return true;
+    if (this.stdList && this.isListAt(offset)) return true;
     if (this.extended && t.type === "ident" && t.value === "constexpr") return true;
     if (this.extended && t.type === "keyword" && t.value === "typename") return true;
     if (this.extended && this.isTemplateAt(offset)) return true;
@@ -532,7 +537,7 @@ class Parser {
     const t = this.peek();
     let base: string;
     if (this.extended) this.match("typename");
-    if (this.extended && this.isListAt(0)) {
+    if (this.stdList && this.isListAt(0)) {
       base = this.parseListType();
     } else if (this.extended && this.isTemplateAt(0)) {
       base = this.parseTemplateType();
@@ -573,7 +578,7 @@ class Parser {
       this.skipStd();
       const id = this.expectIdent("a type name");
       if (!this.typeNames.has(id.value)) throw parseError(`"${id.value}" is not a type HeapHop knows.`, id.line);
-      if (id.value === "list" && !qualified && this.extended && this.listIncluded && this.listUnqualified && this.currentClass !== "list") {
+      if (id.value === "list" && !qualified && this.stdList && this.listIncluded && this.listUnqualified && this.currentClass !== "list") {
         throw parseError(`"list" is ambiguous: this file defines its own list, and using namespace std; also brings in std::list. Rename your class (for example to List).`, id.line);
       }
       base = this.extended ? this.resolveType(id.value, id.line) : id.value;
