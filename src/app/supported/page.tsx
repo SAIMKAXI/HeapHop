@@ -2,12 +2,16 @@
 // page and the list cannot disagree. Error messages about unsupported C++ link here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Metadata } from "next";
 import { PageFrame } from "@/ui/site/page-frame";
 import { EXTENSION_HREF } from "@/ui/site/links";
 import { Markdown } from "./markdown";
+import { pageMetadata } from "@/app/page-metadata";
 
-export const metadata: Metadata = { title: "What C++ is supported" };
+export const metadata = pageMetadata({
+  title: "Supported C++ Features",
+  description: "Check which C++ language features, data structures and standard-library containers HeapHop can visualise in the browser and in the VS Code extension.",
+  path: "/supported",
+});
 
 export default function SupportedPage() {
   const subset = readFileSync(join(process.cwd(), "content", "supported-cpp.md"), "utf8");

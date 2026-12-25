@@ -1,12 +1,16 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { EXTENSION_HREF, supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
+import { pageMetadata } from "@/app/page-metadata";
 
-export const metadata: Metadata = { title: "FAQ", description: "Questions about HeapHop: what it runs, where your code goes, and how teacher materials work." };
+export const metadata = pageMetadata({
+  title: "HeapHop FAQ",
+  description: "Answers about HeapHop's C++ support, code execution, visualisations, browser privacy, VS Code extension and teacher materials.",
+  path: "/faq",
+});
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
 

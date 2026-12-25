@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
 import { Avatar } from "@/ui/site/avatar";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
+import { pageMetadata } from "@/app/page-metadata";
 
-export const metadata: Metadata = { title: "About", description: "Why HeapHop was made, and the team behind it." };
+export const metadata = pageMetadata({
+  title: "About HeapHop",
+  description: "Meet the team behind HeapHop, a C++ learning and visualisation tool that makes pointers, memory and data structures easier to understand.",
+  path: "/about",
+});
 
 const TEAM = [
   { name: "M. Saim", kind: "boy", background: "#bfe3ee", shirt: "#1f5f8b" },
