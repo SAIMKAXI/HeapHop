@@ -28,7 +28,7 @@ test("a syntax error stays in the editor and names the line", async () => {
 
 test("std::list runs in the Editor and produces a visualisation", async () => {
   const page = await newPage();
-  await runCode(page, "#include <iostream>\\n#include <list>\\nint main() {\\n    std::list<int> values = {3, 1, 2};\\n    values.sort();\\n    for (int value : values) std::cout << value << \" \";\\n    return 0;\\n}");
+  await runCode(page, "#include <iostream>\n#include <list>\nint main() {\n    std::list<int> values = {3, 1, 2};\n    values.sort();\n    for (int value : values) std::cout << value << \" \";\n    return 0;\n}");
   await page.waitForSelector(".hh-canvas");
   assert.equal(await page.$("[data-run-error]"), null);
   assert.deepEqual(page.errors, []);
