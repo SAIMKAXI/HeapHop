@@ -5,14 +5,13 @@ import { PageScene } from "@/ui/three/page-scene";
 import { EXTENSION_HREF, supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
 import { pageMetadata } from "@/app/page-metadata";
-import { panel, textLink } from "@/ui/styles";
+import { panel, textLink as link } from "@/ui/styles";
 
 export const metadata = pageMetadata({
   title: "FAQ",
   description: "Answers about HeapHop's C++ support, code execution, visualisations, browser privacy, VS Code extension and teacher materials.",
   path: "/faq",
 });
-
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
@@ -21,23 +20,23 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Should I start with Learn or with the Editor?",
-    a: <>If the topic is new to you, start with <Link href="/learn" className={textLink}>Learn</Link>: the lessons pause at the important moments and ask you questions. If you already have a program, such as a lab task, open the <a href="/editor" className={textLink}>Editor</a>, paste it and press Run.</>,
+    a: <>If the topic is new to you, start with <Link href="/learn" className={link}>Learn</Link>: the lessons pause at the important moments and ask you questions. If you already have a program, such as a lab task, open the <a href="/editor" className={link}>Editor</a>, paste it and press Run.</>,
   },
   {
     q: "Do I need to install anything or make an account?",
-    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account, which keeps only your name, email and university. See the <a href="/privacy" className={textLink}>privacy policy</a>.</>,
+    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account, which keeps only your name, email and university. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
   },
   {
     q: "Does my code leave my device?",
-    a: <>Programs typed or pasted into the website <a href="/editor" className={textLink}>Editor</a> run in your browser and are not uploaded as part of a run. Editor programs are saved in this browser&apos;s local storage. The <a href={EXTENSION_HREF} className={textLink}>VS Code extension</a> also runs locally in VS Code and does not need an account. The Teacher workspace is different: teacher lesson drafts and files deliberately uploaded there are sent to HeapHop and stored for the teaching service. Uploaded files stay private unless the teacher explicitly shares them. See the <a href="/privacy" className={textLink}>privacy policy</a>.</>,
+    a: <>Programs typed or pasted into the website <a href="/editor" className={link}>Editor</a> run in your browser and are not uploaded as part of a run. Editor programs are saved in this browser&apos;s local storage. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> also runs locally in VS Code and does not need an account. The Teacher workspace is different: teacher lesson drafts and files deliberately uploaded there are sent to HeapHop and stored for the teaching service. Uploaded files stay private unless the teacher explicitly shares them. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
   },
   {
     q: "Can it run any C++ program?",
-    a: <>No. HeapHop does not compile C++; it runs a part of the language that covers structs, classes, pointers, new and delete, arrays, functions, loops, recursion and cin. On the website, templates, the STL (vector, list, stack, queue) and inheritance are not supported; the full list is on <a href="/supported" className={textLink}>What C++ is supported</a>. The <a href={EXTENSION_HREF} className={textLink}>VS Code extension</a> runs those too.</>,
+    a: <>No. HeapHop does not compile C++; it runs a part of the language that covers structs, classes, pointers, new and delete, arrays, functions, loops, recursion and cin. On the website, templates, the STL (vector, list, stack, queue) and inheritance are not supported; the full list is on <a href="/supported" className={link}>What C++ is supported</a>. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> runs those too.</>,
   },
   {
     q: "Can I use HeapHop in VS Code?",
-    a: <>Yes. Install <a href={EXTENSION_HREF} className={textLink}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
+    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
   },
   {
     q: "How do teachers get a HeapHop account?",
@@ -85,7 +84,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Who made HeapHop?",
-    a: <>A team of Cyber Security students at Air University. See <a href="/about" className={textLink}>About</a>.</>,
+    a: <>A team of Cyber Security students at Air University. See <a href="/about" className={link}>About</a>.</>,
   },
 ];
 

@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  formatBytes, TEACHER_MATERIAL_BUCKET, TEACHER_STORAGE_QUOTA_BYTES, validateTeacherMaterial, validateTeacherMaterialMetadata,
+  formatBytes, TEACHER_STORAGE_QUOTA_BYTES, validateTeacherMaterial, validateTeacherMaterialMetadata,
 } from "@/core/teacher-materials";
 import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
@@ -48,7 +48,7 @@ export async function prepareMaterialUpload(fields: UploadFields): Promise<Uploa
     }
     const materialId = randomUUID();
     const path = `${viewer.id}/${materialId}.${parsed.metadata.extension}`;
-    const { data, error } = await supabase.storage.from(TEACHER_MATERIAL_BUCKET).createSignedUploadUrl(path);
+    const { data, error } = await supabase.storage.from("teacher-materials").createSignedUploadUrl(path);
     if (error || !data?.signedUrl) {
       console.warn("[teacher] material-upload-link: " + (error?.name ?? "missing"));
       return { error: UPLOAD_BROKEN };
@@ -67,9 +67,9 @@ export async function finishMaterialUpload(fields: UploadFields & { materialId: 
   if (!parsed.metadata) return { error: firstError(parsed.errors) };
   const supabase = await serverSupabase();
   const storagePath = `${viewer.id}/${fields.materialId}.${parsed.metadata.extension}`;
-  const discard = async () => { await supabase.storage.from(TEACHER_MATERIAL_BUCKET).remove([storagePath]); };
+  const discard = async () => { await supabase.storage.from("teacher-materials").remove([storagePath]); };
   try {
-    const { data: file, error: readError } = await supabase.storage.from(TEACHER_MATERIAL_BUCKET).download(storagePath);
+    const { data: file, error: readError } = await supabase.storage.from("teacher-materials").download(storagePath);
     if (readError || !file) return { error: "The file did not arrive. Please upload it again." };
     const bytes = new Uint8Array(await file.arrayBuffer());
     const checked = validateTeacherMaterial({ ...fields, fileSize: bytes.byteLength, bytes });
@@ -132,7 +132,7 @@ export async function deleteTeacherMaterial(form: FormData): Promise<void> {
       redirect(withNotice("/teacher", "error:deleteFailed"));
     }
 
-    const { data: removed, error: storageError } = await supabase.storage.from(TEACHER_MATERIAL_BUCKET).remove([material.storage_path]);
+    const { data: removed, error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
     if (storageError) console.warn("[teacher] material-object-cleanup: " + storageError.name);
     // Storage answers "nothing removed" (not an error) when its policies refuse the delete.
     else if (!removed?.length) console.warn("[teacher] material-object-cleanup: nothing removed");

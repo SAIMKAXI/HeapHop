@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { TeacherLessonCheckpointDraft } from "@/core/teacher-lessons";
 import { validatedField } from "@/ui/styles";
 
-
 const emptyCheckpoint = (): TeacherLessonCheckpointDraft => ({
   line: "",
   occurrence: "1",

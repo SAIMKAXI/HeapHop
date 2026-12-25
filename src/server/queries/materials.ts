@@ -1,6 +1,6 @@
 // Reads of teacher files: the rows, and short-lived links to the stored files.
 // The database's RLS policies decide which rows and files the visitor may see.
-import { TEACHER_MATERIAL_BUCKET, type TeacherMaterialRecord } from "@/core/teacher-materials";
+import type { TeacherMaterialRecord } from "@/core/teacher-materials";
 import type { Viewer } from "../session";
 import { serverSupabase } from "../supabase";
 
@@ -40,13 +40,13 @@ export async function materialById(id: string) {
 
 /** A signed Storage link that stops working after `seconds`. With `downloadAs`, it saves the file under that name. */
 export async function materialLink(storagePath: string, seconds: number, downloadAs?: string): Promise<string | null> {
-  const { data } = await (await serverSupabase()).storage.from(TEACHER_MATERIAL_BUCKET)
+  const { data } = await (await serverSupabase()).storage.from("teacher-materials")
     .createSignedUrl(storagePath, seconds, downloadAs === undefined ? undefined : { download: downloadAs });
   return data?.signedUrl ?? null;
 }
 
 /** The stored file itself, or null if it can't be read. */
 export async function materialFile(storagePath: string): Promise<Blob | null> {
-  const { data, error } = await (await serverSupabase()).storage.from(TEACHER_MATERIAL_BUCKET).download(storagePath);
+  const { data, error } = await (await serverSupabase()).storage.from("teacher-materials").download(storagePath);
   return error ? null : data;
 }
