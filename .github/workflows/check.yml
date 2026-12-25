@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HEAPHOP_FULL_LESSONS: ${{ inputs.full_lessons && '1' || '' }}
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-heap-size=8192
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
