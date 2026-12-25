@@ -150,11 +150,13 @@ export function startFakeSupabase() {
     factors: u.factors.map((f) => ({ id: f.id, factor_type: "totp", status: f.status, friendly_name: f.name, created_at: u.created_at, updated_at: u.created_at })),
     created_at: u.created_at, updated_at: u.created_at,
   });
-  const session = (u, aal = "aal1") => {
+  // amr lists how the session was opened, newest first; it survives refreshes, like the real service.
+  const session = (u, aal = "aal1", amr) => {
     const now = Math.floor(Date.now() / 1000);
-    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", app_metadata: u.app_metadata, aal, amr: [{ method: aal === "aal2" ? "totp" : "password", timestamp: now }], session_id: randomUUID(), iat: now, exp: now + 3600 });
+    amr ??= [{ method: aal === "aal2" ? "totp" : "password", timestamp: now }];
+    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", app_metadata: u.app_metadata, aal, amr, session_id: randomUUID(), iat: now, exp: now + 3600 });
     const rt = randomBytes(16).toString("hex");
-    refresh.set(rt, { id: u.id, aal });
+    refresh.set(rt, { id: u.id, aal, amr });
     return { access_token: access, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: rt, user: userJson(u) };
   };
   // mfa: "session" gives a staff fixture a verified authenticator and signs it in straight to an
@@ -242,7 +244,7 @@ export function startFakeSupabase() {
       codes.delete(json.auth_code);
       const ok = c && createHash("sha256").update(json.code_verifier ?? "").digest("base64url") === c.challenge;
       if (!ok) return fail(400, "flow_state_not_found", "invalid flow state, no valid flow state found");
-      return send(200, session(users.get(c.id)));
+      return send(200, session(users.get(c.id), "aal1", [{ method: "recovery", timestamp: Math.floor(Date.now() / 1000) }]));
     }
     if (p === "/auth/v1/signup" && req.method === "POST") {
       const existing = [...users.values()].find((x) => x.email === String(json.email).toLowerCase());
@@ -262,7 +264,7 @@ export function startFakeSupabase() {
       const u = r && users.get(r.id);
       if (!u || u.banned) return fail(400, "refresh_token_not_found", "Invalid Refresh Token");
       refresh.delete(json.refresh_token);
-      return send(200, session(u, r.aal));
+      return send(200, session(u, r.aal, r.amr));
     }
     if (p === "/auth/v1/user" && req.method === "GET") return me ? send(200, userJson(me)) : fail(401, "bad_jwt", "invalid JWT");
     if (p === "/auth/v1/user" && req.method === "PUT") {
@@ -288,7 +290,7 @@ export function startFakeSupabase() {
       if (factorRoute[2] === "/verify") {
         if (json.code !== totp(f.secret)) return fail(422, "mfa_verification_failed", "Invalid TOTP code entered");
         f.status = "verified";
-        return send(200, session(me, "aal2"));
+        return send(200, session(me, "aal2", [{ method: "totp", timestamp: Math.floor(Date.now() / 1000) }, ...bearer.amr]));
       }
       if (req.method === "DELETE") {
         if (f.status === "verified" && bearer.aal !== "aal2") return fail(401, "insufficient_aal", "AAL2 required");

@@ -430,6 +430,65 @@ test("a reset link opened in another browser does not sign that browser in (PKCE
   await stranger.close();
 });
 
+test("the two-factor step follows the account's own record on every page", async () => {
+  const who = { email: "mfa.record@heaphop.test", password: "Record-Heap-Pass-6", fullName: "Mfa Record", university: "FAST", mfa: "factor" };
+  await env.supabase().addUser(who);
+  const page = await freshPage();
+  await submitLogin(page, who);
+  assert.equal(new URL(page.url()).pathname, "/login/mfa");
+  // Rewrite the user record stored in this browser's session cookie, as its owner could.
+  const all = (await page.cookies()).filter((c) => /-auth-token(\.\d+)?$/.test(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const stored = JSON.parse(Buffer.from(all.map((c) => c.value).join("").replace(/^base64-/, ""), "base64url").toString());
+  assert.equal(stored.user.factors.length, 1);
+  stored.user.factors = [];
+  await page.deleteCookie(...all);
+  const { name, value, size, session, ...attributes } = all[0]; // eslint-disable-line @typescript-eslint/no-unused-vars
+  await page.setCookie({ ...attributes, name: name.replace(/\.\d+$/, ""), value: "base64-" + Buffer.from(JSON.stringify(stored)).toString("base64url") });
+  for (const p of ["/learn", "/editor", "/account", "/classroom", "/reset-password"]) {
+    await page.goto(origin() + p, { waitUntil: "load" });
+    assert.equal(new URL(page.url()).pathname, "/login/mfa", p);
+  }
+  await env.supabase().resetLimits();
+  await page.close();
+});
+
+test("the new-password page needs a freshly opened emailed link, and the link only leads to this site", async () => {
+  const who = { email: "link.check@heaphop.test", password: "Link-Heap-Pass-7", fullName: "Link Check", university: "UET" };
+  await env.supabase().addUser(who);
+  const page = await freshPage();
+  await submitLogin(page, who);
+  assert.equal(new URL(page.url()).pathname, "/learn");
+  await page.goto(origin() + "/reset-password", { waitUntil: "load" });
+  assert.ok(await page.$("[data-reset-needs-link]"), "an ordinary sign-in is pointed to the account page");
+  assert.equal(await page.$("[data-reset-form]"), null);
+
+  await page.goto(origin() + "/forgot-password", { waitUntil: "load" });
+  await page.type("#f-email", who.email);
+  await page.click("[data-forgot-form] button[type=submit]");
+  await page.waitForSelector("[data-banner='ok']");
+  await page.deleteCookie({ name: "hh_after_auth", url: origin() });
+  const code = await env.supabase().linkCode(who.email);
+  await page.goto(`${origin()}/auth/callback?code=${code}&next=${encodeURIComponent("/.//evil.example/x")}`, { waitUntil: "load" });
+  assert.equal(new URL(page.url()).origin, origin());
+  assert.equal(new URL(page.url()).pathname, "/learn");
+  await page.goto(origin() + "/reset-password", { waitUntil: "load" });
+  assert.ok(await page.$("[data-reset-form]"), "the emailed link opens the form");
+
+  // The form checks again when it is sent: swap in an ordinary sign-in while it is open.
+  const other = await page.browserContext().newPage();
+  await other.goto(origin() + "/learn", { waitUntil: "load" });
+  await logOut(other);
+  await submitLogin(other, who);
+  await other.close();
+  await page.type("#f-password", "Another-Heap-Pass-8");
+  await page.type("#f-confirm", "Another-Heap-Pass-8");
+  await page.click("[data-reset-form] button[type=submit]");
+  await page.waitForSelector("[data-banner='error']");
+  assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /link has expired/);
+  await env.supabase().resetLimits();
+  await page.close();
+});
+
 test("the login page shows the live 3D list beside the form, and sign-up shows Byte, without a single error", async () => {
   const page = await freshPage("/login");
   await page.setViewport({ width: 1400, height: 900 });

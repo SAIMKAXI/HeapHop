@@ -80,6 +80,8 @@ export function safeNext(raw: unknown, fallback = "/learn"): string {
     const url = new URL(raw, "https://heaphop.invalid");
     if (url.origin !== "https://heaphop.invalid") return fallback;
     if (url.pathname.startsWith("/login") || url.pathname.startsWith("/signup") || url.pathname.startsWith("/auth/")) return fallback;
+    // Resolving dot segments can leave a path that starts with "//", which browsers read as a host.
+    if (url.pathname.startsWith("//")) return fallback;
     return url.pathname + url.search;
   } catch {
     return fallback;

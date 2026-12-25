@@ -43,7 +43,7 @@ test("passwords: length, variety, and not built from the email or a common word"
 
 test("after login only paths on this site are allowed (no open redirect)", () => {
   assert.equal(safeNext("/editor?x=1"), "/editor?x=1");
-  for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/login", "/auth/callback", "\n/x", null, "/" + "a".repeat(400)]) {
+  for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/login", "/auth/callback", "\n/x", "/.//evil.example/x", "/a/..//evil.example", "/%2e//evil.example", null, "/" + "a".repeat(400)]) {
     assert.equal(safeNext(bad), "/learn", String(bad));
   }
 });

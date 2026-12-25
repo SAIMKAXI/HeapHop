@@ -12,7 +12,7 @@ import { serverSupabase } from "../supabase";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import { cleanEmail, homeFor, isTotpCode, passwordProblem, safeNext, validateSignup, type FieldErrors } from "../validate";
 import { AFTER_AUTH_COOKIE, SESSION_COOKIE } from "../policy";
-import { requireViewer } from "../session";
+import { mayResetPassword, requireViewer } from "../session";
 
 export interface FormState {
   ok?: boolean;
@@ -212,6 +212,7 @@ export async function requestReset(_prev: FormState, form: FormData): Promise<Fo
 
 export async function setNewPassword(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/reset-password");
+  if (!(await mayResetPassword())) return { error: "This reset link has expired. Ask for a new one from the “Forgot password” page." };
   const password = form.get("password");
   const problem = passwordProblem(password, viewer.email);
   if (problem) return { fields: { password: problem } };
