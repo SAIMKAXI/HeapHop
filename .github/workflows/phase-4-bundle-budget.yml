@@ -80,8 +80,6 @@ jobs:
 
       - name: Build Phase 4 candidate
         working-directory: candidate
-        env:
-          NODE_OPTIONS: --max-heap-size=8192
         run: npm run build
 
       - name: Measure Phase 4 first-visit routes
