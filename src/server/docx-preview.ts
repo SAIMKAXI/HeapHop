@@ -36,18 +36,43 @@ function decodeXml(value: string): string {
   });
 }
 
+/** Reads the document once from start to end, tag by tag, so the time grows only with its size. */
 function xmlToPlainText(xml: string): string {
-  const paragraphs = xml.match(/<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g) ?? [];
-  return paragraphs.map((paragraph) => {
-    const pieces: string[] = [];
-    const tokens = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab(?:\s[^>]*)?\/>|<w:br(?:\s[^>]*)?\/>|<w:cr(?:\s[^>]*)?\/>/g;
-    for (const match of paragraph.matchAll(tokens)) {
-      if (match[1] !== undefined) pieces.push(decodeXml(match[1]));
-      else if (match[0].startsWith("<w:tab")) pieces.push("\t");
-      else pieces.push("\n");
+  const paragraphs: string[] = [];
+  let pieces: string[] = [];
+  let textFrom = -1; // where the open <w:t>'s text starts, or -1 outside one
+  let at = 0;
+  for (;;) {
+    const open = xml.indexOf("<", at);
+    if (open < 0) break;
+    if (xml.startsWith("<!--", open)) {
+      const end = xml.indexOf("-->", open + 4);
+      if (end < 0) break;
+      at = end + 3;
+      continue;
     }
-    return pieces.join("");
-  }).join("\n\n");
+    const close = xml.indexOf(">", open + 1);
+    if (close < 0) break;
+    at = close + 1;
+    const selfClosing = xml[close - 1] === "/";
+    const name = /^\/?[\w:.-]*/.exec(xml.slice(open + 1, Math.min(close, open + 16)))![0];
+    if (name === "/w:t") {
+      if (textFrom >= 0) pieces.push(decodeXml(xml.slice(textFrom, open)));
+      textFrom = -1;
+    } else if (name === "w:t") {
+      if (!selfClosing) textFrom = at;
+    } else if (name === "w:tab") {
+      pieces.push("\t");
+    } else if (name === "w:br" || name === "w:cr") {
+      pieces.push("\n");
+    } else if (name === "w:p" || name === "/w:p") {
+      // A paragraph can hold others (a text box): what came before the inner one stands alone.
+      if (name === "/w:p" || selfClosing || pieces.length) paragraphs.push(pieces.join(""));
+      pieces = [];
+      textFrom = -1;
+    }
+  }
+  return paragraphs.join("\n\n");
 }
 
 /**

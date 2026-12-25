@@ -6,6 +6,7 @@
 // Pages and the database check again; this is the first gate, not the only one.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { twoFactorState } from "@/server/assurance";
 import { contentSecurityPolicy, DISABLED_COOKIE, DISABLED_HEADER, isSafeSupabaseTarget, newNonce, SESSION_COOKIE } from "@/server/policy";
 import { isReference, referenceFor } from "@/server/reference";
 import { isProtected } from "@/server/validate";
@@ -90,16 +91,14 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const sub = data?.claims?.sub;
 
-  // Asymmetric JWTs carry app_metadata in their verified claims. For signing setups where
-  // getClaims() cannot expose that custom claim, also read the Auth-verified user record.
-  // app_metadata is server-managed; user_metadata is deliberately never used for access control.
-  let appMetadata = data?.claims?.app_metadata as Record<string, unknown> | undefined;
-  if (sub && appMetadata?.must_change_password !== true) {
-    const { data: authData } = await supabase.auth.getUser();
-    if (authData.user?.id === sub) {
-      appMetadata = authData.user.app_metadata as Record<string, unknown>;
-    }
-  }
+  // The Auth server's current record of this user: its authenticators and app_metadata. The copy
+  // in the session cookie is never used. app_metadata is server-managed; user_metadata is
+  // deliberately never used for access control.
+  const { data: authData, error: authError } = sub ? await supabase.auth.getUser() : { data: { user: null }, error: null };
+  const authUser = authData.user?.id === sub ? authData.user : null;
+  const appMetadata = (data?.claims?.app_metadata as Record<string, unknown> | undefined)?.must_change_password === true || !authUser
+    ? data?.claims?.app_metadata as Record<string, unknown> | undefined
+    : authUser.app_metadata as Record<string, unknown>;
 
   const redirectTo = (to: string) => {
     const res = NextResponse.redirect(new URL(to, request.url));
@@ -147,10 +146,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtected(path)) {
-    const [{ data: sessionData }, { data: aal }] = await Promise.all([
-      supabase.auth.getSession(),
-      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-    ]);
+    const { data: sessionData } = await supabase.auth.getSession();
+    const { hasMfa, mfaDone } = twoFactorState(authUser?.factors, data?.claims?.aal);
 
     // Re-read the authorization row directly for every protected request. Do not reuse
     // a profile value from a previous render or rely on a cached PostgREST response.
@@ -167,7 +164,11 @@ export async function proxy(request: NextRequest) {
     // must not grant access, but it must not sign the visitor out everywhere either.
     let profileState: "found" | "missing" | "unknown" = "unknown";
     const accessToken = sessionData.session?.access_token;
-    if (accessToken) {
+    if (!authUser) {
+      // Without that record, whether a code is still owed is unknown, so nothing opens. A refused
+      // session is over; anything else is a hiccup.
+      if (authError?.status === 401 || authError?.status === 403) profileState = "missing";
+    } else if (accessToken) {
       try {
         const profileUrl = new URL("/rest/v1/profiles", url);
         profileUrl.searchParams.set("id", `eq.${sub}`);
@@ -204,8 +205,8 @@ export async function proxy(request: NextRequest) {
         university: profile.university,
         role: profile.role,
         mustChangePassword,
-        hasMfa: aal?.nextLevel === "aal2",
-        mfaDone: aal?.nextLevel !== "aal2" || aal?.currentLevel === "aal2",
+        hasMfa,
+        mfaDone,
       }))}`);
     } else {
       setViewerContext("anonymous");
@@ -227,11 +228,11 @@ export async function proxy(request: NextRequest) {
       res.cookies.set(DISABLED_COOKIE, ref ?? "none", { ...SESSION_COOKIE, path: "/login", maxAge: 300 });
       return finish(res);
     }
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
+    if (!mfaDone) return redirectTo(`/login/mfa?next=${encodeURIComponent(here)}`);
     // Teachers and admins must set up two-factor sign-in before anything else. The database
     // also refuses their CMS and admin data without an aal2 session.
     const staff = profile.role === "teacher" || profile.role === "admin";
-    if (staff && aal?.nextLevel !== "aal2" && path !== "/account" && path !== "/change-password") {
+    if (staff && !hasMfa && path !== "/account" && path !== "/change-password") {
       return redirectTo("/account");
     }
     if (isAdminPath && profile.role !== "admin") return notFound();

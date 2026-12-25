@@ -3,6 +3,7 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { openedByEmailLink, twoFactorState } from "./assurance";
 import { serverSupabase } from "./supabase";
 
 const VIEWER_CONTEXT_HEADER = "x-hh-viewer-context";
@@ -57,20 +58,14 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer | null
     supabase.auth.getUser(),
   ]);
   const sub = context?.kind === "subject" ? context.sub : claimsData?.claims?.sub;
-  if (!sub) return null;
-  const appMetadata = authData.user?.id === sub
-    ? authData.user.app_metadata as Record<string, unknown>
-    : claimsData?.claims?.app_metadata as Record<string, unknown> | undefined;
-  const [{ data: profile }, { data: aal }] = await Promise.all([
-    supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub).maybeSingle(),
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-  ]);
+  // Without the Auth server's own record of this user, whether they owe a code is unknown.
+  if (!sub || claimsData?.claims?.sub !== sub || authData.user?.id !== sub) return null;
+  const { data: profile } = await supabase.from("profiles").select("email, full_name, university, role, disabled").eq("id", sub).maybeSingle();
   if (!profile || profile.disabled) return null;
   return {
     id: sub, email: profile.email, fullName: profile.full_name, university: profile.university,
-    role: profile.role, hasMfa: aal?.nextLevel === "aal2",
-    mfaDone: aal?.nextLevel !== "aal2" || aal?.currentLevel === "aal2",
-    mustChangePassword: appMetadata?.must_change_password === true,
+    role: profile.role, ...twoFactorState(authData.user.factors, claimsData.claims.aal),
+    mustChangePassword: authData.user.app_metadata?.must_change_password === true,
   };
 });
 
@@ -88,4 +83,10 @@ export async function requireViewer(path: string): Promise<Viewer> {
   if (viewer.mustChangePassword && path !== "/change-password") redirect("/change-password");
   if (staffNeedsMfa(viewer) && !MFA_SETUP_PATHS.some((p) => p === path)) redirect("/account");
   return viewer;
+}
+
+/** May this session choose a new password without the current one? Only soon after an emailed link. */
+export async function mayResetPassword(): Promise<boolean> {
+  const { data } = await (await serverSupabase()).auth.getClaims();
+  return openedByEmailLink(data?.claims?.amr);
 }

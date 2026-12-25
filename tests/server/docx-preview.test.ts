@@ -60,3 +60,17 @@ test("DOCX preview rejects malformed archives and missing document bodies", () =
   const zip = storedZip("word/styles.xml", Buffer.from("<w:styles/>"));
   assert.throws(() => extractDocxText(zip), /main document/);
 });
+
+const textOfXml = (xml: string) => extractDocxText(storedZip("word/document.xml", Buffer.from(xml, "utf8")));
+
+test("DOCX preview tells similar tags apart and keeps text around a text box", () => {
+  assert.equal(textOfXml('<w:body><w:p w:rsidR="1"><w:pPr><w:pStyle w:val="a"/></w:pPr><w:r><w:t xml:space="preserve"> a </w:t></w:r></w:p><w:p></w:p><w:p><w:t>b</w:t></w:p></w:body>'), " a \n\n\n\nb");
+  assert.equal(textOfXml("<w:p><w:t>before</w:t><w:txbxContent><w:p><w:t>box</w:t></w:p></w:txbxContent><w:t>after</w:t></w:p>"), "before\n\nbox\n\nafter");
+  assert.equal(textOfXml("<w:p><!-- <w:t>hidden</w:t> --><w:t>shown</w:t></w:p>"), "shown");
+});
+
+test("DOCX preview stays quick on large and badly formed documents", () => {
+  const started = performance.now();
+  for (const piece of ["<w:p>", "<w:t>", "<w:p", "<!--", "<w:p><w:t>x</w:t></w:p>"]) textOfXml(piece.repeat(200_000));
+  assert.ok(performance.now() - started < 5000);
+});
