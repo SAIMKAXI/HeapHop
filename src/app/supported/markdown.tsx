@@ -1,5 +1,5 @@
-// Renders the small part of Markdown that content/supported-cpp.md uses: ## headings, paragraphs,
-// tables, `code` and **bold**. Runs at build time only.
+// Renders the small part of Markdown that content/supported-cpp.md uses: ## and ### headings,
+// paragraphs, tables, `code` and **bold**. Runs at build time only.
 import type { ReactNode } from "react";
 
 function inline(text: string): ReactNode[] {
@@ -35,8 +35,13 @@ export function Markdown({ source }: { source: string }) {
   for (let i = 0; i < lines.length; ) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
-    if (line.startsWith("## ")) {
-      blocks.push(<h2 key={i} className="mt-8 mb-3 text-lg font-bold">{inline(line.slice(3))}</h2>);
+    const heading = /^(#{2,3})\s+(.+)$/.exec(line);
+    if (heading) {
+      const Tag = heading[1].length === 3 ? "h3" : "h2";
+      const className = heading[1].length === 3
+        ? "mt-6 mb-2 text-base font-semibold"
+        : "mt-8 mb-3 text-lg font-bold";
+      blocks.push(<Tag key={i} className={className}>{inline(heading[2])}</Tag>);
       i++;
     } else if (line.startsWith("|")) {
       const rows: string[] = [];
@@ -59,6 +64,9 @@ export function Markdown({ source }: { source: string }) {
     } else {
       const para: string[] = [];
       while (i < lines.length && lines[i].trim() && !lines[i].startsWith("#") && !lines[i].startsWith("|")) para.push(lines[i++]);
+      // Unknown Markdown block (for example, a heading level this renderer does not support).
+      // Always consume it so malformed or unfamiliar input cannot stall static generation.
+      if (para.length === 0) { i++; continue; }
       blocks.push(<p key={i} className="my-3 leading-relaxed text-muted-foreground">{inline(para.join(" "))}</p>);
     }
   }
