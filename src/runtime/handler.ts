@@ -21,7 +21,7 @@ function isRunRequest(m: unknown): m is RunRequest {
     && validFeatures;
 }
 
-/** `features` is fixed by the Worker entry: the website's passes none, the VS Code extension's turns on std::list. */
+/** Worker defaults are fixed by the entry point; the website Editor may request std::list for one run. */
 export function handle(request: RunRequest, features: RunFeatures = {}): RunResponse {
   const id = typeof request === "object" && request !== null && Number.isSafeInteger(request.id) ? request.id : -1;
   const reply = (result: RunResponse["result"]): RunResponse => ({ v: PROTOCOL_VERSION, id, type: "result", result });
