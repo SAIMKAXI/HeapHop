@@ -1,7 +1,7 @@
 // Reads behind the classroom pages. The RPCs and RLS policies return only what the caller may see:
 // a teacher's own classrooms, or the classrooms a student belongs to and what is shared there.
 import type {
-  ClassroomMember, ClassroomRequest, ClassroomSummary, PendingRequest, StudentClassroom, StudentLesson, StudentMaterial,
+  ClassroomMember, ClassroomRequest, ClassroomSummary, PendingRequest, RejectedRequest, StudentClassroom, StudentLesson, StudentMaterial,
 } from "@/core/classrooms";
 import { serverSupabase } from "../supabase";
 
@@ -39,22 +39,26 @@ export async function teacherClassroom(id: string) {
 
 type ClassroomRow = { classroom_id: string; classroom_name: string; teacher_id: string; teacher_name: string; teacher_university: string; archived_at: string | null };
 
-/** The student's classrooms, pending requests and everything shared with them, or null if any of it can't be read. */
+/** The student's classrooms, their pending and rejected requests and everything shared with them, or null if it can't be read. */
 export async function studentClassrooms(): Promise<{
-  classrooms: StudentClassroom[]; pending: PendingRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
+  classrooms: StudentClassroom[]; pending: PendingRequest[]; rejected: RejectedRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
 } | null> {
   const supabase = await serverSupabase();
-  const [classroomResult, pendingResult] = await Promise.all([
+  const [classroomResult, pendingResult, rejectedResult] = await Promise.all([
     supabase.rpc("student_teacher_classrooms"),
     supabase.rpc("student_pending_join_requests"),
+    supabase.rpc("student_rejected_join_requests"),
   ]);
   if (classroomResult.error || pendingResult.error) return null;
+  // Only a notice: the page still works without it.
+  if (rejectedResult.error) console.warn("[classroom] rejected-requests: " + (rejectedResult.error.code ?? "error"));
+  const rejected = (rejectedResult.data ?? []) as RejectedRequest[];
   const pending = (pendingResult.data ?? []) as PendingRequest[];
   const classrooms = ((classroomResult.data ?? []) as ClassroomRow[]).map((row) => ({
     id: row.classroom_id, name: row.classroom_name, teacherName: row.teacher_name,
     teacherUniversity: row.teacher_university, archived: Boolean(row.archived_at),
   }));
-  if (!classrooms.length) return { classrooms, pending, lessons: [], materials: [] };
+  if (!classrooms.length) return { classrooms, pending, rejected, lessons: [], materials: [] };
 
   // RLS returns only items shared with classrooms this student belongs to, and only those share rows.
   const [lessonRows, materialRows, lessonShares, materialShares] = await Promise.all([
@@ -69,6 +73,7 @@ export async function studentClassrooms(): Promise<{
   return {
     classrooms,
     pending,
+    rejected,
     lessons: (lessonShares.data ?? []).flatMap((share) => {
       const lesson = lessonById.get(share.lesson_id as string);
       return lesson ? [{ classroomId: share.classroom_id as string, id: lesson.id, title: lesson.title, summary: lesson.summary ?? "" }] : [];

@@ -728,8 +728,10 @@ export function startFakeSupabase() {
       if (json.p_approve && memberships.filter((m) => m.classroom_id === c.id).length >= 70) return rpcError(400, "HH010", "this classroom is full");
       if (json.p_approve && activeClassroomCount(json.p_student_id) >= 3) return rpcError(400, "HH011", "that student is already in 3 classrooms");
       joinRequests.splice(index, 1);
-      if (json.p_approve) memberships.push({ classroom_id: c.id, student_id: json.p_student_id, joined_at: new Date().toISOString() });
-      else attemptFor(c.id, json.p_student_id).rejectedAt = Date.now();
+      if (json.p_approve) {
+        memberships.push({ classroom_id: c.id, student_id: json.p_student_id, joined_at: new Date().toISOString() });
+        attemptFor(c.id, json.p_student_id).rejectedAt = null;
+      } else attemptFor(c.id, json.p_student_id).rejectedAt = Date.now();
       audit(me.id, json.p_approve ? "classroom.join_approved" : "classroom.join_rejected", "classroom", c.id, { student_id: json.p_student_id });
       return send(204);
     }
@@ -793,6 +795,18 @@ export function startFakeSupabase() {
             : { classroom_id: c.id, classroom_name: c.name, teacher_id: c.teacher_id, teacher_name: t?.full_name, teacher_university: t?.university, joined_at: r.joined_at, archived_at: c.archived_at };
         }));
     }
+    if (rpc("student_rejected_join_requests")) {
+      if (!isStudent) return rpcError(403, "42501", "not allowed");
+      return send(200, [...classrooms.values()].flatMap((c) => {
+        const attempt = joinAttempts.get(c.id + ":" + me.id);
+        const here = (r) => r.student_id === me.id && r.classroom_id === c.id;
+        if (!attempt?.rejectedAt || c.archived_at || memberships.some(here) || joinRequests.some(here)) return [];
+        const t = profiles.get(c.teacher_id);
+        const retry = attempt.rejectedAt + 10 * 3600_000;
+        return [{ classroom_id: c.id, classroom_name: c.name, teacher_name: t?.full_name, teacher_university: t?.university,
+          rejected_at: new Date(attempt.rejectedAt).toISOString(), requests_left: 10 - attempt.count, retry_after: retry > Date.now() ? new Date(retry).toISOString() : null }];
+      }));
+    }
     if (p === "/rest/v1/teacher_classroom_memberships") {
       if (!me) return rpcError(401, "42501", "permission denied");
       const classroomId = eqParam("classroom_id");
@@ -800,10 +814,11 @@ export function startFakeSupabase() {
       const visible = memberships.filter((m) => (myClassroom(m.classroom_id) || (isStudent && m.student_id === me.id))
         && (!classroomId || m.classroom_id === classroomId) && (!studentId || m.student_id === studentId));
       if (req.method === "DELETE") {
-        const removable = visible.filter((m) => myClassroom(m.classroom_id));
+        // Teachers remove their students; students remove only themselves.
+        const removable = visible.filter((m) => myClassroom(m.classroom_id) || isStudent);
         for (const m of removable) {
           memberships.splice(memberships.indexOf(m), 1);
-          audit(me.id, "classroom.member_removed", "classroom", m.classroom_id, { student_id: m.student_id });
+          audit(me.id, isStudent ? "classroom.member_left" : "classroom.member_removed", "classroom", m.classroom_id, { student_id: m.student_id });
         }
         return send(200, pick(removable));
       }
@@ -865,7 +880,7 @@ export function startFakeSupabase() {
     if (p === "/rest/v1/rpc/rate_limit_hit") {
       return send(403, { code: "42501", message: "rate-limit RPC is server-only" });
     }
-    // ---- Two-factor recovery (20261214100000_security_cleanup.sql)
+    // ---- Two-factor recovery (20261225162211_security_cleanup.sql)
     const recoveryHash = (code) => createHash("sha256").update(String(code ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).digest("hex");
     if (p === "/rest/v1/rpc/replace_mfa_recovery_codes") {
       if (!isAdmin) return send(403, { code: "42501", message: "not allowed" });

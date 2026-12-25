@@ -110,3 +110,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-13-local-assertions.sql
+
+      - name: Verify leaving a classroom and rejected join requests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-14-local-assertions.sql

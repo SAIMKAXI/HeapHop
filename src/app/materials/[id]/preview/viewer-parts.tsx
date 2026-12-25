@@ -36,14 +36,12 @@ export function FullScreenArea({ children, label }: { children: ReactNode; label
 }
 
 /** Puts the shared program into the student's editor and opens it there. */
-export function OpenInEditor({ title, code, auto }: { title: string; code: string; auto: boolean }) {
+export function OpenInEditor({ title, code }: { title: string; code: string }) {
   const router = useRouter();
   const open = () => {
     openSharedProgram(title, code);
     router.push("/editor");
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- opens once, on arrival
-  useEffect(() => { if (auto) open(); }, []);
   return (
     <button type="button" onClick={open} data-open-in-editor
       className={primaryButton}>

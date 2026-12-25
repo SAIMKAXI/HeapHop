@@ -145,18 +145,30 @@ test("a PDF opens read-only in a frame from a short-lived signed link, with a fu
   await context.close();
 });
 
-test("a shared C++ file opens straight in the editor as one of the reader's programs", async () => {
+test("a C++ file is shown as code, and its button opens it in the editor as one of the reader's programs", async () => {
   const { context, page } = await signedInPage(TEACHER);
   const code = "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 42 << endl;\n    return 0;\n}\n";
   const id = await upload(page, "Answer program", "answer.cpp", code);
-  await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
+  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`[data-teacher-material="${id}"] [data-open-material-preview]`)]);
+  assert.equal(await page.$eval("[data-code-text]", (el) => el.textContent), code);
+  await page.click("[data-open-in-editor]");
   await page.waitForFunction(() => location.pathname === "/editor", { timeout: 15000 });
   await page.waitForSelector("textarea[data-code-input]");
   assert.equal(await page.$eval("textarea[data-code-input]", (el) => el.value), code);
   assert.match(await page.$eval("body", (el) => el.textContent ?? ""), /Answer program/);
 
+  // Back leaves the editor for the file, then the workspace; neither sends the reader forward again.
+  await page.goBack();
+  await page.waitForSelector("[data-code-text]");
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.equal(await page.evaluate(() => location.pathname), `/materials/${id}/preview`);
+  await page.goBack();
+  await page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 });
+
   // Opening it again reuses the same program instead of making copies.
   await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
+  await page.click("[data-open-in-editor]");
   await page.waitForFunction(() => location.pathname === "/editor", { timeout: 15000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("heaphop.editor.v1") ?? "{}"));
   assert.equal(saved.snippets.filter((s) => s.title === "Answer program").length, 1);

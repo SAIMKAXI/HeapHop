@@ -1,19 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
 import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
+import { useUnsavedWarning } from "@/ui/site/use-unsaved-warning";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
 import { panel, validatedField } from "@/ui/styles";
 
 const labelClass = "mb-1.5 block text-sm font-semibold";
+const previewButton = "inline-flex min-h-11 items-center rounded-full border border-accent/40 px-5 py-2 text-sm font-semibold text-accent hover:border-accent";
 
 export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) {
   const actionFn = lesson ? updateTeacherLesson : createTeacherLesson;
   const [state, action, pending] = useActionState<TeacherLessonFormState, FormData>(actionFn, {});
+  const [edited, setEdited] = useState(false);
+  useUnsavedWarning(edited && !pending);
   const values = state.values;
   const checkpointValues: TeacherLessonCheckpointDraft[] = values?.checkpoints ?? (lesson?.checkpoints ?? []).map((checkpoint) => ({
     line: String(checkpoint.line ?? ""),
@@ -39,7 +43,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
 
         <section className={`${panel} p-5 sm:p-7`}>
           {state.error && <Banner kind="error">{state.error}</Banner>}
-          <form action={action} className="space-y-5">
+          <form action={action} onChange={() => setEdited(true)} className="space-y-5">
             {lesson && <input type="hidden" name="lessonId" value={lesson.id} />}
             <div>
               <label htmlFor="lesson-title" className={labelClass}>Lesson title</label>
@@ -55,7 +59,9 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
             </div>
             <div>
               <label htmlFor="lesson-topic" className={labelClass}>Topic</label>
-              <select id="lesson-topic" name="topic" required defaultValue={values?.topic ?? lesson?.topic ?? "lists"}
+              {/* React resets the form after each save attempt, and a select goes back to the option it was
+                  first shown with. The key shows it afresh with the topic that was sent. */}
+              <select key={values?.topic} id="lesson-topic" name="topic" required defaultValue={values?.topic ?? lesson?.topic ?? "lists"}
                 aria-invalid={Boolean(state.fields?.topic)} className={validatedField}>
                 {TEACHER_LESSON_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
               </select>
@@ -69,7 +75,7 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
               <p className="mt-1 text-xs text-muted-foreground">Up to 20,000 characters. Checkpoint lines use 1-based line numbers from this program.</p>
               {state.fields?.code && <p className="mt-1 text-xs text-danger">{state.fields.code}</p>}
             </div>
-            <TeacherCheckpointEditor key={JSON.stringify(checkpointValues)} initial={checkpointValues} error={state.fields?.checkpoints} />
+            <TeacherCheckpointEditor key={JSON.stringify(checkpointValues)} initial={checkpointValues} onEdit={() => setEdited(true)} error={state.fields?.checkpoints} />
             <div>
               <label htmlFor="lesson-input" className={labelClass}>Program input <span className="font-normal text-muted-foreground">(optional)</span></label>
               <textarea id="lesson-input" name="programInput" rows={3} maxLength={5000} spellCheck={false}
@@ -82,7 +88,10 @@ export function TeacherLessonForm({ lesson }: { lesson?: TeacherLessonRecord }) 
                 className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
                 {pending ? "Saving…" : "Save private draft"}
               </button>
-              {lesson && <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className="inline-flex min-h-11 items-center rounded-full border border-accent/40 px-5 py-2 text-sm font-semibold text-accent hover:border-accent">Preview draft</a>}
+              {/* The preview runs the saved lesson, so edits are saved on the way there. */}
+              {lesson && (edited
+                ? <button type="submit" name="then" value="preview" data-preview-lesson disabled={pending} className={`${previewButton} disabled:cursor-wait disabled:opacity-50`}>Save and preview</button>
+                : <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className={previewButton}>Preview draft</a>)}
               <a href="/teacher" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
               <span className="text-xs text-muted-foreground">Only you can view, edit or delete this draft.</span>
             </div>

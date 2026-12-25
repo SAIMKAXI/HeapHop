@@ -2,10 +2,17 @@
 
 This file is the cumulative file ledger for the teacher CMS. Everything below is merged into `main`. Apply database changes in production in the order given in `PRODUCTION-ROLLOUT.md`.
 
+## 2026-12-25 — classroom fixes
+
+- Database (`20261225162236_student_leave_and_rejections.sql`, additive): students can leave a classroom, and `student_rejected_join_requests` lists the requests turned down in the last 14 days. Test: `supabase/tests/module-14-local-assertions.sql`.
+- Lesson editor: warns before unsaved changes are lost, saves before previewing, and keeps the topic when a save is refused.
+- Classroom forms can't be sent twice; join codes may be pasted with spaces; code expiry and dates are in the reader's time zone.
+- C++ files are shown as code first, with a button that opens them in the editor. Lesson and file buttons sit under the text on phones.
+
 ## 2026-12-14 — security, classroom rules and fixes (PRs #20–#26)
 
-- **#20 Security clean-up** (`20261214100000_security_cleanup.sql`): admin recovery codes and admin reset of teacher 2FA; leaked-password check (`src/server/pwned.ts`); `.txt` removed; staff notices no longer mention admin accounts; a brief failure to read the account shows a 503 page instead of signing out; SECURITY DEFINER RPCs moved to `private.rpc_*` with public invoker wrappers; superseded single-classroom RPCs dropped. Test: `supabase/tests/module-12-local-assertions.sql`.
-- **#21 Classroom and file rules** (`20261214110000_classroom_rules.sql`): 5 classrooms per teacher including archived; 70 students per classroom; 3 active classrooms per student; 10 join requests per classroom with a 10-hour wait after a rejection; teachers delete their own classrooms; 10 MiB per file and 200 MiB per teacher; uploads go straight to Storage through one-time links; the `admin-delete-teacher` Edge Function can delete the only teacher with everything. Test: `supabase/tests/module-13-local-assertions.sql`.
+- **#20 Security clean-up** (`20261225162211_security_cleanup.sql`): admin recovery codes and admin reset of teacher 2FA; leaked-password check (`src/server/pwned.ts`); `.txt` removed; staff notices no longer mention admin accounts; a brief failure to read the account shows a 503 page instead of signing out; SECURITY DEFINER RPCs moved to `private.rpc_*` with public invoker wrappers; superseded single-classroom RPCs dropped. Test: `supabase/tests/module-12-local-assertions.sql`.
+- **#21 Classroom and file rules** (`20261225162230_classroom_rules.sql`): 5 classrooms per teacher including archived; 70 students per classroom; 3 active classrooms per student; 10 join requests per classroom with a 10-hour wait after a rejection; teachers delete their own classrooms; 10 MiB per file and 200 MiB per teacher; uploads go straight to Storage through one-time links; the `admin-delete-teacher` Edge Function can delete the only teacher with everything. Test: `supabase/tests/module-13-local-assertions.sql`.
 - **#22 Broken features:** PDFs shown from signed Storage links (the old response was sandboxed); read-only full-screen viewer; C++ files open in the editor; teacher lessons start at the program's beginning; classroom and workspace pages refresh themselves.
 - **#23 Addresses:** lesson links as short codes (`?v=`), notices as encrypted one-time tokens (`?n=`), no `?mfa=required`.
 - **#24 Design:** teacher icon navigation and workspace summary; compact footer.

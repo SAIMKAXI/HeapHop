@@ -14,9 +14,12 @@ const emptyCheckpoint = (): TeacherLessonCheckpointDraft => ({
 
 export function TeacherCheckpointEditor({
   initial,
+  onEdit,
   error,
 }: {
   initial: TeacherLessonCheckpointDraft[];
+  /** Called when a checkpoint is added or removed; typing is reported by the form itself. */
+  onEdit: () => void;
   error?: string;
 }) {
   const [rows, setRows] = useState<TeacherLessonCheckpointDraft[]>(initial);
@@ -27,6 +30,7 @@ export function TeacherCheckpointEditor({
 
   function remove(index: number) {
     setRows((current) => current.filter((_, i) => i !== index));
+    onEdit();
   }
 
   return (
@@ -93,7 +97,7 @@ export function TeacherCheckpointEditor({
       ))}
 
       <button type="button" data-add-checkpoint disabled={rows.length >= 30}
-        onClick={() => setRows((current) => [...current, emptyCheckpoint()])}
+        onClick={() => { setRows((current) => [...current, emptyCheckpoint()]); onEdit(); }}
         className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-xs font-semibold hover:border-accent disabled:cursor-not-allowed disabled:opacity-40">
         + Add checkpoint
       </button>

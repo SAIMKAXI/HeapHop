@@ -1,13 +1,15 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
-import type { PendingRequest, StudentClassroom, StudentLesson, StudentMaterial } from "@/core/classrooms";
-import { cancelJoinRequest, joinTeacherClassroom } from "@/server/actions/teacher-classroom";
-import { card, field, primaryButton, smallButton } from "@/ui/styles";
+import { LocalDate, LocalDateTime } from "@/ui/site/local-time";
+import { SubmitButton } from "@/ui/site/submit-button";
+import { MAX_JOIN_REQUESTS, type PendingRequest, type RejectedRequest, type StudentClassroom, type StudentLesson, type StudentMaterial } from "@/core/classrooms";
+import { cancelJoinRequest, joinTeacherClassroom, leaveClassroom } from "@/server/actions/teacher-classroom";
+import { card, confirmDangerButton, dangerButton, field, primaryButton, smallButton } from "@/ui/styles";
 
 const codeField = `${field} font-mono uppercase tracking-widest`;
 
-export function StudentClassroomView({ classrooms, pending, lessons, materials, notice }: {
-  classrooms: StudentClassroom[]; pending: PendingRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
+export function StudentClassroomView({ classrooms, pending, rejected, lessons, materials, notice }: {
+  classrooms: StudentClassroom[]; pending: PendingRequest[]; rejected: RejectedRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
   notice?: { kind: "ok" | "error"; text: string };
 }) {
   return <div className="flex min-h-dvh flex-col bg-background" data-student-classroom>
@@ -22,8 +24,9 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
         <h2 className="font-bold">Join a classroom</h2>
         <form action={joinTeacherClassroom} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="classroom-join-code">Teacher join code</label>
-          <input id="classroom-join-code" className={codeField} name="joinCode" required minLength={10} maxLength={10} pattern="[A-Fa-f0-9]{10}" placeholder="10-character join code" />
-          <button className={primaryButton} type="submit">Request to join</button>
+          {/* A pasted code often brings spaces along: they are accepted here and removed on the server. */}
+          <input id="classroom-join-code" className={codeField} name="joinCode" required maxLength={60} pattern="\s*([A-Fa-f0-9]\s*){10}" title="The 10 letters and numbers your teacher gave you" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="10-character join code" />
+          <SubmitButton className={primaryButton} pendingLabel="Sending…">Request to join</SubmitButton>
         </form>
       </section>
 
@@ -32,9 +35,22 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
         <ul className="mt-3 divide-y divide-card-border">{pending.map((r) =>
           <li key={r.classroom_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-pending-request={r.classroom_id}>
             <div><p className="font-semibold">{r.classroom_name}</p>
-              <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Requested {new Date(r.requested_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}</p></div>
+              <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Requested <LocalDate iso={r.requested_at} /></p></div>
             <form action={cancelJoinRequest}><input type="hidden" name="classroomId" value={r.classroom_id} />
-              <button type="submit" className={smallButton} data-cancel-request>Cancel request</button></form>
+              <SubmitButton className={smallButton} data-cancel-request>Cancel request</SubmitButton></form>
+          </li>)}</ul>
+      </section>}
+
+      {rejected.length > 0 && <section className={card + " mt-5"} data-rejected-requests>
+        <h2 className="font-bold">Not approved</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Your teacher turned down these requests. If you think it was a mistake, talk to them before asking again.</p>
+        <ul className="mt-3 divide-y divide-card-border">{rejected.map((r) =>
+          <li key={r.classroom_id} className="py-3" data-rejected-request={r.classroom_id}>
+            <p className="font-semibold">{r.classroom_name}</p>
+            <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Turned down <LocalDate iso={r.rejected_at} /></p>
+            <p className="mt-1 text-sm">{r.requests_left <= 0 ? `You've used all ${MAX_JOIN_REQUESTS} requests for this classroom.`
+              : r.retry_after ? <>You can ask again after <LocalDateTime iso={r.retry_after} />.</>
+              : "You can ask again now with the join code."}</p>
           </li>)}</ul>
       </section>}
 
@@ -59,6 +75,18 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
               <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className={smallButton} data-open-material-preview>Open file</a>
             </li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No files have been shared with this classroom yet.</p>}
           </div>
+          <details className="mt-5 border-t border-card-border pt-4" data-leave-classroom={classroom.id}>
+            <summary className={`${dangerButton} cursor-pointer list-none`}>Leave classroom…</summary>
+            <form action={leaveClassroom} className="mt-3 max-w-md rounded-xl border-2 border-danger/40 bg-background/40 p-3">
+              <input type="hidden" name="classroomId" value={classroom.id} />
+              <p className="text-xs leading-5 text-muted-foreground">
+                Leave <span className="font-semibold text-foreground">{classroom.name}</span>? You immediately lose access to everything shared here. {classroom.archived
+                  ? "It is archived, so you can't join it again."
+                  : "To come back, you need the join code and your teacher's approval again."}
+              </p>
+              <SubmitButton className={`${confirmDangerButton} mt-3`} data-confirm-leave>Leave classroom</SubmitButton>
+            </form>
+          </details>
         </section>;
       })}
     </main>

@@ -13,6 +13,7 @@ const NOTICES: Record<string, { kind: "ok" | "error"; text: string }> = {
   requested: { kind: "ok", text: "Request sent. You'll see the classroom here once your teacher approves it." },
   already: { kind: "ok", text: "You're already enrolled in that classroom." },
   cancelled: { kind: "ok", text: "Join request cancelled." },
+  left: { kind: "ok", text: "You have left the classroom." },
 };
 const ERRORS: Record<string, string> = {
   code: "That join code is invalid, has expired, or belongs to an archived classroom.",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { Trace } from "@/core/types";
 import type { Lesson } from "@/core/learn";
 import { type TeacherLessonPreviewReport, type TeacherLessonRecord } from "@/core/teacher-lessons";
@@ -19,7 +18,6 @@ type PreviewState =
 const button = `${primaryButton} disabled:cursor-wait disabled:opacity-50`;
 
 export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLessonRecord }) {
-  const router = useRouter();
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<PreviewState>({ kind: "running" });
   const previewLesson = useMemo<Lesson>(() => ({
@@ -32,6 +30,9 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
   }), [record.id, record.title, record.summary, record.code, record.program_input, record.checkpoints]);
 
   const editHref = "/teacher/lessons/" + record.id + "/edit";
+  // A full page load, so the editor can warn before Back drops unsaved changes.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- router.push would skip that warning
+  const backToEditor = () => window.location.assign(editHref);
   const rerun = () => {
     setState({ kind: "running" });
     setRetry((n) => n + 1);
@@ -142,7 +143,7 @@ export function TeacherLessonPreview({ lesson: record }: { lesson: TeacherLesson
       lessonFromStart
       current="learn"
       backLabel="Edit draft"
-      onBack={() => router.push(editHref)}
+      onBack={backToEditor}
       banner={banner}
     />
   );
