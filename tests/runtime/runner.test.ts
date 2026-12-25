@@ -10,6 +10,7 @@ import { DEFAULT_LIMITS } from "../../src/core/types";
 
 const CODE = `struct Node { int data; Node* next; };
 int main() { Node* a = new Node(); a->data = 1; Node* b = new Node(); int x = 0; x = 1; x = 2; return 0; }`;
+const LIST_CODE = "#include <list>\n#include <iostream>\nint main() { std::list<int> values; values.push_back(7); std::cout << values.front(); return 0; }";
 
 type Mode = "answer" | "hang" | "crash" | "old" | "never-loads";
 
@@ -95,6 +96,22 @@ test("a worker that has loaded and then never answers is still stopped by the ti
   assert.equal(r.error.kind, "timeout");
   assert.match(r.error.message, /stuck in a loop/);
   assert.equal(workers[0].terminated, true);
+});
+
+test("the Editor std::list flag crosses the worker boundary and has a separate cache entry", async () => {
+  const { runner, workers } = setup();
+  const defaultRun = await runner.run(LIST_CODE);
+  assert.equal(defaultRun.ok, false, "a default run must remain in the website's core subset");
+
+  const editorRun = await runner.run(LIST_CODE, { features: { stdList: true } });
+  assert.ok(editorRun.ok, editorRun.ok ? "" : editorRun.error.message);
+  assert.equal(editorRun.trace.output, "7");
+  assert.deepEqual(workers[0].posted[0].features, undefined);
+  assert.deepEqual(workers[0].posted[1].features, { stdList: true });
+
+  const defaultAgain = await runner.run(LIST_CODE);
+  assert.equal(defaultAgain, defaultRun, "the core-mode failure must remain cached separately");
+  assert.equal(workers[0].posted.length, 2);
 });
 
 test("runProgram returns a trace produced in the worker", async () => {

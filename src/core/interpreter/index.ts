@@ -14,6 +14,8 @@ export interface RunFeatures {
    * with the higher EXTENSION_LIMITS. The website does not turn this on.
    */
   extended?: boolean;
+  /** Enable only std::list, without enabling the extension's broader C++ subset. */
+  stdList?: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ export function run(code: string, limits: RunLimits = DEFAULT_LIMITS, input = ""
     limits = clampLimits(limits, features.extended ? EXTENSION_LIMITS : DEFAULT_LIMITS);
     const directives: Directives = { includes: [], usings: [] };
     const tokens = tokenize(text, directives, features.extended === true);
-    const program = parse(tokens, { extended: features.extended === true, ...directives });
+    const program = parse(tokens, { extended: features.extended === true, stdList: features.stdList === true, ...directives });
     const hasMain = program.functions.some((f) => f.name === "main");
     if (!hasMain && program.topLevel.length === 0) {
       return { ok: false, error: { kind: "empty", message: "There is nothing to run yet. Write an int main() { ... } with some statements in it." } };

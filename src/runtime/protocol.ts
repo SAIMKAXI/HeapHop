@@ -2,7 +2,7 @@
 // Both sides check `v`, so a stale cached worker script can never be misread.
 import type { RunLimits, RunResult } from "@/core/types";
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export interface RunRequest {
   v: number;
@@ -13,6 +13,8 @@ export interface RunRequest {
   /** Everything the program will read with cin. */
   input: string;
   limits: RunLimits;
+  /** Opt-in features for a specific caller. The website Editor currently requests std::list only. */
+  features?: { stdList?: boolean };
 }
 
 export interface RunResponse {

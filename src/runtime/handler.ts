@@ -9,8 +9,16 @@ import { PROTOCOL_VERSION, type RunRequest, type RunResponse } from "./protocol"
 function isRunRequest(m: unknown): m is RunRequest {
   if (typeof m !== "object" || m === null) return false;
   const r = m as Record<string, unknown>;
+  const requested = r.features;
+  const validFeatures = requested === undefined || (
+    typeof requested === "object" && requested !== null
+    && Object.keys(requested).every((key) => key === "stdList")
+    && ((requested as Record<string, unknown>).stdList === undefined
+      || typeof (requested as Record<string, unknown>).stdList === "boolean")
+  );
   return r.type === "run" && typeof r.code === "string" && typeof r.input === "string"
-    && typeof r.limits === "object" && r.limits !== null && Number.isSafeInteger(r.id);
+    && typeof r.limits === "object" && r.limits !== null && Number.isSafeInteger(r.id)
+    && validFeatures;
 }
 
 /** `features` is fixed by the Worker entry: the website's passes none, the VS Code extension's turns on std::list. */
@@ -28,5 +36,8 @@ export function handle(request: RunRequest, features: RunFeatures = {}): RunResp
   }
   // run() clamps the limits too; a page can lower them but never raise them.
   const ceiling = features.extended ? EXTENSION_LIMITS : DEFAULT_LIMITS;
-  return reply(run(request.code, clampLimits(request.limits, ceiling), request.input, features));
+  return reply(run(request.code, clampLimits(request.limits, ceiling), request.input, {
+    ...features,
+    stdList: features.stdList === true || request.features?.stdList === true,
+  }));
 }
