@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/app/page-metadata";
 import type { ReactNode } from "react";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
 
-export const metadata: Metadata = { title: "Terms of service", description: "The rules for using HeapHop, in plain words." };
+export const metadata = pageMetadata({
+  title: "Terms of service",
+  description: "The rules for using HeapHop, in plain words.",
+  path: "/terms",
+});
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
 const CONTACT_EMAIL = supportMailto("Question about the HeapHop terms");

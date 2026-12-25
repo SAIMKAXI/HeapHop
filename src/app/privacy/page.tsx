@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/app/page-metadata";
 import type { ReactNode } from "react";
 import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
 
-export const metadata: Metadata = { title: "Privacy policy", description: "What HeapHop stores about you, who can see it, and how to have it deleted." };
+export const metadata = pageMetadata({
+  title: "Privacy policy",
+  description: "What HeapHop stores about you, who can see it, and how to have it deleted.",
+  path: "/privacy",
+});
 
 const link = "font-semibold text-accent underline-offset-4 hover:underline";
 // Both links open an email to support; the deletion one has its subject and text filled in.

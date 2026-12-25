@@ -7,7 +7,7 @@ import { SupportEmail } from "@/ui/site/support-email";
 import { pageMetadata } from "@/app/page-metadata";
 
 export const metadata = pageMetadata({
-  title: "HeapHop FAQ",
+  title: "FAQ",
   description: "Answers about HeapHop's C++ support, code execution, visualisations, browser privacy, VS Code extension and teacher materials.",
   path: "/faq",
 });

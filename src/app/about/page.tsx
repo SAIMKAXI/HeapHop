@@ -4,7 +4,7 @@ import { PageScene } from "@/ui/three/page-scene";
 import { pageMetadata } from "@/app/page-metadata";
 
 export const metadata = pageMetadata({
-  title: "About HeapHop",
+  title: "About",
   description: "Meet the team behind HeapHop, a C++ learning and visualisation tool that makes pointers, memory and data structures easier to understand.",
   path: "/about",
 });

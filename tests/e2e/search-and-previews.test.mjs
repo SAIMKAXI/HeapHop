@@ -41,6 +41,29 @@ test("a shared link shows the title, the description and the preview picture", a
   await page.close();
 });
 
+test("every public page shares its own title, address and the preview picture", async () => {
+  for (const path of ["/about", "/faq", "/supported", "/privacy", "/terms", "/signup", "/login"]) {
+    const page = await newPage({ path, ready: "body" });
+    const { title, canonical, meta } = await page.evaluate(() => ({
+      title: document.title,
+      canonical: document.querySelector("link[rel=canonical]")?.href,
+      meta: Object.fromEntries([...document.querySelectorAll("meta[property^='og:'], meta[name^='twitter:']")]
+        .map((m) => [m.getAttribute("property") ?? m.getAttribute("name"), m.getAttribute("content")])),
+    }));
+    assert.equal(title.match(/HeapHop/g)?.length, 1, `${path} names HeapHop once: ${title}`);
+    assert.equal(meta["og:title"], title, path);
+    assert.equal(meta["og:url"], SITE + path);
+    assert.equal(canonical, SITE + path);
+    for (const key of ["og:image", "twitter:image"]) {
+      assert.ok(meta[key]?.startsWith(SITE + "/"), `${path} has an absolute ${key}`);
+      const image = await fetch(origin() + new URL(meta[key]).pathname);
+      assert.equal(image.status, 200, `${path} ${key}`);
+      assert.equal(image.headers.get("content-type"), "image/png");
+    }
+    await page.close();
+  }
+});
+
 test("every page title names the page once, then HeapHop", async () => {
   const page = await newPage({ path: "/supported", ready: "header" });
   assert.equal(await page.title(), "Supported C++ Features | HeapHop");
