@@ -543,7 +543,7 @@ export function startFakeSupabase() {
       return send(201, undefined);
     }
     if (p === "/rest/v1/teacher_materials" && req.method === "PATCH") {
-      // Only the columns granted by 20261225190000_edit_material_details.sql.
+      // Only the columns granted by 20261225165949_edit_material_details.sql.
       if (Object.keys(json).some((key) => !["title", "description", "topic_slug"].includes(key))) return send(403, { code: "42501", message: "permission denied for table teacher_materials" });
       const row = teacherMaterials.get(url.searchParams.get("id")?.replace(/^eq\./, ""));
       const own = row && isTeacher && row.teacher_id === me.id;

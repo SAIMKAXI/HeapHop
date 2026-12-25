@@ -192,7 +192,9 @@ No database changes. Vercel deploys them with `main`. After deploying, check on 
 
 ## 2026-12-25 — editing file details
 
-**Status: NOT YET APPLIED.** Migration `20261225190000_edit_material_details` grants signed-in users an update of `title`, `description` and `topic_slug` on `teacher_materials`; the existing row policy limits it to the active teacher who owns the file. It only adds, so it is safe to apply before the website is deployed. Until then, saving an edited file is refused with a message.
+**Status: APPLIED 2026-12-25.** The file was renamed to the version Supabase recorded; its SQL is unchanged. Migration `20261225165949_edit_material_details` grants signed-in users an update of `title`, `description` and `topic_slug` on `teacher_materials`; the existing row policy limits it to the active teacher who owns the file. It only adds, so the website works with it before and after PR #33.
+
+Checked after applying: signed-in users can update those three columns and no others, anonymous users can update none, and the number of files was unchanged.
 
 ## 2026-12-25 — leaving a classroom and rejected requests
 

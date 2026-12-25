@@ -4,7 +4,7 @@ This file is the cumulative file ledger for the teacher CMS. Everything below is
 
 ## 2026-12-25 — classroom ease of use
 
-- Database (`20261225190000_edit_material_details.sql`, additive): teachers may update the title, description and Learn module of their own files. Until it is applied, saving those edits is refused; everything else works without it. Test: `supabase/tests/module-15-local-assertions.sql`.
+- Database (`20261225165949_edit_material_details.sql`, additive): teachers may update the title, description and Learn module of their own files. Applied in production 2026-12-25. Test: `supabase/tests/module-15-local-assertions.sql`.
 - Teachers land on the workspace after login; the main menu shows Workspace to teachers and Classroom to students.
 - Several join requests can be approved together. Classroom actions stay on the page (`src/app/_parts/in-place.tsx`) and the waiting count shows on every teacher page.
 - Classroom page: code, requests, students and shared items first, settings last; archiving asks first; the code and a join link can be copied.

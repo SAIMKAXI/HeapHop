@@ -1,5 +1,5 @@
 -- Module 15: teachers edit what they wrote about their own files, and nothing else
--- (20261225190000_edit_material_details.sql). Runs after module 14, whose classroom and student it uses.
+-- (20261225165949_edit_material_details.sql). Runs after module 14, whose classroom and student it uses.
 
 create or replace function pg_temp.act_as(p_user uuid, p_aal text) returns void language plpgsql as $$
 begin
