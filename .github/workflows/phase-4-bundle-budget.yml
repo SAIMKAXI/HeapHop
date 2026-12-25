@@ -80,6 +80,8 @@ jobs:
 
       - name: Build Phase 4 candidate
         working-directory: candidate
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
 
       - name: Measure Phase 4 first-visit routes
