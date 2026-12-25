@@ -6,6 +6,7 @@ import { isUuid } from "@/server/validate";
 import { extractDocxText } from "@/server/docx-preview";
 import { formatBytes } from "@/core/teacher-materials";
 import { FullScreenArea, OpenInEditor } from "./viewer-parts";
+import { card, secondaryButton } from "@/ui/styles";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
     <main className="min-h-dvh bg-background px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <Link href={back.href} className="text-sm font-semibold text-muted-foreground hover:text-accent">← {back.label}</Link>
-        <header className="mt-5 flex flex-wrap items-start justify-between gap-4 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6">
+        <header className={`${card} mt-5 flex flex-wrap items-start justify-between gap-4`}>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-accent">TEACHING MATERIAL</p>
             <h1 className="mt-2 break-words text-2xl font-bold">{material.title}</h1>
@@ -70,7 +71,7 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
           </div>
           <div className="flex flex-wrap gap-2">
             {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} auto={!stay} />}
-            {download && <a href={download} className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-download-material>Download original</a>}
+            {download && <a href={download} className={secondaryButton} data-download-material>Download original</a>}
           </div>
         </header>
 

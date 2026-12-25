@@ -2,11 +2,9 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import type { PendingRequest, StudentClassroom, StudentLesson, StudentMaterial } from "@/core/classrooms";
 import { cancelJoinRequest, joinTeacherClassroom } from "@/server/actions/teacher-classroom";
+import { card, field, primaryButton, smallButton } from "@/ui/styles";
 
-const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
-const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 font-mono text-sm uppercase tracking-widest outline-none focus:border-accent";
-const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90";
-const small = "inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent";
+const codeField = `${field} font-mono uppercase tracking-widest`;
 
 export function StudentClassroomView({ classrooms, pending, lessons, materials, notice }: {
   classrooms: StudentClassroom[]; pending: PendingRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
@@ -24,8 +22,8 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
         <h2 className="font-bold">Join a classroom</h2>
         <form action={joinTeacherClassroom} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="classroom-join-code">Teacher join code</label>
-          <input id="classroom-join-code" className={field} name="joinCode" required minLength={10} maxLength={10} pattern="[A-Fa-f0-9]{10}" placeholder="10-character join code" />
-          <button className={button} type="submit">Request to join</button>
+          <input id="classroom-join-code" className={codeField} name="joinCode" required minLength={10} maxLength={10} pattern="[A-Fa-f0-9]{10}" placeholder="10-character join code" />
+          <button className={primaryButton} type="submit">Request to join</button>
         </form>
       </section>
 
@@ -36,14 +34,14 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
             <div><p className="font-semibold">{r.classroom_name}</p>
               <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Requested {new Date(r.requested_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}</p></div>
             <form action={cancelJoinRequest}><input type="hidden" name="classroomId" value={r.classroom_id} />
-              <button type="submit" className={small} data-cancel-request>Cancel request</button></form>
+              <button type="submit" className={smallButton} data-cancel-request>Cancel request</button></form>
           </li>)}</ul>
       </section>}
 
       {classrooms.map((classroom) => {
         const own = lessons.filter((lesson) => lesson.classroomId === classroom.id);
         const ownMaterials = materials.filter((material) => material.classroomId === classroom.id);
-        return <section key={classroom.id} className="mt-5 rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6" data-enrolled-classroom={classroom.id}>
+        return <section key={classroom.id} className={`${card} mt-5`} data-enrolled-classroom={classroom.id}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-lg font-bold">{classroom.name}</h2>
             {classroom.archived && <span className="rounded-full border border-card-border px-2 py-0.5 text-xs text-muted-foreground" data-archived-badge>Archived · read-only</span>}
@@ -58,7 +56,7 @@ export function StudentClassroomView({ classrooms, pending, lessons, materials, 
             {ownMaterials.length ? <ul className="mt-2 divide-y divide-card-border">{ownMaterials.map((material) => <li key={material.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div><p className="text-sm font-medium">{material.title}</p><p className="text-xs text-muted-foreground">{material.fileName} · {Math.max(1, Math.ceil(material.sizeBytes / 1024))} KB</p>
                 {material.description && <p className="mt-1 text-xs text-muted-foreground">{material.description}</p>}</div>
-              <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className={small} data-open-material-preview>Open file</a>
+              <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer" className={smallButton} data-open-material-preview>Open file</a>
             </li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No files have been shared with this classroom yet.</p>}
           </div>
         </section>;

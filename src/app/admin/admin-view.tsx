@@ -11,6 +11,7 @@ import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
 import type { AdminStats, AdminUser, AuditEntry } from "@/server/queries/admin";
 import { AuditLog } from "./audit-log";
+import { validatedField } from "@/ui/styles";
 
 const card = "rounded-xl border-2 border-card-border bg-card p-5";
 const button = "inline-flex min-h-10 items-center rounded-full border border-card-border px-3 py-1 text-xs lg:min-h-0 font-semibold hover:border-accent disabled:opacity-50";
@@ -51,7 +52,6 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
 
 function CreateTeacherSection({ universities }: { universities: University[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTeacher, {});
-  const inputClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
   return (
     <section className={`${card} mt-4`} data-admin-create-teacher>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -70,14 +70,14 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
           <label htmlFor="teacher-full-name" className="mb-1.5 block text-sm font-semibold">Teacher name</label>
           <input id="teacher-full-name" name="fullName" required minLength={2} maxLength={80} autoComplete="name"
             defaultValue={state.values?.fullName ?? ""} aria-invalid={Boolean(state.fields?.fullName)}
-            className={inputClass} placeholder="Full name" />
+            className={validatedField} placeholder="Full name" />
           {state.fields?.fullName && <p className="mt-1 text-xs text-danger">{state.fields.fullName}</p>}
         </div>
         <div>
           <label htmlFor="teacher-email" className="mb-1.5 block text-sm font-semibold">Email address</label>
           <input id="teacher-email" name="email" type="email" required maxLength={254} autoComplete="email" spellCheck={false}
             defaultValue={state.values?.email ?? ""} aria-invalid={Boolean(state.fields?.email)}
-            className={inputClass} placeholder="teacher@example.com" />
+            className={validatedField} placeholder="teacher@example.com" />
           {state.fields?.email && <p className="mt-1 text-xs text-danger">{state.fields.email}</p>}
         </div>
         <div className="md:col-span-2">
@@ -87,14 +87,14 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
         <div>
           <label htmlFor="teacher-initial-password" className="mb-1.5 block text-sm font-semibold">Initial password</label>
           <input id="teacher-initial-password" name="initialPassword" type="password" required minLength={10} maxLength={72}
-            autoComplete="new-password" className={inputClass} aria-invalid={Boolean(state.fields?.password)} />
+            autoComplete="new-password" className={validatedField} aria-invalid={Boolean(state.fields?.password)} />
           {state.fields?.password && <p className="mt-1 text-xs text-danger">{state.fields.password}</p>}
           <p className="mt-1 text-xs text-muted-foreground">Use a different password for every teacher.</p>
         </div>
         <div>
           <label htmlFor="teacher-confirm-password" className="mb-1.5 block text-sm font-semibold">Confirm initial password</label>
           <input id="teacher-confirm-password" name="confirmInitialPassword" type="password" required minLength={10} maxLength={72}
-            autoComplete="new-password" className={inputClass} aria-invalid={Boolean(state.fields?.confirm)} />
+            autoComplete="new-password" className={validatedField} aria-invalid={Boolean(state.fields?.confirm)} />
           {state.fields?.confirm && <p className="mt-1 text-xs text-danger">{state.fields.confirm}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2">

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { TeacherLessonCheckpointDraft } from "@/core/teacher-lessons";
+import { validatedField } from "@/ui/styles";
 
-const inputClass = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-accent aria-invalid:border-danger";
 
 const emptyCheckpoint = (): TeacherLessonCheckpointDraft => ({
   line: "",
@@ -61,32 +61,32 @@ export function TeacherCheckpointEditor({
               <label htmlFor={"checkpoint-line-" + index} className="mb-1.5 block text-xs font-semibold">Source line</label>
               <input id={"checkpoint-line-" + index} name="checkpointLine" type="number" min={1} max={3000} required
                 value={row.line} onChange={(event) => update(index, "line", event.target.value)}
-                className={inputClass} placeholder="e.g. 8" />
+                className={validatedField} placeholder="e.g. 8" />
             </div>
             <div>
               <label htmlFor={"checkpoint-occurrence-" + index} className="mb-1.5 block text-xs font-semibold">Occurrence on this line</label>
               <input id={"checkpoint-occurrence-" + index} name="checkpointOccurrence" type="number" min={1} max={500} required
                 value={row.occurrence} onChange={(event) => update(index, "occurrence", event.target.value)}
-                className={inputClass} />
+                className={validatedField} />
               <p className="mt-1 text-[11px] text-muted-foreground">Use 1 for the first time a loop reaches the line.</p>
             </div>
             <div className="sm:col-span-2">
               <label htmlFor={"checkpoint-title-" + index} className="mb-1.5 block text-xs font-semibold">Checkpoint title <span className="font-normal text-muted-foreground">(optional)</span></label>
               <input id={"checkpoint-title-" + index} name="checkpointTitle" maxLength={80}
                 value={row.title} onChange={(event) => update(index, "title", event.target.value)}
-                className={inputClass} placeholder="e.g. The head pointer moves" />
+                className={validatedField} placeholder="e.g. The head pointer moves" />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor={"checkpoint-text-" + index} className="mb-1.5 block text-xs font-semibold">Student explanation</label>
               <textarea id={"checkpoint-text-" + index} name="checkpointText" rows={3} maxLength={500} required
                 value={row.text} onChange={(event) => update(index, "text", event.target.value)}
-                className={inputClass + " resize-y"} placeholder="Explain what the student should notice at this point…" />
+                className={validatedField + " resize-y"} placeholder="Explain what the student should notice at this point…" />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor={"checkpoint-predict-" + index} className="mb-1.5 block text-xs font-semibold">Pointer prediction variable <span className="font-normal text-muted-foreground">(optional)</span></label>
               <input id={"checkpoint-predict-" + index} name="checkpointPredict" maxLength={80}
                 value={row.predict} onChange={(event) => update(index, "predict", event.target.value)}
-                className={inputClass + " font-mono"} placeholder="e.g. head" />
+                className={validatedField + " font-mono"} placeholder="e.g. head" />
               <p className="mt-1 text-[11px] text-muted-foreground">Use a pointer variable such as head, current or tail. HeapHop derives the correct answer from the program trace.</p>
             </div>
           </div>

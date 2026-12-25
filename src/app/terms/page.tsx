@@ -4,6 +4,7 @@ import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
+import { panel, textLink } from "@/ui/styles";
 
 export const metadata = pageMetadata({
   title: "Terms of service",
@@ -11,11 +12,10 @@ export const metadata = pageMetadata({
   path: "/terms",
 });
 
-const link = "font-semibold text-accent underline-offset-4 hover:underline";
 const CONTACT_EMAIL = supportMailto("Question about the HeapHop terms");
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mb-5 break-inside-avoid rounded-2xl border-2 border-card-border bg-card p-6" data-terms-section>
+  <section className={`${panel} mb-5 break-inside-avoid p-6`} data-terms-section>
     <h2 className="text-lg font-bold">{title}</h2>
     <div className="mt-2 space-y-2 leading-relaxed text-muted-foreground">{children}</div>
   </section>
@@ -43,7 +43,7 @@ export default function TermsPage() {
             Students create their own accounts. Teacher accounts are provisioned by the HeapHop team, which sets an
             initial password that the teacher must change at first login. Use your own name and an email address that is
             yours, and make one account per person. Keep your password to yourself: you are responsible for what is done
-            with your account. You can request account deletion as the <a href="/privacy" className={link}>privacy policy</a>{" "}
+            with your account. You can request account deletion as the <a href="/privacy" className={textLink}>privacy policy</a>{" "}
             explains.
           </p>
         </Section>
@@ -75,7 +75,7 @@ export default function TermsPage() {
             permission to receive, store, process, preview and deliver that material only as needed to operate the Teacher
             workspace and, when you choose to share it, make it available to students enrolled in the classrooms you choose. This
             permission applies while the material is stored for the service, including technical copies needed for service
-            operation and provider retention described in the <a href="/privacy" className={link}>privacy policy</a>.
+            operation and provider retention described in the <a href="/privacy" className={textLink}>privacy policy</a>.
           </p>
           <p>
             Upload only material you created or are authorised to use and share. You are responsible for having any

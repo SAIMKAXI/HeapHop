@@ -4,6 +4,7 @@ import { PageFrame } from "@/ui/site/page-frame";
 import { PageScene } from "@/ui/three/page-scene";
 import { supportMailto } from "@/ui/site/links";
 import { SupportEmail } from "@/ui/site/support-email";
+import { panel, textLink } from "@/ui/styles";
 
 export const metadata = pageMetadata({
   title: "Privacy policy",
@@ -11,13 +12,12 @@ export const metadata = pageMetadata({
   path: "/privacy",
 });
 
-const link = "font-semibold text-accent underline-offset-4 hover:underline";
 // Both links open an email to support; the deletion one has its subject and text filled in.
 const DELETE_EMAIL = supportMailto("Please delete my HeapHop account", "Please delete my HeapHop account and the personal data stored with it.\n\nI am sending this from the email address of the account.");
 const CONTACT_EMAIL = supportMailto("Question about HeapHop");
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mb-5 break-inside-avoid rounded-2xl border-2 border-card-border bg-card p-6" data-privacy-section>
+  <section className={`${panel} mb-5 break-inside-avoid p-6`} data-privacy-section>
     <h2 className="text-lg font-bold">{title}</h2>
     <div className="mt-2 space-y-2 leading-relaxed text-muted-foreground">{children}</div>
   </section>
@@ -94,14 +94,14 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Services we use">
           <p>
-            <a href="https://supabase.com/privacy" className={link}>Supabase</a> provides authentication, the database and
-            private object storage. <a href="https://vercel.com/legal/privacy-policy" className={link}>Vercel</a> hosts
+            <a href="https://supabase.com/privacy" className={textLink}>Supabase</a> provides authentication, the database and
+            private object storage. <a href="https://vercel.com/legal/privacy-policy" className={textLink}>Vercel</a> hosts
             the website and processes requests made to it, including teacher-material upload requests.
           </p>
           <p>
             hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
             runs, it receives your IP address and basic information about your browser and device. It is run by
-            Intuition Machines, Inc.; see their <a href="https://www.hcaptcha.com/privacy" className={link}>privacy policy</a>.
+            Intuition Machines, Inc.; see their <a href="https://www.hcaptcha.com/privacy" className={textLink}>privacy policy</a>.
           </p>
         </Section>
         <Section title="Deleting your files and account">

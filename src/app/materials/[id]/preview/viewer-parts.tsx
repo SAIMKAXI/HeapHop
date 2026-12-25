@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { openSharedProgram } from "@/ui/editor/snippet-store";
+import { panel, primaryButton, smallButton } from "@/ui/styles";
 
 /** Wraps the reading area; the button shows it full screen (Esc leaves). */
 export function FullScreenArea({ children, label }: { children: ReactNode; label: string }) {
@@ -20,11 +21,11 @@ export function FullScreenArea({ children, label }: { children: ReactNode; label
     else void area.current?.requestFullscreen?.();
   };
   return (
-    <div ref={area} className="relative mt-5 flex flex-col overflow-hidden rounded-2xl border-2 border-card-border bg-card data-[full]:mt-0 data-[full]:h-dvh data-[full]:rounded-none data-[full]:border-0" data-full={full || undefined} data-viewer-area>
+    <div ref={area} className={`${panel} relative mt-5 flex flex-col overflow-hidden data-[full]:mt-0 data-[full]:h-dvh data-[full]:rounded-none data-[full]:border-0`} data-full={full || undefined} data-viewer-area>
       <div className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label} · read-only</span>
         <button type="button" onClick={toggle} data-fullscreen-toggle
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent">
+          className={`${smallButton} gap-1.5`}>
           {full ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
           {full ? "Exit full screen" : "Full screen"}
         </button>
@@ -45,7 +46,7 @@ export function OpenInEditor({ title, code, auto }: { title: string; code: strin
   useEffect(() => { if (auto) open(); }, []);
   return (
     <button type="button" onClick={open} data-open-in-editor
-      className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90">
+      className={primaryButton}>
       Open in the editor
     </button>
   );

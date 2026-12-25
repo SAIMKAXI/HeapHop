@@ -6,6 +6,7 @@ import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf, type Topic } from "./topics";
 import { iconTile, learnCard } from "./learn-home";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
+import { panel, smallButton } from "@/ui/styles";
 
 export function TopicPage({
   topic, teacherMaterials = [], materialAudience,
@@ -25,7 +26,7 @@ export function TopicPage({
       <a href="/learn" data-back-to-topics className="inline-flex min-h-10 items-center gap-1.5 text-sm lg:min-h-0 font-semibold text-muted-foreground hover:text-accent">
         <ArrowLeft size={14} aria-hidden /> All topics
       </a>
-      <header data-reveal-children className="mt-5 flex flex-col gap-6 rounded-2xl border-2 border-card-border bg-card p-6 sm:flex-row sm:items-center">
+      <header data-reveal-children className={`${panel} mt-5 flex flex-col gap-6 p-6 sm:flex-row sm:items-center`}>
         <div className="flex-1">
           <span className={iconTile}><TopicIcon topic={topic.topic} /></span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{topic.title}</h1>
@@ -81,7 +82,7 @@ export function TopicPage({
                   {material.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{material.description}</p>}
                   <p className="mt-2 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
                   <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"
-                    className="mt-4 inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent"
+                    className={`${smallButton} mt-4`}
                     data-open-material-preview>Open lecture</a>
                 </article>
               </li>)}

@@ -6,6 +6,7 @@ import { AuthCard, Banner, Field, Submit } from "@/ui/auth/form-bits";
 import { LIMITS } from "@/server/validate";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
+import { primaryButton, smallButton } from "@/ui/styles";
 
 const h2 = "mt-8 border-t border-card-border pt-6 text-lg font-bold first:mt-0 first:border-0 first:pt-0";
 
@@ -66,7 +67,7 @@ export function AccountForms({ email, fullName, university, universities, admin,
           <div className="mt-4">
             <Banner kind="ok">{confirm.ok ? confirm.message : "MFA is on. You're asked for a code from your authenticator app when you log in."}</Banner>
             {confirm.ok && mfaRequired && continueTo && (
-              <a href={continueTo} className="mt-1 inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90" data-mfa-continue>
+              <a href={continueTo} className={`${primaryButton} mt-1`} data-mfa-continue>
                 Continue to {continueTo === "/admin" ? "the admin dashboard" : "your teacher workspace"}
               </a>
             )}
@@ -84,7 +85,7 @@ export function AccountForms({ email, fullName, university, universities, admin,
                       {shownCodes.map((code) => <li key={code}>{code}</li>)}
                     </ol>
                     <button type="button" onClick={() => void navigator.clipboard?.writeText(shownCodes.join("\n"))}
-                      className="mt-3 inline-flex min-h-9 items-center rounded-full border border-card-border px-3 py-1.5 text-xs font-semibold hover:border-accent">Copy codes</button>
+                      className={`${smallButton} mt-3`}>Copy codes</button>
                   </>
                 ) : (
                   <p className="mt-1 text-sm text-muted-foreground" data-recovery-codes-left>
@@ -127,7 +128,7 @@ export function AccountForms({ email, fullName, university, universities, admin,
             <p className="mb-3 text-sm text-muted-foreground">Add a second step to logging in: a code from an app on your phone. Someone who learns your password still can&apos;t get in.</p>
             {setup?.error && <Banner kind="error">{setup.error}</Banner>}
             <button type="button" disabled={starting} onClick={() => start(async () => setSetup(await startMfa()))}
-              className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:opacity-60" data-mfa-start>
+              className={`${primaryButton} disabled:opacity-60`} data-mfa-start>
               {starting ? "Please wait…" : "Set up MFA"}
             </button>
           </div>
