@@ -201,7 +201,8 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
   await admin.click(`[data-user-row="${victim.email}"] button`);
-  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"]`)?.textContent.includes("Disabled"), {}, victim.email);
+  // Look at the status cell only: this student's name also contains "Disabled".
+  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] td:nth-child(5)`)?.textContent.startsWith("Disabled"), {}, victim.email);
 
   await student.goto(origin() + "/editor", { waitUntil: "load" });
   assert.equal(path(student), "/login", "the open session is ended");
