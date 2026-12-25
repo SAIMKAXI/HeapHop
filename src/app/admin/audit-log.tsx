@@ -1,19 +1,6 @@
 // The admin-only audit log: who changed accounts and classrooms, and when.
 // Rows come from the admin_audit_log RPC, which refuses non-admins and non-2FA sessions.
-
-export interface AuditEntry {
-  id: number;
-  occurred_at: string;
-  actor_id: string | null;
-  actor_name: string | null;
-  actor_email: string | null;
-  actor_role: string | null;
-  action: string;
-  target_type: string;
-  target_id: string | null;
-  target_label: string | null;
-  details: Record<string, unknown>;
-}
+import type { AuditEntry } from "@/server/queries/admin";
 
 const ACTIONS: Record<string, string> = {
   "teacher.created": "Created teacher account",

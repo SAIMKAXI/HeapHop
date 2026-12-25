@@ -4,15 +4,12 @@ import {
   createClassroom, decideJoinRequest, deleteClassroom, removeClassroomMember, renameClassroom, rotateClassroomCode,
   setClassroomArchived, shareTeacherLesson, shareTeacherMaterial,
 } from "@/server/actions/teacher-classroom";
-import { describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS } from "@/core/classrooms";
+import {
+  describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS,
+  type ClassroomMember, type ClassroomRequest, type ClassroomSummary,
+} from "@/core/classrooms";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
 
-export type ClassroomSummary = {
-  classroom_id: string; name: string; join_code: string; join_code_expires_at: string | null;
-  archived_at: string | null; created_at: string; member_count: number; pending_count: number;
-};
-type Member = { student_id: string; full_name: string; university: string; joined_at: string };
-type Request = { student_id: string; full_name: string; university: string; requested_at: string };
 type Lesson = { id: string; title: string; shared: boolean };
 type Material = { id: string; title: string; file_name: string; size_bytes: number; shared: boolean };
 
@@ -103,7 +100,7 @@ function ClassroomCard({ classroom: c }: { classroom: ClassroomSummary }) {
 // ---------------------------------------------------------------- one classroom
 
 export function TeacherClassroomDetailView({ classroom: c, members, requests, lessons, materials, notice, error }: {
-  classroom: ClassroomSummary; members: Member[]; requests: Request[]; lessons: Lesson[]; materials: Material[]; notice?: string; error?: string;
+  classroom: ClassroomSummary; members: ClassroomMember[]; requests: ClassroomRequest[]; lessons: Lesson[]; materials: Material[]; notice?: string; error?: string;
 }) {
   const archived = Boolean(c.archived_at);
   const hidden = <input type="hidden" name="classroomId" value={c.classroom_id} />;

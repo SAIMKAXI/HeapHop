@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { materialById, materialFile, materialLink } from "@/server/queries/materials";
 import { requireViewer } from "@/server/session";
-import { serverSupabase } from "@/server/supabase";
+import { isUuid } from "@/server/validate";
 import { extractDocxText } from "@/server/docx-preview";
 import { formatBytes } from "@/core/teacher-materials";
 import { FullScreenArea, OpenInEditor } from "./viewer-parts";
@@ -10,10 +11,6 @@ export const dynamic = "force-dynamic";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PREVIEW_CHARS = 200_000;
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-}
 
 // Every file opens here, read-only. PDFs are shown by the browser's own viewer from a
 // short-lived signed Storage link (the file never passes through our server, so size is no
@@ -26,12 +23,8 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
   const viewer = await requireViewer("/materials/" + id + "/preview");
   if (!isUuid(id)) notFound();
 
-  const supabase = await serverSupabase();
-  const { data: material, error } = await supabase.from("teacher_materials")
-    .select("id, title, file_name, mime_type, storage_path, size_bytes")
-    .eq("id", id)
-    .maybeSingle();
-  if (error || !material) notFound();
+  const material = await materialById(id);
+  if (!material) notFound();
 
   const back = viewer.role === "teacher" ? { href: "/teacher", label: "Teacher workspace" } : { href: "/classroom", label: "Classroom" };
   const isPdf = material.mime_type === "application/pdf";
@@ -39,18 +32,18 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
   const isCpp = !isPdf && !isDocx;
 
   // Links last ten minutes: long enough to read, short enough that a copied link soon stops working.
-  const [{ data: view }, { data: download }] = await Promise.all([
-    isPdf ? supabase.storage.from("teacher-materials").createSignedUrl(material.storage_path, 600) : Promise.resolve({ data: null }),
-    supabase.storage.from("teacher-materials").createSignedUrl(material.storage_path, 600, { download: material.file_name }),
+  const [view, download] = await Promise.all([
+    isPdf ? materialLink(material.storage_path, 600) : null,
+    materialLink(material.storage_path, 600, material.file_name),
   ]);
-  if (isPdf && !view?.signedUrl) notFound();
+  if (isPdf && !view) notFound();
 
   let text: string | null = null;
   let truncated = false;
   let unreadable = false;
   if (!isPdf) {
-    const { data: file, error: fileError } = await supabase.storage.from("teacher-materials").download(material.storage_path);
-    if (fileError || !file) notFound();
+    const file = await materialFile(material.storage_path);
+    if (!file) notFound();
     try {
       text = isDocx ? extractDocxText(new Uint8Array(await file.arrayBuffer())) : await file.text();
       if (!text.trim()) unreadable = true;
@@ -77,13 +70,13 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
           </div>
           <div className="flex flex-wrap gap-2">
             {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} auto={!stay} />}
-            {download?.signedUrl && <a href={download.signedUrl} className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-download-material>Download original</a>}
+            {download && <a href={download} className="inline-flex min-h-10 items-center rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent" data-download-material>Download original</a>}
           </div>
         </header>
 
         {isPdf ? (
           <FullScreenArea label="PDF">
-            <iframe title={material.title} src={view!.signedUrl} className="block h-[78dvh] min-h-[480px] w-full bg-white [[data-full]_&]:h-full" data-pdf-frame />
+            <iframe title={material.title} src={view!} className="block h-[78dvh] min-h-[480px] w-full bg-white [[data-full]_&]:h-full" data-pdf-frame />
           </FullScreenArea>
         ) : isDocx ? (
           <FullScreenArea label="Word document">

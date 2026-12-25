@@ -9,18 +9,9 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
-import { AuditLog, type AuditEntry } from "./audit-log";
+import type { AdminStats, AdminUser, AuditEntry } from "@/server/queries/admin";
+import { AuditLog } from "./audit-log";
 
-export interface AdminUser {
-  id: string; full_name: string; email: string; university: string;
-  role: string; disabled: boolean; created_at: string; reference?: string | null;
-}
-export interface AdminStats {
-  users: number; disabled: number; last_7_days: number;
-  signups_by_day: { day: string; count: number }[];
-  by_university: { university: string; count: number; listed?: boolean }[];
-  to_review: { spelling: string; count: number }[];
-}
 const card = "rounded-xl border-2 border-card-border bg-card p-5";
 const button = "inline-flex min-h-10 items-center rounded-full border border-card-border px-3 py-1 text-xs lg:min-h-0 font-semibold hover:border-accent disabled:opacity-50";
 

@@ -3,9 +3,7 @@ import { ForgetNotice } from "@/app/_parts/forget-notice";
 import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
-import { serverSupabase } from "@/server/supabase";
-import type { TeacherLessonRecord } from "@/core/teacher-lessons";
-import type { TeacherMaterialRecord } from "@/core/teacher-materials";
+import { teacherWorkspace } from "@/server/queries/workspace";
 import { TeacherView } from "./teacher-view";
 
 export const dynamic = "force-dynamic";
@@ -18,32 +16,8 @@ export default async function TeacherPage({
   const viewer = await requireViewer("/teacher");
   if (viewer.role !== "teacher") notFound();
 
-  const supabase = await serverSupabase();
-  const [
-    { data: workspace, error: workspaceError },
-    { data: lessons, error: lessonsError },
-    { data: materials, error: materialsError },
-    { data: classrooms },
-  ] = await Promise.all([
-    supabase.from("teacher_workspaces").select("created_at").eq("teacher_id", viewer.id).maybeSingle(),
-    supabase.from("teacher_lessons")
-      .select("id, title, summary, topic, code, program_input, checkpoints, shared_at, created_at, updated_at")
-      .order("updated_at", { ascending: false }),
-    supabase.from("teacher_materials")
-      .select("id, title, description, file_name, file_extension, mime_type, size_bytes, shared_at, created_at")
-      .order("created_at", { ascending: false }),
-    supabase.rpc("teacher_classrooms_overview"),
-  ]);
-  const rooms = (classrooms ?? []) as { archived_at: string | null; pending_count: number }[];
-
-  if (workspaceError || !workspace) {
-    if (workspaceError) console.warn(`[teacher] workspace-read: ${workspaceError.code ?? "error"}`);
-    notFound();
-  }
-  if (lessonsError || materialsError) {
-    console.warn("[teacher] content-read: " + (lessonsError?.code ?? materialsError?.code ?? "error"));
-    notFound();
-  }
+  const workspace = await teacherWorkspace(viewer.id);
+  if (!workspace) notFound();
 
   const query = await searchParams;
   const { ok, error } = noticeParts(readNotice(query.n));
@@ -62,11 +36,11 @@ export default async function TeacherPage({
 
   return <><LiveRefresh /><ForgetNotice /><TeacherView
     fullName={viewer.fullName}
-    classroomCount={rooms.length}
-    pendingCount={rooms.filter((r) => !r.archived_at).reduce((sum, r) => sum + Number(r.pending_count ?? 0), 0)}
+    classroomCount={workspace.classroomCount}
+    pendingCount={workspace.pendingCount}
     error={problem}
-    lessons={(lessons ?? []) as TeacherLessonRecord[]}
-    materials={(materials ?? []) as TeacherMaterialRecord[]}
+    lessons={workspace.lessons}
+    materials={workspace.materials}
     notice={notice}
   /></>;
 }

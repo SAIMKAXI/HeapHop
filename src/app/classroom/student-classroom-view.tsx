@@ -1,11 +1,7 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
+import type { PendingRequest, StudentClassroom, StudentLesson, StudentMaterial } from "@/core/classrooms";
 import { cancelJoinRequest, joinTeacherClassroom } from "@/server/actions/teacher-classroom";
-
-export type StudentClassroom = { id: string; name: string; teacherName: string; teacherUniversity: string; archived: boolean };
-export type StudentLesson = { classroomId: string; id: string; title: string; summary: string };
-export type StudentMaterial = { classroomId: string; id: string; title: string; description: string; fileName: string; sizeBytes: number };
-export type PendingRequest = { classroom_id: string; classroom_name: string; teacher_name: string; teacher_university: string; requested_at: string };
 
 const card = "rounded-2xl border-2 border-card-border bg-card p-5 sm:p-6";
 const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 font-mono text-sm uppercase tracking-widest outline-none focus:border-accent";

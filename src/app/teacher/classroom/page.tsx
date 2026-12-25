@@ -3,9 +3,9 @@ import { ForgetNotice } from "@/app/_parts/forget-notice";
 import { LiveRefresh } from "@/app/_parts/live-refresh";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/server/session";
-import { serverSupabase } from "@/server/supabase";
+import { teacherClassrooms } from "@/server/queries/classrooms";
 import { classroomErrorMessage } from "@/core/classrooms";
-import { TeacherClassroomListView, type ClassroomSummary } from "./teacher-classroom-view";
+import { TeacherClassroomListView } from "./teacher-classroom-view";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +14,10 @@ export default async function TeacherClassroomsPage({ searchParams }: {
 }) {
   const viewer = await requireViewer("/teacher/classroom");
   if (viewer.role !== "teacher") notFound();
-  const { data, error } = await (await serverSupabase()).rpc("teacher_classrooms_overview");
-  if (error) notFound();
+  const classrooms = await teacherClassrooms();
+  if (!classrooms) notFound();
   const notice = noticeParts(readNotice((await searchParams).n));
-  return <><LiveRefresh /><ForgetNotice /><TeacherClassroomListView classrooms={(data ?? []) as ClassroomSummary[]}
+  return <><LiveRefresh /><ForgetNotice /><TeacherClassroomListView classrooms={classrooms}
     notice={notice.ok === "deleted" ? "Classroom deleted. Your lessons and files are still in your workspace." : undefined}
     error={classroomErrorMessage(notice.error)} /></>;
 }
