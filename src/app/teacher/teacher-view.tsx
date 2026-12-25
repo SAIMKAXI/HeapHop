@@ -15,6 +15,11 @@ import { card, confirmDangerButton, dangerButton, panel, primaryButton, smallBut
 
 const iconButton = `${smallButton} gap-1.5 focus-visible:outline-2 focus-visible:outline-accent`;
 const deleteButton = `${dangerButton} gap-1.5`;
+// A lesson or file: its buttons sit beside the text, or under it on a phone. The delete box opens
+// from the row of buttons on a phone, where one hung from its own button would leave the screen.
+const itemRow = "flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between";
+const itemActions = "relative flex flex-wrap items-center gap-2 sm:static";
+const deleteBox = "absolute left-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl sm:left-auto sm:right-0";
 const topicLabels = new Map(TEACHER_LESSON_TOPICS.map((topic) => [topic.value, topic.label]));
 
 function FileIcon({ extension }: { extension: string }) {
@@ -86,8 +91,8 @@ export function TeacherView({
           ) : (
             <ul className="mt-4 divide-y divide-card-border" data-teacher-lesson-list>
               {lessons.map((lesson) => (
-                <li key={lesson.id} data-teacher-lesson={lesson.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0 flex-1">
+                <li key={lesson.id} data-teacher-lesson={lesson.id} className={itemRow}>
+                  <div className="min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{lesson.title}</h3>
                       <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{lesson.shared_at ? "Shared" : "Private draft"}</span>
@@ -95,12 +100,12 @@ export function TeacherView({
                     <p className="mt-0.5 text-xs text-muted-foreground">{topicLabels.get(lesson.topic) ?? lesson.topic} · {lesson.checkpoints.length} checkpoint{lesson.checkpoints.length === 1 ? "" : "s"} · Updated {new Date(lesson.updated_at).toLocaleDateString()}</p>
                     {lesson.summary && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{lesson.summary}</p>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className={itemActions}>
                     <a href={`/teacher/lessons/${lesson.id}/preview`} className={iconButton} data-preview-lesson-link><Eye size={14} aria-hidden /> Preview</a>
                     <a href={`/teacher/lessons/${lesson.id}/edit`} className={iconButton} data-edit-lesson><Pencil size={14} aria-hidden /> Edit</a>
-                    <details className="relative" data-delete-lesson={lesson.id}>
+                    <details className="sm:relative" data-delete-lesson={lesson.id}>
                       <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
-                      <form action={deleteTeacherLesson} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
+                      <form action={deleteTeacherLesson} className={deleteBox}>
                         <input type="hidden" name="lessonId" value={lesson.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this lesson? Classrooms it was shared with lose it too. This cannot be undone.</p>
                         <button type="submit" className={`${confirmDangerButton} mt-3`}>Delete lesson</button>
@@ -125,8 +130,8 @@ export function TeacherView({
           ) : (
             <ul className="mt-4 divide-y divide-card-border">
               {materials.map((material) => (
-                <li key={material.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-teacher-material={material.id}>
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                <li key={material.id} className={itemRow} data-teacher-material={material.id}>
+                  <div className="flex min-w-0 items-start gap-3 sm:flex-1">
                     <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><FileIcon extension={material.file_extension} /></span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -137,11 +142,11 @@ export function TeacherView({
                       {material.description && <p className="mt-1 text-sm text-muted-foreground">{material.description}</p>}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className={itemActions}>
                     <a href={`/materials/${material.id}/preview`} className={iconButton} data-open-material-preview><Eye size={14} aria-hidden /> Open</a>
-                    <details className="relative" data-delete-material-confirm>
+                    <details className="sm:relative" data-delete-material-confirm>
                       <summary className={deleteButton + " cursor-pointer list-none"}><Trash2 size={14} aria-hidden /> Delete</summary>
-                      <form action={deleteTeacherMaterial} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
+                      <form action={deleteTeacherMaterial} className={deleteBox}>
                         <input type="hidden" name="materialId" value={material.id} />
                         <p className="text-xs leading-5 text-muted-foreground">Permanently delete this file? Classrooms it was shared with lose it too.</p>
                         <button type="submit" className={`${confirmDangerButton} mt-3`} data-delete-material>Delete file</button>

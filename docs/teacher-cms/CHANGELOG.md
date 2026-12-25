@@ -2,6 +2,13 @@
 
 This file is the cumulative file ledger for the teacher CMS. Everything below is merged into `main`. Apply database changes in production in the order given in `PRODUCTION-ROLLOUT.md`.
 
+## 2026-12-25 — classroom fixes
+
+- Database (`20261225160000_student_leave_and_rejections.sql`, additive; apply it before the website change): students can leave a classroom, and `student_rejected_join_requests` lists the requests turned down in the last 14 days. Test: `supabase/tests/module-14-local-assertions.sql`.
+- Lesson editor: warns before unsaved changes are lost, saves before previewing, and keeps the topic when a save is refused.
+- Classroom forms can't be sent twice; join codes may be pasted with spaces; code expiry and dates are in the reader's time zone.
+- C++ files are shown as code first, with a button that opens them in the editor. Lesson and file buttons sit under the text on phones.
+
 ## 2026-12-14 — security, classroom rules and fixes (PRs #20–#26)
 
 - **#20 Security clean-up** (`20261214100000_security_cleanup.sql`): admin recovery codes and admin reset of teacher 2FA; leaked-password check (`src/server/pwned.ts`); `.txt` removed; staff notices no longer mention admin accounts; a brief failure to read the account shows a 503 page instead of signing out; SECURITY DEFINER RPCs moved to `private.rpc_*` with public invoker wrappers; superseded single-classroom RPCs dropped. Test: `supabase/tests/module-12-local-assertions.sql`.

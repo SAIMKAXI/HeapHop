@@ -86,6 +86,7 @@ export async function updateTeacherLesson(
 
   revalidatePath("/teacher");
   revalidatePath(`/teacher/lessons/${lessonId}/edit`);
+  if (form.get("then") === "preview") redirect(`/teacher/lessons/${lessonId}/preview`);
   redirect(withNotice("/teacher", "updated"));
 }
 

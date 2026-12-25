@@ -1,10 +1,12 @@
 // Classroom rules seen by people: the wait after a rejection, the three-classroom limit for
-// students, and deleting the only teacher with everything they made. The database rules are
-// tested in supabase/tests/module-13-local-assertions.sql; here the fake imitates them.
+// students, leaving a classroom, forms that can't be sent twice, and deleting the only teacher with everything they made. The database rules are
+// tested in supabase/tests/module-13 and module-14-local-assertions.sql; here the fake imitates them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, setupBrowser, logIn, STUDENT, TEACHER } from "./harness.mjs";
 
+const OTHER_TEACHER = { ...TEACHER, email: "clicks@heaphop.test", fullName: "Clicking Teacher" };
+const NEW_STUDENT = { ...STUDENT, email: "new-student@heaphop.test", fullName: "New Student" };
 const env = setupBrowser({ loggedIn: false, additionalUsers: [TEACHER] });
 
 async function signedInPage(who) {
@@ -51,6 +53,10 @@ test("after a rejection the student must wait 10 hours; at three classrooms they
   await ask(student.page, rooms[0].code, /Request sent/);
   await go(teacher.page, rooms[0].url);
   await submit(teacher.page, "[data-join-requests] [data-reject-request]", /Request rejected/);
+  // The page already says so, before they try.
+  await go(student.page, "/classroom");
+  assert.equal(await student.page.$("[data-pending-requests]"), null);
+  assert.match(await text(student.page, "[data-rejected-requests]"), /Rules B[\s\S]*Turned down[\s\S]*You can ask again after \d+ \w+ \d{4}, \d\d:\d\d /);
   await ask(student.page, rooms[0].code, /10 hours after the rejection/);
 
   // Approved into C, D and the starting classroom: three classrooms, then nothing more.
@@ -61,6 +67,16 @@ test("after a rejection the student must wait 10 hours; at three classrooms they
   }
   const extra = await newClassroom(teacher.page, "Rules E");
   await ask(student.page, extra.code, /already in 3 classrooms/);
+
+  // Leaving one makes room.
+  const left = new URL(rooms[1].url, env.origin()).pathname.split("/").pop();
+  await student.page.click(`[data-leave-classroom="${left}"] summary`);
+  await submit(student.page, `[data-leave-classroom="${left}"] [data-confirm-leave]`, /You have left the classroom/);
+  assert.equal(await student.page.$(`[data-enrolled-classroom="${left}"]`), null);
+  assert.equal((await student.page.$$("[data-enrolled-classroom]")).length, 2);
+  await go(teacher.page, rooms[1].url);
+  assert.match(await text(teacher.page, "[data-classroom-members]"), /No students enrolled yet/);
+  await ask(student.page, extra.code, /Request sent/);
   for (const p of [teacher.page, student.page]) assert.deepEqual(p.errors, []);
   await teacher.context.close();
   await student.context.close();
@@ -82,4 +98,30 @@ test("the only teacher can be deleted with everything they made, after a clear w
   assert.equal(await page.$(`[data-teacher-row="${TEACHER.email}"]`), null);
   assert.deepEqual(page.errors, []);
   await context.close();
+});
+
+test("double-clicking Create makes one classroom; a code pasted with spaces works; expiry is in the reader's time zone", async () => {
+  await env.supabase().addUser(OTHER_TEACHER);
+  const teacher = await signedInPage(OTHER_TEACHER);
+  await teacher.page.emulateTimezone("Asia/Karachi");
+  await go(teacher.page, "/teacher/classroom");
+  await teacher.page.type("#classroom-name", "Clicked twice");
+  await teacher.page.click("[data-create-classroom] button[type=submit]", { count: 2 });
+  await teacher.page.waitForSelector("[data-classroom-code]", { timeout: 15000 });
+  const code = (await text(teacher.page, "[data-classroom-code]")).trim();
+  await teacher.page.waitForFunction(() => /^Expires \d+ \w+ \d{4}, \d\d:\d\d GMT\+5$/.test(document.querySelector("[data-code-expiry]")?.textContent ?? ""), { timeout: 5000 });
+  await go(teacher.page, "/teacher/classroom");
+  const names = await teacher.page.$$eval("[data-classroom-card] h3", (all) => all.map((h) => h.textContent));
+  assert.equal(names.filter((name) => name === "Clicked twice").length, 1);
+
+  await env.supabase().addUser(NEW_STUDENT);
+  const student = await signedInPage(NEW_STUDENT);
+  await go(student.page, "/classroom");
+  await student.page.focus("#classroom-join-code");
+  // Like a paste: the browser inserts the whole text and applies maxlength.
+  await student.page.evaluate((value) => document.execCommand("insertText", false, value), `  ${code.slice(0, 5)} ${code.slice(5)} `);
+  await submit(student.page, "[data-student-classroom] form button[type=submit]", /Request sent/);
+  for (const p of [teacher.page, student.page]) assert.deepEqual(p.errors, []);
+  await teacher.context.close();
+  await student.context.close();
 });

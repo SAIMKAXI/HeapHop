@@ -1,21 +1,23 @@
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
+import { LocalDate } from "@/ui/site/local-time";
+import { SubmitButton } from "@/ui/site/submit-button";
 import {
   createClassroom, decideJoinRequest, deleteClassroom, removeClassroomMember, renameClassroom, rotateClassroomCode,
   setClassroomArchived, shareTeacherLesson, shareTeacherMaterial,
 } from "@/server/actions/teacher-classroom";
 import {
-  describeExpiry, EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS,
+  EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS,
   type ClassroomMember, type ClassroomRequest, type ClassroomSummary,
 } from "@/core/classrooms";
 import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { CodeExpiry } from "./code-expiry";
 import { card, confirmDangerButton, dangerButton, field, primaryButton, secondaryButton } from "@/ui/styles";
 
 type Lesson = { id: string; title: string; shared: boolean };
 type Material = { id: string; title: string; file_name: string; size_bytes: number; shared: boolean };
 
-const button = `${secondaryButton} disabled:opacity-50`;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium" });
+const button = secondaryButton;
 
 function ExpirySelect({ id, defaultDays = 7 }: { id: string; defaultDays?: number | null }) {
   return <select id={id} name="expiryDays" defaultValue={defaultDays === null ? "never" : String(defaultDays)} className={field} data-expiry-select>
@@ -69,7 +71,7 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
             <label htmlFor="classroom-expiry" className="mb-1.5 block text-sm font-semibold">Join code expires after</label>
             <ExpirySelect id="classroom-expiry" />
           </div>
-          <button type="submit" className={primaryButton}>Create classroom</button>
+          <SubmitButton className={primaryButton} pendingLabel="Creating…">Create classroom</SubmitButton>
         </form>
       )}
     </section>
@@ -91,7 +93,7 @@ function ClassroomCard({ classroom: c }: { classroom: ClassroomSummary }) {
         : c.pending_count > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent" data-pending-badge>{c.pending_count} to review</span>}
     </div>
     <p className="mt-2 text-sm text-muted-foreground">{c.member_count} student{c.member_count === 1 ? "" : "s"}</p>
-    {!c.archived_at && <p className="mt-1 text-xs text-muted-foreground">Code <span className="font-mono font-semibold text-foreground">{c.join_code}</span> · {describeExpiry(c.join_code_expires_at)}</p>}
+    {!c.archived_at && <p className="mt-1 text-xs text-muted-foreground">Code <span className="font-mono font-semibold text-foreground">{c.join_code}</span> · <CodeExpiry expiresAt={c.join_code_expires_at} /></p>}
   </a>;
 }
 
@@ -106,7 +108,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
     <header className="mb-7 mt-5">
       <p className="text-sm font-semibold tracking-wide text-accent">{archived ? "ARCHIVED CLASSROOM · READ-ONLY" : "CLASSROOM"}</p>
       <h1 className="mt-2 text-3xl font-bold" data-classroom-name>{c.name}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Created {day(c.created_at)} · {c.member_count} student{c.member_count === 1 ? "" : "s"}</p>
+      <p className="mt-2 text-sm text-muted-foreground">Created <LocalDate iso={c.created_at} /> · {c.member_count} student{c.member_count === 1 ? "" : "s"}</p>
     </header>
     {notice && <Banner kind="ok">{notice}</Banner>}
     {error && <Banner kind="error">{error}</Banner>}
@@ -117,11 +119,11 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
         {archived ? <p className="mt-2 text-sm text-muted-foreground">Archived classrooms don&apos;t accept join requests.</p> : <>
           <p className="mt-2 text-sm text-muted-foreground">Give this code only to students you expect. Entering it sends you a request to approve; it doesn&apos;t enrol anyone by itself.</p>
           <p className={`my-4 rounded-xl border border-card-border bg-background px-4 py-4 text-center font-mono text-2xl font-bold tracking-[0.25em] ${isCodeExpired(c.join_code_expires_at) ? "line-through opacity-60" : ""}`} data-classroom-code>{c.join_code}</p>
-          <p className="text-xs text-muted-foreground" data-code-expiry>{describeExpiry(c.join_code_expires_at)}</p>
+          <p className="text-xs text-muted-foreground" data-code-expiry><CodeExpiry expiresAt={c.join_code_expires_at} /></p>
           <form action={rotateClassroomCode} className="mt-4 flex flex-wrap items-end gap-2">
             {hidden}
             <div className="min-w-40 flex-1"><label htmlFor="rotate-expiry" className="mb-1 block text-xs font-semibold">New code expires after</label><ExpirySelect id="rotate-expiry" /></div>
-            <button className={button} type="submit" data-rotate-code>Change code</button>
+            <SubmitButton className={button} data-rotate-code>Change code</SubmitButton>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Changing the code stops the old one at once. Enrolled students stay enrolled.</p>
         </>}
@@ -133,7 +135,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
           {hidden}
           <div className="min-w-40 flex-1"><label htmlFor="rename" className="mb-1 block text-xs font-semibold">Classroom name</label>
             <input id="rename" name="name" required minLength={2} maxLength={80} defaultValue={c.name} className={field} /></div>
-          <button className={button} type="submit">Rename</button>
+          <SubmitButton className={button}>Rename</SubmitButton>
         </form>
         <form action={setClassroomArchived} className="mt-5 border-t border-card-border pt-4">
           {hidden}
@@ -141,7 +143,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
           <p className="mb-3 text-xs leading-5 text-muted-foreground">{archived
             ? "Restoring makes this classroom active again, so students can request to join and you can change sharing."
             : "Archive at the end of term: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what you shared."}</p>
-          <button className={button} type="submit" data-toggle-archive>{archived ? "Restore classroom" : "Archive classroom"}</button>
+          <SubmitButton className={button} data-toggle-archive>{archived ? "Restore classroom" : "Archive classroom"}</SubmitButton>
         </form>
         <details className="mt-5 border-t border-card-border pt-4" data-delete-classroom>
           <summary className={`${dangerButton} cursor-pointer list-none`}>Delete classroom…</summary>
@@ -153,7 +155,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
             <label className="block text-xs font-semibold">Type the classroom name to confirm
               <input name="confirmName" autoComplete="off" placeholder={c.name} className={field + " mt-1"} data-confirm-classroom-name />
             </label>
-            <button type="submit" className={confirmDangerButton} data-confirm-delete-classroom>Delete classroom</button>
+            <SubmitButton className={confirmDangerButton} data-confirm-delete-classroom>Delete classroom</SubmitButton>
           </form>
         </details>
       </div>
@@ -165,12 +167,12 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
       {requests.length ? <ul className="mt-4 divide-y divide-card-border">{requests.map((r) =>
         <li key={r.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-join-request={r.student_id}>
           <div className="min-w-0"><p className="font-semibold">{r.full_name}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{r.university} · Requested {day(r.requested_at)}</p></div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{r.university} · Requested <LocalDate iso={r.requested_at} /></p></div>
           <div className="flex gap-2">
             <form action={decideJoinRequest}>{hidden}<input type="hidden" name="studentId" value={r.student_id} /><input type="hidden" name="approve" value="1" />
-              <button type="submit" className={primaryButton} data-approve-request>Approve</button></form>
+              <SubmitButton className={primaryButton} data-approve-request>Approve</SubmitButton></form>
             <form action={decideJoinRequest}>{hidden}<input type="hidden" name="studentId" value={r.student_id} /><input type="hidden" name="approve" value="0" />
-              <button type="submit" className={button} data-reject-request>Reject</button></form>
+              <SubmitButton className={button} data-reject-request>Reject</SubmitButton></form>
           </div>
         </li>)}</ul>
         : <p className="mt-4 rounded-lg bg-background p-4 text-sm text-muted-foreground">No requests waiting.</p>}
@@ -181,13 +183,13 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
       {members.length ? <ul className="mt-4 divide-y divide-card-border">{members.map((m) =>
         <li key={m.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-classroom-member={m.student_id}>
           <div className="min-w-0"><p className="font-semibold">{m.full_name}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined {day(m.joined_at)}</p></div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined <LocalDate iso={m.joined_at} /></p></div>
           <details className="relative">
             <summary className={`${dangerButton} cursor-pointer list-none`}>Remove…</summary>
             <form action={removeClassroomMember} className="absolute right-0 z-10 mt-2 w-64 rounded-xl border-2 border-danger/40 bg-card p-3 shadow-xl">
               {hidden}<input type="hidden" name="studentId" value={m.student_id} />
               <p className="text-xs leading-5 text-muted-foreground">Remove {m.full_name} from {c.name}? They immediately lose access to what you shared with this classroom.</p>
-              <button type="submit" className={`${confirmDangerButton} mt-3`}>Remove student</button>
+              <SubmitButton className={`${confirmDangerButton} mt-3`}>Remove student</SubmitButton>
             </form>
           </details>
         </li>)}</ul>
@@ -223,7 +225,7 @@ function ShareList({ title, empty, items, action, field: name, classroomId, arch
             <input type="hidden" name="classroomId" value={classroomId} />
             <input type="hidden" name={name} value={item.id} />
             <input type="hidden" name="shared" value={item.shared ? "0" : "1"} />
-            <button type="submit" className={button} data-toggle-sharing>{item.shared ? "Stop sharing" : "Share here"}</button>
+            <SubmitButton className={button} data-toggle-sharing>{item.shared ? "Stop sharing" : "Share here"}</SubmitButton>
           </form>}
         </div>
       </article>)}</div>

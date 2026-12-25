@@ -189,3 +189,14 @@ No database changes. Vercel deploys them with `main`. After deploying, check on 
 1. Upload a 5–10 MB PDF as a teacher; open it (it shows in the page's frame) and download it.
 2. Open a shared `.cpp` file: it opens in the editor.
 3. Delete a file: the page says "Material deleted." If a delete is refused, the message now says why, and Vercel's logs show `[teacher] material-delete…` with the error code.
+
+## 2026-12-25 — leaving a classroom and rejected requests
+
+**Status: NOT YET APPLIED.** Apply after `20261214110000_classroom_rules` and **before** the website change is merged. It only adds, so the current website keeps working with it, and it is safe to run twice.
+
+Migration `20261225160000_student_leave_and_rejections`:
+
+1. Policy `students leave own classrooms`: a student may delete their own membership. It is audited as `classroom.member_left`.
+2. New RPC `student_rejected_join_requests()`: the student's requests turned down in the last 14 days. A trigger clears a rejection once the student is enrolled.
+
+Without it the website still works, but **Leave classroom** says the action could not be completed and rejections are not shown.

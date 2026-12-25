@@ -1,7 +1,7 @@
 "use server";
 import { withNotice } from "@/server/notice";
 // Classroom actions for teachers (several classrooms, join requests, codes, archiving and
-// per-classroom sharing) and students (request to join, cancel a request).
+// per-classroom sharing) and students (request to join, cancel a request, leave).
 // Every RPC re-checks the caller's role, ownership, archive state and two-factor session.
 
 import { revalidatePath } from "next/cache";
@@ -46,7 +46,7 @@ export async function joinTeacherClassroom(form: FormData): Promise<void> {
   const viewer = await requireViewer("/classroom");
   if (viewer.role !== "student") redirect(withNotice("/classroom", "error:role"));
   const raw = form.get("joinCode");
-  const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  const code = typeof raw === "string" ? raw.replace(/\s+/g, "").toUpperCase() : "";
   if (!/^[A-F0-9]{10}$/.test(code)) redirect(withNotice("/classroom", "error:code"));
   let outcome = "requested";
   try {
@@ -92,6 +92,30 @@ export async function cancelJoinRequest(form: FormData): Promise<void> {
   }
   revalidatePath("/classroom");
   redirect(withNotice("/classroom", "cancelled"));
+}
+
+export async function leaveClassroom(form: FormData): Promise<void> {
+  const viewer = await requireViewer("/classroom");
+  if (viewer.role !== "student") redirect(withNotice("/classroom", "error:role"));
+  const classroomId = form.get("classroomId");
+  if (!isUuid(classroomId)) redirect(withNotice("/classroom", "error:failed"));
+  try {
+    // Shares the limit for cancelling requests: both take the student out of a classroom's lists.
+    if (!(await allow("studentCancelJoinRequest", viewer.id))) redirect(withNotice("/classroom", "error:rate"));
+    // RLS lets a student delete only their own membership.
+    const { data, error } = await (await serverSupabase()).from("teacher_classroom_memberships")
+      .delete().eq("classroom_id", classroomId).eq("student_id", viewer.id).select("classroom_id").maybeSingle();
+    if (error || !data) {
+      if (error) console.warn("[classroom] leave: " + (error.code ?? "error"));
+      redirect(withNotice("/classroom", "error:failed"));
+    }
+  } catch (error) {
+    if (isRedirect(error)) throw error;
+    console.warn("[classroom] leave: " + (error as Error).name);
+    redirect(withNotice("/classroom", "error:failed"));
+  }
+  refreshClassroomPages(classroomId);
+  redirect(withNotice("/classroom", "left"));
 }
 
 // ---------------------------------------------------------------- teachers: classrooms

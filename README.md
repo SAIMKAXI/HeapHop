@@ -37,7 +37,7 @@ Active teacher accounts have a private workspace.
 - Each file can be up to **10 MiB**, and each teacher can store up to **200 MiB** in total.
 - Deleting a file asks for confirmation first, and if a delete doesn't happen the page says why (for example, the limit of 10 deletions an hour).
 - Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose.
-- Files open read-only with a **Full screen** button: PDFs in the browser's own viewer8, Word documents as text, and C++ files straight in the editor as one of the reader's programs.
+- Files open read-only with a **Full screen** button: PDFs in the browser's own viewer, Word documents as text, and C++ files as code with an **Open in the editor** button that adds them to the reader's programs.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
 
 ## Classrooms
@@ -45,7 +45,8 @@ Active teacher accounts have a private workspace.
 - A teacher can have up to **5 classrooms** in total, archived ones included, for example one per section. Deleting a classroom frees its place. Each has its own name, join code, roster and shared items.
 - A classroom holds up to **70 students**, and a student can be in up to **3 classrooms** at a time (archived classrooms don't count for students).
 - Each join code can expire after 1, 7, 14 or 30 days, or never. Changing the code stops the old one immediately.
-- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request. A student can send at most **10 requests** to one classroom and must wait **10 hours** after a rejection before asking again.
+- Entering a valid code creates a **join request**. The teacher sees the student's name and university and approves or rejects it, so a leaked code alone admits nobody. Students can cancel a pending request. A student can send at most **10 requests** to one classroom and must wait **10 hours** after a rejection before asking again. The Classroom page shows a rejected request for two weeks and when the student can ask again.
+- A student can **leave** a classroom. They lose access to what was shared there, and need the code and the teacher's approval to come back.
 - At the end of term a teacher can **archive** a classroom: pending requests are dropped, no one can join, and sharing is frozen. Students keep read-only access to what was already shared.
 - A teacher can **delete** a classroom by retyping its name. Its students lose access to what was shared there; the lessons and files stay in the teacher's workspace.
 - Sharing and classroom membership control access; unshared files and lessons are not visible to students or other teachers.

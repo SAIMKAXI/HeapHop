@@ -161,3 +161,90 @@ test("a typed lesson starts at the program's beginning and shows each checkpoint
   assert.deepEqual(page.errors, []);
   await context.close();
 });
+
+test("unsaved lesson changes survive a preview, and leaving with them asks first", async () => {
+  const lesson = await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "Unsaved work" });
+  const { context, page } = await signedInPage(TEACHER);
+  const dialogs = [];
+  let answer = "dismiss";
+  page.on("dialog", (dialog) => { dialogs.push(dialog.type()); void dialog[answer](); });
+  const edit = `/teacher/lessons/${lesson.id}/edit`;
+  const path = () => page.evaluate(() => location.pathname);
+
+  // Untouched: Preview draft is a plain link and nothing asks.
+  await page.goto(env.origin() + edit, { waitUntil: "load" });
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("a[data-preview-lesson]")]);
+  assert.equal(await path(), `/teacher/lessons/${lesson.id}/preview`);
+
+  // Edited: the same button saves first.
+  await page.goto(env.origin() + edit, { waitUntil: "load" });
+  await page.focus("#lesson-title");
+  await page.keyboard.press("End");
+  await page.keyboard.type(" kept");
+  await page.waitForSelector("button[data-preview-lesson]");
+  await page.click("button[data-preview-lesson]");
+  await page.waitForSelector("[data-teacher-preview-report]", { timeout: 20000 });
+  assert.match(await page.$eval("[data-teacher-preview-report]", (el) => el.textContent ?? ""), /Unsaved work kept/);
+  assert.deepEqual(dialogs, [], "saving does not ask");
+
+  // Back in the editor, leaving by a link or by Back asks; staying keeps the change.
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("button[data-back]")]);
+  await page.waitForSelector("[data-teacher-lesson-editor]");
+  await page.click("[data-add-checkpoint]");
+  await page.type("#lesson-summary", "Half-written");
+  await page.click("[data-back-to-lessons]");
+  await page.waitForFunction(() => true);
+  await page.evaluate(() => history.back());
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.deepEqual(dialogs, ["beforeunload", "beforeunload"]);
+  assert.equal(await path(), edit);
+  assert.equal(await page.$eval("#lesson-summary", (el) => el.value), "Half-written");
+
+  // Choosing to leave leaves.
+  answer = "accept";
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-back-to-lessons]")]);
+  assert.equal(await path(), "/teacher");
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+test("a refused save keeps the chosen topic, every time", async () => {
+  const { context, page } = await signedInPage(TEACHER);
+  await page.goto(env.origin() + "/teacher/lessons/new", { waitUntil: "load" });
+  await page.type("#lesson-title", "Topic stays");
+  await page.click("[data-add-checkpoint]");
+  await page.type('input[name="checkpointLine"]', "900");
+  await page.type('textarea[name="checkpointText"]', "There is no line 900.");
+  const refused = async (topic) => {
+    await page.click("[data-save-lesson]");
+    await page.waitForFunction(() => document.querySelector("[data-save-lesson]")?.disabled, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector("[data-save-lesson]")?.disabled
+      && /valid 1-based line/.test(document.querySelector("[data-checkpoint-editor] [role=alert]")?.textContent ?? ""), { timeout: 15000 });
+    assert.equal(await page.$eval("#lesson-topic", (el) => el.value), topic);
+  };
+  await page.select("#lesson-topic", "stacks");
+  await refused("stacks");
+  await refused("stacks");
+  await page.select("#lesson-topic", "graphs");
+  await refused("graphs");
+  await page.$eval('input[name="checkpointLine"]', (el) => el.select());
+  await page.type('input[name="checkpointLine"]', "4");
+  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }), page.click("[data-save-lesson]")]);
+  await page.waitForSelector("[data-teacher-lesson]");
+  assert.match(await page.$eval("[data-teacher-lesson]", (el) => el.textContent ?? ""), /Topic stays[\s\S]*Graphs/);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+test("on a phone, a lesson's text has the full width and its delete box stays on the screen", async () => {
+  await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "A lesson with a fairly long title for a phone", summary: "Its summary should not be squeezed." });
+  const { context, page } = await signedInPage(TEACHER);
+  await page.setViewport({ width: 375, height: 800 });
+  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  const { row, text } = await page.$eval("[data-teacher-lesson]", (el) => ({ row: el.clientWidth, text: el.querySelector("h3").closest(".min-w-0").clientWidth }));
+  assert.ok(text >= row * 0.9, `the text is ${text}px wide in a ${row}px row`);
+  await page.click("[data-delete-lesson] summary");
+  const box = await page.$eval("[data-delete-lesson] form", (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+  assert.ok(box.left >= 0 && box.right <= 375, JSON.stringify(box));
+  await context.close();
+});

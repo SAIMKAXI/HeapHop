@@ -1,5 +1,6 @@
 // Classroom rules shared by the classroom pages, server actions and tests.
 // The database enforces the same limits; these keep forms and messages consistent.
+import { formatDateTime } from "./local-time";
 
 /** A teacher may have at most this many classrooms in total, archived ones included. */
 export const MAX_CLASSROOMS = 5;
@@ -32,13 +33,13 @@ export function parseExpiryDays(value: unknown): number | null | undefined {
   return EXPIRY_OPTIONS.some((option) => option.days === days) ? days : undefined;
 }
 
-/** Human description of when a join code stops working. */
-export function describeExpiry(expiresAt: string | null, now: Date = new Date()): string {
+/** Human description of when a join code stops working. The time is in `timeZone`, or the machine's own. */
+export function describeExpiry(expiresAt: string | null, now: Date = new Date(), timeZone?: string): string {
   if (!expiresAt) return "Never expires";
   const at = new Date(expiresAt);
   if (Number.isNaN(at.getTime())) return "Never expires";
   if (at.getTime() <= now.getTime()) return "Expired: change the code to let students request to join";
-  return `Expires ${at.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`;
+  return `Expires ${formatDateTime(expiresAt, timeZone)}`;
 }
 
 export function isCodeExpired(expiresAt: string | null, now: Date = new Date()): boolean {
@@ -74,3 +75,8 @@ export type StudentClassroom = { id: string; name: string; teacherName: string; 
 export type StudentLesson = { classroomId: string; id: string; title: string; summary: string };
 export type StudentMaterial = { classroomId: string; id: string; title: string; description: string; fileName: string; sizeBytes: number };
 export type PendingRequest = { classroom_id: string; classroom_name: string; teacher_name: string; teacher_university: string; requested_at: string };
+/** A request the teacher turned down. `retry_after` is set while the student must still wait. */
+export type RejectedRequest = {
+  classroom_id: string; classroom_name: string; teacher_name: string; teacher_university: string;
+  rejected_at: string; requests_left: number; retry_after: string | null;
+};

@@ -15,11 +15,9 @@ const PREVIEW_CHARS = 200_000;
 
 // Every file opens here, read-only. PDFs are shown by the browser's own viewer from a
 // short-lived signed Storage link (the file never passes through our server, so size is no
-// problem); Word files are shown as text; C++ files open in the editor.
-export default async function MaterialPreviewPage({ params, searchParams }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+// problem); Word files are shown as text; C++ files are shown as
+// code, with a button that opens them in the editor.
+export default async function MaterialPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const viewer = await requireViewer("/materials/" + id + "/preview");
   if (!isUuid(id)) notFound();
@@ -56,8 +54,6 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
       truncated = true;
     }
   }
-  const query = await searchParams;
-  const stay = query.view === "code";
 
   return (
     <main className="min-h-dvh bg-background px-4 py-8 sm:px-6">
@@ -70,7 +66,7 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
             <p className="mt-1 text-sm text-muted-foreground">{material.file_name} · {formatBytes(material.size_bytes)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} auto={!stay} />}
+            {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} />}
             {download && <a href={download} className={secondaryButton} data-download-material>Download original</a>}
           </div>
         </header>
@@ -91,7 +87,6 @@ export default async function MaterialPreviewPage({ params, searchParams }: {
           </FullScreenArea>
         ) : (
           <FullScreenArea label="C++ source">
-            {!stay && !unreadable && <p className="border-b border-card-border px-5 py-3 text-sm text-muted-foreground" role="status" data-opening-editor>Opening this program in the editor…</p>}
             <pre className="max-h-[78dvh] overflow-auto p-5 font-mono text-sm leading-6 [[data-full]_&]:max-h-full" data-code-text>{unreadable ? "This file could not be read as text." : text}</pre>
           </FullScreenArea>
         )}
