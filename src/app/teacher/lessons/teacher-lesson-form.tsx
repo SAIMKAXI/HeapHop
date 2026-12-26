@@ -100,7 +100,7 @@ export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: Teache
   return (
     <TeacherShell current="lessons" data-teacher-lesson-editor>
       {/* Save stays in sight however long the program is. */}
-      <div className="sticky top-0 z-20 -mx-2 -mt-4 mb-2 flex flex-wrap items-center justify-between gap-2 bg-background px-2 py-2">
+      <div className="raised sticky top-2 z-20 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-card-border bg-card py-2 pl-4 pr-2">
         <a href="/teacher/lessons" className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← Lessons</a>
         <div className="flex items-center gap-2">
           {edited && !pending && <span className="mr-1 text-sm text-muted-foreground max-sm:sr-only" data-unsaved>Unsaved changes</span>}
