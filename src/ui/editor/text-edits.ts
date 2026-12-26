@@ -89,3 +89,6 @@ export function formatCpp(code: string): string {
     return printed;
   }).join("\n");
 }
+
+/** Whether a program reads what is typed, so it needs input to run with. */
+export const readsInput = (code: string) => /\b(cin|getline)\b/.test(code);

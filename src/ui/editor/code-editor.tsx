@@ -10,7 +10,7 @@ import { cn } from "@/ui/utils";
 import { CodeInput } from "./code-input";
 import { SnippetList } from "./snippet-list";
 import { codeOf, createSnippet, MAX_SNIPPETS, resetTab, setCode, titleOf, useEditorState } from "./snippet-store";
-import { formatCpp } from "./text-edits";
+import { formatCpp, readsInput } from "./text-edits";
 import { EXTENSION_HREF } from "@/ui/site/links";
 
 interface CodeEditorProps {
@@ -24,7 +24,6 @@ interface CodeEditorProps {
 
 const SUPPORTED_HREF = "/supported";
 
-const READS_INPUT = /\b(cin|getline)\b/;
 const kbd = "rounded border border-card-border bg-background px-1.5 py-0.5 font-mono text-[0.625rem]";
 
 function ToolButton({ onClick, disabled, title, danger, children }: { onClick: () => void; disabled?: boolean; title: string; danger?: boolean; children: ReactNode }) {
@@ -146,7 +145,7 @@ export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: Co
             </div>
           )}
 
-          {READS_INPUT.test(code) && (
+          {readsInput(code) && (
             <div className="border-t-2 border-card-border bg-card px-5 py-3">
               <label htmlFor="program-input" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Program input

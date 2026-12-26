@@ -117,6 +117,31 @@ export function buildPrediction(model: TraceModel, runStep: number, variable: st
   };
 }
 
+/** The step at which each run of a source line is complete, in order. */
+export function runsOfLine(model: TraceModel, line: number): number[] {
+  // A statement that calls a function has several steps on its line; its last one is when it is complete.
+  const done: number[] = [];
+  for (const s of model.stepsOnLine(line)) {
+    const step = model.trace.steps[s];
+    if (step.kind === "call") continue;
+    const last = done[done.length - 1];
+    const sameStatement = last !== undefined && model.trace.steps.slice(last + 1, s).every((mid) => mid.stack.length > step.stack.length);
+    if (sameStatement) done[done.length - 1] = s;
+    else done.push(s);
+  }
+  return done;
+}
+
+/** The pointers a prediction can ask about at a step: those the step moves first, then the rest. */
+export function askablePointers(model: TraceModel, runStep: number): string[] {
+  const step = model.trace.steps[runStep];
+  if (!step) return [];
+  const names = [...step.stack].reverse().flatMap((frame) => frame.variables.flatMap((v) =>
+    v.kind === "pointer" ? [v.name] : v.kind === "object" ? (v.children ?? []).filter((c) => c.kind === "pointer").map((c) => `${v.name}.${c.name}`) : []));
+  const moved = (name: string) => Boolean(findVariable(step, name)?.changed);
+  return [...new Set(names)].filter((name) => buildPrediction(model, runStep, name)).sort((a, b) => Number(moved(b)) - Number(moved(a)));
+}
+
 /** Place every checkpoint of a lesson on the trace of its program. */
 export function resolveLesson(lesson: Lesson, model: TraceModel): ResolvedLesson {
   const problems: string[] = [];
@@ -134,19 +159,10 @@ export function resolveLesson(lesson: Lesson, model: TraceModel): ResolvedLesson
       if (loose.length > 1) { problems.push(`${where}: "${wanted}" appears on lines ${loose.join(", ")}. Use "line" to choose one.`); return; }
       line = loose[0];
     }
-    const runs = model.stepsOnLine(line).filter((s) => model.trace.steps[s].kind !== "call");
     const occurrence = cp.occurrence ?? 1;
-    // A statement that calls a function has several steps on its line; its last one is when it is complete.
-    const groups: number[][] = [];
-    for (const s of runs) {
-      const last = groups[groups.length - 1];
-      const sameStatement = last && model.trace.steps.slice(last[last.length - 1] + 1, s).every((mid) => mid.stack.length > model.trace.steps[s].stack.length);
-      if (sameStatement) last.push(s);
-      else groups.push([s]);
-    }
-    const group = groups[occurrence - 1];
-    if (!group) { problems.push(`${where}: line ${line} runs ${groups.length} time(s), so there is no run number ${occurrence}.`); return; }
-    const done = group[group.length - 1];
+    const runs = runsOfLine(model, line);
+    const done = runs[occurrence - 1];
+    if (done === undefined) { problems.push(`${where}: line ${line} runs ${runs.length} time(s), so there is no run number ${occurrence}.`); return; }
 
     let prediction: Prediction | null = null;
     if (cp.predict) {
