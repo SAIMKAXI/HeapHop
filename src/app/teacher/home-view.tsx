@@ -1,11 +1,12 @@
 // The teacher's Home: first the students waiting to join, then the lessons edited last, then the classrooms.
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, PencilLine, Plus, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import type { ClassroomSummary, WaitingStudent } from "@/core/classrooms";
 import type { TeacherLessonSummary } from "@/core/teacher-lessons";
 import { LocalDate } from "@/ui/site/local-time";
-import { card, panel, secondaryButton, smallButton, textLink } from "@/ui/styles";
+import { card, iconTile, lift, panel, secondaryButton, smallButton, textLink } from "@/ui/styles";
 import { DecideRequest } from "./classroom/decide-request";
+import { Initials } from "./initials";
 
 /** Home shows this many requests; the rest are in their classrooms. */
 const MAX_WAITING = 8;
@@ -32,12 +33,15 @@ export function TeacherHomeView({ fullName, recent, classrooms, shares, waiting 
 
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section className={card} data-home-waiting>
-        <h2 className="text-lg font-bold">Waiting to join</h2>
+        <h2 className="flex items-center gap-3 text-lg font-bold"><span className={iconTile}><UserPlus size={20} aria-hidden /></span>Waiting to join</h2>
         {waiting.length ? <ul className="mt-2 divide-y divide-card-border">{waiting.slice(0, MAX_WAITING).map((r) =>
           <li key={r.classroom_id + r.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-join-request={r.student_id}>
-            <div className="min-w-0">
-              <p className="font-semibold">{r.full_name}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground"><a href={`/teacher/classroom/${r.classroom_id}`} className="hover:text-accent hover:underline">{names.get(r.classroom_id)}</a> · {r.university} · <LocalDate iso={r.requested_at} /></p>
+            <div className="flex min-w-0 items-center gap-3">
+              <Initials name={r.full_name} />
+              <div className="min-w-0">
+                <p className="font-semibold">{r.full_name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground"><a href={`/teacher/classroom/${r.classroom_id}`} className="hover:text-accent hover:underline">{names.get(r.classroom_id)}</a> · {r.university} · <LocalDate iso={r.requested_at} /></p>
+              </div>
             </div>
             <DecideRequest classroomId={r.classroom_id} request={r} />
           </li>)}</ul>
@@ -47,7 +51,7 @@ export function TeacherHomeView({ fullName, recent, classrooms, shares, waiting 
 
       <section className={card} data-home-recent>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Continue editing</h2>
+          <h2 className="flex items-center gap-3 text-lg font-bold"><span className={iconTile}><PencilLine size={20} aria-hidden /></span>Continue editing</h2>
           {recent.length > 0 && <a href="/teacher/lessons" className={`${textLink} text-sm`}>All lessons</a>}
         </div>
         {recent.length ? <ul className="mt-2 divide-y divide-card-border">{recent.map((lesson) =>
@@ -73,7 +77,8 @@ export function TeacherHomeView({ fullName, recent, classrooms, shares, waiting 
       {active.length ? <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{active.map((c) => {
         const items = sharedItems(c.classroom_id);
         const pending = Number(c.pending_count ?? 0);
-        return <a key={c.classroom_id} href={`/teacher/classroom/${c.classroom_id}`} className={`${panel} flex items-center gap-3 p-4 transition-colors hover:border-accent`} data-home-classroom={c.classroom_id}>
+        return <a key={c.classroom_id} href={`/teacher/classroom/${c.classroom_id}`} className={`${panel} ${lift} flex items-center gap-3 p-4`} data-home-classroom={c.classroom_id}>
+          <span className={iconTile}><Users size={20} aria-hidden /></span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{c.name}</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">{plural(c.member_count, "student")} · {items ? `${plural(items, "item")} shared` : "Nothing shared yet"}</span>

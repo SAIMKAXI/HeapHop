@@ -57,7 +57,7 @@ export function LessonCode({ code, onCode, input, onInput, rows, checks, selecte
   const lines = code.split("\n");
   return (
     <section aria-label="C++ program" className="min-w-0">
-      <div className={cn("h-[min(34rem,60dvh)] overflow-hidden rounded-2xl border-2 border-card-border has-[textarea:focus]:border-accent xl:h-[max(24rem,calc(100dvh-20rem))]", errors.code && "border-danger")} data-lesson-code>
+      <div className={cn("h-[min(34rem,60dvh)] raised overflow-hidden rounded-2xl border-2 border-card-border has-[textarea:focus]:border-accent xl:h-[max(24rem,calc(100dvh-20rem))]", errors.code && "border-danger")} data-lesson-code>
         <CodeInput value={code} onChange={onCode} onCaretLine={onCaretLine} markedLine={Number(selected?.line) || undefined}
           gutter={(line) => {
             const here = rows.filter((row) => Number(row.line) === line);

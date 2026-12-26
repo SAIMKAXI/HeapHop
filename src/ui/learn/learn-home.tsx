@@ -6,10 +6,9 @@ import { LESSONS } from "@content/lessons";
 import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf } from "./topics";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
-import { card, panel, smallButton } from "@/ui/styles";
+import { card, iconTile, lift, panel, smallButton } from "@/ui/styles";
 
-export const learnCard = `${panel} group relative flex flex-col overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-[0_0_28px_-8px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`;
-export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent";
+export const learnCard = `${panel} group relative flex flex-col overflow-hidden p-5 ${lift}`;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function LearnHome({

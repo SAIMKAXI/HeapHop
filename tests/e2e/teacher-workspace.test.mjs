@@ -34,12 +34,15 @@ test("an active teacher can open the private workspace and sees Home with a side
   }
 
   await page.click("[data-profile-button]");
-  await page.waitForSelector("[data-teacher-portal-link]");
-  assert.equal(await page.$eval("[data-teacher-portal-link]", (el) => el.textContent), "Teacher workspace");
+  await page.waitForSelector("[data-account-link]");
+  assert.equal(await page.$("[role=menu] a[href='/teacher']"), null, "the workspace is linked once, in the header");
   assert.equal(await page.$("[data-admin-link]"), null);
 
   const learnResponse = await page.goto(env.origin() + "/learn", { waitUntil: "load" });
   assert.equal(learnResponse?.status(), 200);
+  assert.equal(await page.$$eval("header a[href='/teacher']", (all) => all.filter((a) => a.checkVisibility()).length), 0, "on a phone it is in the menu");
+  await page.setViewport({ width: 1280, height: 800 });
+  assert.deepEqual(await page.$$eval("header a[href='/teacher']", (all) => all.filter((a) => a.checkVisibility()).map((a) => a.textContent)), ["Workspace"]);
   await page.waitForSelector("[data-teaching-library]");
   assert.equal(await page.$eval("[data-teaching-library] h2", (el) => el.textContent), "My teaching materials");
   assert.match(await page.$eval("[data-teaching-library]", (el) => el.textContent ?? ""), /Upload your first file/);

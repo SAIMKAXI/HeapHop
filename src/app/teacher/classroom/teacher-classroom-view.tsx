@@ -17,7 +17,7 @@ import { CopyJoinCode } from "./copy-buttons";
 import { ClassroomTabs } from "./classroom-tabs";
 import { JoinRequests } from "./join-requests";
 import { StudentList } from "./student-list";
-import { card, confirmDangerButton, dangerButton, field, panel, primaryButton, secondaryButton } from "@/ui/styles";
+import { card, confirmDangerButton, dangerButton, field, lift, panel, primaryButton, secondaryButton } from "@/ui/styles";
 
 type Lesson = { id: string; title: string; shared: boolean };
 type Material = { id: string; title: string; file_name: string; size_bytes: number; shared: boolean };
@@ -78,7 +78,7 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
 }
 
 function ClassroomCard({ classroom: c }: { classroom: ClassroomSummary }) {
-  return <a href={`/teacher/classroom/${c.classroom_id}`} className={card + " block transition-colors hover:border-accent"} data-classroom-card={c.classroom_id}>
+  return <a href={`/teacher/classroom/${c.classroom_id}`} className={`${card} ${lift} block`} data-classroom-card={c.classroom_id}>
     <div className="flex items-start justify-between gap-3">
       <h3 className="text-lg font-bold">{c.name}</h3>
       {c.archived_at

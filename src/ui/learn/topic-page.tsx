@@ -4,9 +4,9 @@ import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import { PickLink } from "./pick-link";
 import { TopicArt, TopicIcon } from "./topic-art";
 import { TOPICS, examplesOf, lessonsOf, type Topic } from "./topics";
-import { iconTile, learnCard } from "./learn-home";
+import { learnCard } from "./learn-home";
 import type { TeacherMaterialRecord } from "@/core/teacher-materials";
-import { panel, smallButton } from "@/ui/styles";
+import { iconTile, panel, smallButton } from "@/ui/styles";
 
 export function TopicPage({
   topic, teacherMaterials = [], materialAudience,

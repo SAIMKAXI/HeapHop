@@ -43,6 +43,11 @@ html { font-size: clamp(100%, calc(100% + (100vw - 100rem) * 0.0041667), 150%); 
   --warning: #f2b84b;
   --warning-dim: rgba(242, 184, 75, 0.12);
 
+  /* What lifts a panel off the page. On a dark page a shadow alone is hard to see, so the
+     panel is also lit from above: a bright top edge and a faint tint that fades downwards. */
+  --raise: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 32px -12px rgba(0, 0, 0, 0.6);
+  --sheen: linear-gradient(180deg, rgba(146, 200, 230, 0.07), transparent 9rem);
+
   --syn-keyword: #82aeea;
   --syn-type: #c79bf0;
   --syn-string: #e9a97c;
@@ -80,6 +85,9 @@ html { font-size: clamp(100%, calc(100% + (100vw - 100rem) * 0.0041667), 150%); 
   --warning: #8f5308;
   --warning-dim: rgba(143, 83, 8, 0.08);
 
+  --raise: 0 1px 2px rgba(15, 30, 51, 0.06), 0 14px 28px -10px rgba(15, 30, 51, 0.16);
+  --sheen: none;
+
   --syn-keyword: #2b54a3;
   --syn-type: #7a3e9d;
   --syn-string: #a3341f;
@@ -111,6 +119,11 @@ html { font-size: clamp(100%, calc(100% + (100vw - 100rem) * 0.0041667), 150%); 
   --color-warning-dim: var(--warning-dim);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* In the components layer, so a utility such as hover:shadow-… still wins. */
+@layer components {
+  .raised { box-shadow: var(--raise); background-image: var(--sheen); }
 }
 
 body {

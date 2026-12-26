@@ -43,10 +43,21 @@ export function gmailComposeUrl(mailto: string): string {
   return `https://mail.google.com/mail/?${q}`;
 }
 
-export const FOOTER_LINKS: { page?: SitePage; href: string; label: string }[] = [
-  ...NAV_LINKS,
-  { page: "privacy", href: "/privacy", label: "Privacy" },
-  { page: "terms", href: "/terms", label: "Terms" },
-  { page: "supported", href: "/supported", label: "Supported C++" },
-  { href: EXTENSION_HREF, label: "VS Code extension" },
+interface FooterLink { page?: SitePage; href: string; label: string }
+/** The footer's columns. */
+export const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
+  { title: "Product", links: [
+    { page: "learn", href: "/learn", label: "Learn" },
+    { page: "editor", href: "/editor", label: "Editor" },
+    { page: "supported", href: "/supported", label: "Supported C++" },
+  ] },
+  { title: "Help", links: [
+    { page: "faq", href: "/faq", label: "FAQ" },
+    { href: gmailComposeUrl(supportMailto("HeapHop support")), label: "Email support" },
+  ] },
+  { title: "HeapHop", links: [
+    { page: "about", href: "/about", label: "About" },
+    { page: "privacy", href: "/privacy", label: "Privacy" },
+    { page: "terms", href: "/terms", label: "Terms" },
+  ] },
 ];
