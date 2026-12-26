@@ -44,10 +44,17 @@ export function bucketKey(secret: string, rule: string, who: string): string {
   return createHmac("sha256", secret).update(`${rule}\u0000${who}`).digest("hex");
 }
 
-/** The visitor's IP as Vercel reports it (the first x-forwarded-for entry). */
+/**
+ * The visitor's IP. Prefer the headers Vercel's edge sets itself (`x-vercel-forwarded-for`, then
+ * `x-real-ip`) over `x-forwarded-for`, whose left-most entry a client can set. This keeps the
+ * per-IP rate-limit buckets keyed on an address the platform vouches for, not one the caller can
+ * rotate. `x-forwarded-for` stays as a last resort for non-Vercel/local runs.
+ */
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+  return (h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") ?? "").trim()
+    || (h.get("x-forwarded-for") ?? "").split(",")[0].trim()
+    || "unknown";
 }
 
 /** True if this attempt is allowed. Fails closed if configuration or the signed endpoint is unavailable. */
