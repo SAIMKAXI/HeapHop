@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
 import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
 import { useUnsavedWarning } from "@/ui/site/use-unsaved-warning";
-import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { panel, validatedField } from "@/ui/styles";
 
 const labelClass = "mb-1.5 block text-sm font-semibold";
@@ -29,14 +28,10 @@ export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: Teache
   }));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background" data-teacher-lesson-editor>
-      <AppHeader current="teacher" />
-      <TeacherNav current={lesson ? undefined : "lesson"} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:py-12">
-        <a href="/teacher" className="text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← My Lessons</a>
+    <TeacherShell current="lessons" width="max-w-4xl" data-teacher-lesson-editor>
+        <a href="/teacher/lessons" className="text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← Lessons</a>
         <header className="mt-5 mb-7">
-          <p className="text-sm font-semibold tracking-wide text-accent">{shared ? "SHARED LESSON" : "PRIVATE LESSON DRAFT"}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{shared ? "Edit shared lesson" : lesson ? "Edit lesson draft" : "Create a lesson draft"}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{shared ? "Edit shared lesson" : lesson ? "Edit lesson draft" : "Create a lesson draft"}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground" data-lesson-audience>
             {shared ? <>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> can open this lesson. They see your changes as soon as you save.</>
               : "Drafts are private to your teacher account. They are not added to the student Learn library or shared with another teacher."}
@@ -94,12 +89,11 @@ export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: Teache
               {lesson && (edited
                 ? <button type="submit" name="then" value="preview" data-preview-lesson disabled={pending} className={`${previewButton} disabled:cursor-wait disabled:opacity-50`}>Save and preview</button>
                 : <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className={previewButton}>{shared ? "Preview lesson" : "Preview draft"}</a>)}
-              <a href="/teacher" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
+              <a href="/teacher/lessons" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
               <span className="text-xs text-muted-foreground">{shared ? "Only you can edit or delete this lesson." : "Only you can view, edit or delete this draft."}</span>
             </div>
           </form>
         </section>
-      </main>
-    </div>
+      </TeacherShell>
   );
 }

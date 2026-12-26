@@ -10,6 +10,7 @@ async function signedInPage(who) {
   const context = await env.browser().createBrowserContext();
   await logIn(context, env.origin(), who);
   const page = await context.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   return { context, page };
@@ -29,7 +30,7 @@ test("a teacher can create a private draft from My Lessons", async () => {
   await page.type('textarea[name="checkpointText"]', "Notice the start of main.");
   await page.type('input[name="checkpointPredict"]', "head");
   await Promise.all([
-    page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }),
+    page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }),
     page.click("[data-save-lesson]"),
   ]);
   await page.waitForSelector("[data-teacher-lesson]");
@@ -37,7 +38,7 @@ test("a teacher can create a private draft from My Lessons", async () => {
   assert.ok(lessonId);
   const text = await page.$eval("[data-teacher-lesson]", (el) => el.textContent ?? "");
   assert.match(text, /My private linked-list lesson/);
-  assert.match(text, /Private draft/);
+  assert.match(text, /Private/);
   assert.deepEqual(page.errors, []);
   await context.close();
 });
@@ -45,7 +46,7 @@ test("a teacher can create a private draft from My Lessons", async () => {
 test("a second teacher cannot list or open another teacher's draft", async () => {
   assert.ok(lessonId, "the first test created the private draft");
   const { context, page } = await signedInPage(TEACHER_TWO);
-  const response = await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  const response = await page.goto(env.origin() + "/teacher/lessons", { waitUntil: "load" });
   assert.equal(response?.status(), 200);
   assert.equal(await page.$("[data-teacher-lesson]"), null);
   const denied = await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
@@ -64,6 +65,8 @@ test("a second teacher cannot list or open another teacher's draft", async () =>
     const denied = await signedInPage(account);
     for (const path of [
       "/teacher",
+      "/teacher/lessons",
+      "/teacher/materials",
       "/teacher/lessons/new",
       "/teacher/lessons/" + lessonId + "/edit",
       "/teacher/lessons/" + lessonId + "/preview",
@@ -100,7 +103,7 @@ test("the owner can edit and delete their private draft", async () => {
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await Promise.all([
-    page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }),
+    page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }),
     page.click("[data-save-lesson]"),
   ]);
   await page.waitForSelector(`[data-teacher-lesson="${lessonId}"]`);
@@ -112,7 +115,8 @@ test("the owner can edit and delete their private draft", async () => {
   await page.waitForSelector('[data-teacher-preview-status="ready"]', { timeout: 20000 });
   assert.match(await page.$eval("[data-teacher-preview-report]", (el) => el.textContent ?? ""), /1\/1 checkpoints placed/);
   await page.waitForSelector("[data-lesson-card]");
-  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await page.goto(env.origin() + "/teacher/lessons", { waitUntil: "load" });
+  await page.click(`[data-teacher-lesson="${lessonId}"] [data-more-menu] > summary`);
   await page.click(`[data-delete-lesson="${lessonId}"] summary`);
   await page.click(`[data-delete-lesson="${lessonId}"] button[type=submit]`);
   await page.waitForFunction(() => /Lesson deleted/.test(document.querySelector("[data-banner]")?.textContent ?? ""), { timeout: 15000 });
@@ -138,7 +142,7 @@ test("a typed lesson starts at the program's beginning and shows each checkpoint
     await (await rows.at(-1).$('input[name="checkpointLine"]')).type(line);
     await (await rows.at(-1).$('textarea[name="checkpointText"]')).type(text);
   }
-  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }), page.click("[data-save-lesson]")]);
+  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }), page.click("[data-save-lesson]")]);
   const id = await page.$eval("[data-teacher-lesson]", (el) => el.getAttribute("data-teacher-lesson"));
   await page.goto(env.origin() + `/teacher/lessons/${id}/preview`, { waitUntil: "load" });
   await page.waitForSelector("[data-lesson-card]", { timeout: 20000 });
@@ -203,7 +207,7 @@ test("unsaved lesson changes survive a preview, and leaving with them asks first
   // Choosing to leave leaves.
   answer = "accept";
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-back-to-lessons]")]);
-  assert.equal(await path(), "/teacher");
+  assert.equal(await path(), "/teacher/lessons");
   assert.deepEqual(page.errors, []);
   await context.close();
 });
@@ -229,22 +233,35 @@ test("a refused save keeps the chosen topic, every time", async () => {
   await refused("graphs");
   await page.$eval('input[name="checkpointLine"]', (el) => el.select());
   await page.type('input[name="checkpointLine"]', "4");
-  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 }), page.click("[data-save-lesson]")]);
+  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }), page.click("[data-save-lesson]")]);
   await page.waitForSelector("[data-teacher-lesson]");
   assert.match(await page.$eval("[data-teacher-lesson]", (el) => el.textContent ?? ""), /Topic stays[\s\S]*Graphs/);
   assert.deepEqual(page.errors, []);
   await context.close();
 });
 
-test("on a phone, a lesson's text has the full width and its delete box stays on the screen", async () => {
+test("on a phone, a lesson's text has most of the width and its menus stay on the screen", async () => {
   await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "A lesson with a fairly long title for a phone", summary: "Its summary should not be squeezed." });
   const { context, page } = await signedInPage(TEACHER);
   await page.setViewport({ width: 375, height: 800 });
-  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
-  const { row, text } = await page.$eval("[data-teacher-lesson]", (el) => ({ row: el.clientWidth, text: el.querySelector("h3").closest(".min-w-0").clientWidth }));
-  assert.ok(text >= row * 0.9, `the text is ${text}px wide in a ${row}px row`);
-  await page.click("[data-delete-lesson] summary");
-  const box = await page.$eval("[data-delete-lesson] form", (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
-  assert.ok(box.left >= 0 && box.right <= 375, JSON.stringify(box));
+  await page.goto(env.origin() + "/teacher/lessons", { waitUntil: "load" });
+  const { row, text } = await page.$eval("[data-teacher-lesson]", (el) => ({ row: el.clientWidth, text: el.querySelector("h2").closest(".min-w-0").clientWidth }));
+  assert.ok(text >= row * 0.65, `the text is ${text}px wide in a ${row}px row`);
+  for (const menu of ["[data-share-menu]", "[data-more-menu]"]) {
+    await page.click(`${menu} > summary`);
+    if (menu === "[data-more-menu]") await page.click("[data-delete-lesson] summary");
+    const box = await page.$eval(`${menu} > div`, (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+    assert.ok(box.left >= 0 && box.right <= 375, `${menu} ${JSON.stringify(box)}`);
+    // Scrolled to the end, the whole menu is above the bar at the bottom.
+    const [end, bar] = await page.evaluate((m) => { scrollTo(0, document.documentElement.scrollHeight); return [document.querySelector(`${m} > div`).getBoundingClientRect().bottom, document.querySelector("[data-teacher-bottom-nav]").getBoundingClientRect().top]; }, menu);
+    assert.ok(end <= bar, `${menu} ends at ${end}, the bar starts at ${bar}`);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.click("h1");
+  }
+  // No teacher page is wider than the phone.
+  for (const path of ["/teacher", "/teacher/lessons", "/teacher/materials", "/teacher/classroom", "/teacher/lessons/new", "/teacher/materials/new"]) {
+    await page.goto(env.origin() + path, { waitUntil: "load" });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} fits the screen`);
+  }
   await context.close();
 });

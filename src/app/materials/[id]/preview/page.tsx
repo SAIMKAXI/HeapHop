@@ -25,7 +25,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
   const material = await materialById(id);
   if (!material) notFound();
 
-  const back = viewer.role === "teacher" ? { href: "/teacher", label: "Teacher workspace" } : { href: "/classroom", label: "Classroom" };
+  const back = viewer.role === "teacher" ? { href: "/teacher/materials", label: "Files" } : { href: "/classroom", label: "Classroom" };
   const isPdf = material.mime_type === "application/pdf";
   const isDocx = material.mime_type === DOCX;
   const isCpp = !isPdf && !isDocx;

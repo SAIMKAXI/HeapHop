@@ -101,11 +101,11 @@ export async function finishMaterialUpload(fields: UploadFields & { materialId: 
     console.warn("[teacher] material-upload: " + (error as Error).name);
     return { error: UPLOAD_BROKEN };
   }
-  revalidatePath("/teacher");
+  revalidatePath("/teacher/materials");
   revalidatePath("/teacher/classroom");
   revalidatePath("/learn");
   revalidatePath("/classroom");
-  return { ok: true, next: withNotice("/teacher", "uploaded") };
+  return { ok: true, next: withNotice("/teacher/materials", "uploaded") };
 }
 
 /** Changes a file's title, description and Learn module. The file itself stays as it was uploaded. */
@@ -131,36 +131,36 @@ export async function updateTeacherMaterial(_previous: MaterialEditState, form: 
     console.warn("[teacher] material-update: " + (error as Error).name);
     return failed;
   }
-  revalidatePath("/teacher");
+  revalidatePath("/teacher/materials");
   revalidatePath("/teacher/classroom");
   revalidatePath("/learn");
   revalidatePath("/classroom");
-  redirect(withNotice("/teacher", "updatedMaterial"));
+  redirect(withNotice("/teacher/materials", "updatedMaterial"));
 }
 
 export async function deleteTeacherMaterial(form: FormData): Promise<void> {
   const viewer = await requireViewer("/teacher");
   if (viewer.role !== "teacher") redirect("/teacher");
   const materialId = form.get("materialId");
-  if (!isUuid(materialId)) redirect(withNotice("/teacher", "error:failed"));
+  if (!isUuid(materialId)) redirect(withNotice("/teacher/materials", "error:failed"));
 
   try {
-    if (!(await allow("teacherDeleteMaterial", viewer.id))) redirect(withNotice("/teacher", "error:deleteRate"));
+    if (!(await allow("teacherDeleteMaterial", viewer.id))) redirect(withNotice("/teacher/materials", "error:deleteRate"));
     const supabase = await serverSupabase();
     const { data: material, error: readError } = await supabase.from("teacher_materials")
       .select("id, storage_path").eq("id", materialId).eq("teacher_id", viewer.id).maybeSingle();
     if (readError) {
       console.warn("[teacher] material-delete-read: " + (readError.code ?? "error"));
-      redirect(withNotice("/teacher", "error:deleteFailed"));
+      redirect(withNotice("/teacher/materials", "error:deleteFailed"));
     }
     // Already deleted (another tab, or a second click): nothing to do, and the page shows the list as it is now.
-    if (!material) redirect(withNotice("/teacher", "error:deleteGone"));
+    if (!material) redirect(withNotice("/teacher/materials", "error:deleteGone"));
 
     const { data: deleted, error: deleteError } = await supabase.from("teacher_materials")
       .delete().eq("id", materialId).eq("teacher_id", viewer.id).select("id").maybeSingle();
     if (deleteError || !deleted) {
       console.warn("[teacher] material-delete: " + (deleteError?.code ?? "no row deleted"));
-      redirect(withNotice("/teacher", "error:deleteFailed"));
+      redirect(withNotice("/teacher/materials", "error:deleteFailed"));
     }
 
     const { data: removed, error: storageError } = await supabase.storage.from("teacher-materials").remove([material.storage_path]);
@@ -170,12 +170,12 @@ export async function deleteTeacherMaterial(form: FormData): Promise<void> {
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
     console.warn("[teacher] material-delete: " + (error as Error).name);
-    redirect(withNotice("/teacher", "error:deleteFailed"));
+    redirect(withNotice("/teacher/materials", "error:deleteFailed"));
   }
 
-  revalidatePath("/teacher");
+  revalidatePath("/teacher/materials");
   revalidatePath("/teacher/classroom");
   revalidatePath("/learn");
   revalidatePath("/classroom");
-  redirect(withNotice("/teacher", "deletedMaterial"));
+  redirect(withNotice("/teacher/materials", "deletedMaterial"));
 }

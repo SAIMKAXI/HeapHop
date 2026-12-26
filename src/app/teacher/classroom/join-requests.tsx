@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { InPlaceForm } from "@/app/_parts/in-place";
 import type { ClassroomRequest } from "@/core/classrooms";
-import { approveJoinRequests, decideJoinRequest } from "@/server/actions/teacher-classroom";
+import { approveJoinRequests } from "@/server/actions/teacher-classroom";
 import { LocalDate } from "@/ui/site/local-time";
 import { SubmitButton } from "@/ui/site/submit-button";
-import { card, primaryButton, secondaryButton } from "@/ui/styles";
+import { card, primaryButton } from "@/ui/styles";
+import { DecideRequest } from "./decide-request";
 
 const tick = "size-5 shrink-0 accent-[var(--accent)]";
 
@@ -20,15 +21,6 @@ export function JoinRequests({ classroomId, requests }: { classroomId: string; r
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  const decide = (r: ClassroomRequest, approve: boolean) => (
-    <InPlaceForm action={decideJoinRequest}>
-      <input type="hidden" name="classroomId" value={classroomId} />
-      <input type="hidden" name="studentId" value={r.student_id} />
-      <input type="hidden" name="approve" value={approve ? "1" : "0"} />
-      {approve ? <SubmitButton className={secondaryButton} aria-label={`Approve ${r.full_name}`} data-approve-request>Approve</SubmitButton>
-        : <SubmitButton className={secondaryButton} aria-label={`Reject ${r.full_name}`} data-reject-request>Reject</SubmitButton>}
-    </InPlaceForm>
-  );
 
   return <section id="requests" className={card} data-join-requests>
     <h2 className="font-bold">Join requests <span className="font-normal text-muted-foreground">({requests.length})</span></h2>
@@ -53,7 +45,7 @@ export function JoinRequests({ classroomId, requests }: { classroomId: string; r
             <span className="min-w-0"><span className="block font-semibold">{r.full_name}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">{r.university} · Requested <LocalDate iso={r.requested_at} /></span></span>
           </label>
-          <div className="flex gap-2">{decide(r, true)}{decide(r, false)}</div>
+          <DecideRequest classroomId={classroomId} request={r} />
         </li>)}</ul>
     </>}
   </section>;

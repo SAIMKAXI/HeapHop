@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pendingRequestCount } from "@/core/classrooms";
 import { teacherClassrooms } from "@/server/queries/classrooms";
 import { requireViewer } from "@/server/session";
-import { PendingRequests } from "@/ui/teacher/pending-requests";
+import { TeacherNavData } from "@/ui/teacher/teacher-nav-data";
 
 export const metadata: Metadata = {
   title: "Teacher workspace",
@@ -13,5 +12,7 @@ export const metadata: Metadata = {
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer("/teacher");
   if (viewer.role !== "teacher") notFound();
-  return <PendingRequests count={pendingRequestCount(await teacherClassrooms() ?? [])}>{children}</PendingRequests>;
+  const classrooms = (await teacherClassrooms() ?? []).filter((c) => !c.archived_at)
+    .map((c) => ({ id: c.classroom_id, name: c.name, pending: Number(c.pending_count ?? 0) }));
+  return <TeacherNavData classrooms={classrooms}>{children}</TeacherNavData>;
 }

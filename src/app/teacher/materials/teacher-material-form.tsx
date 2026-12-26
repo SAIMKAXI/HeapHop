@@ -3,11 +3,10 @@
 // a one-time link (see prepareMaterialUpload), with a progress bar, then the server checks it.
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
 import { finishMaterialUpload, prepareMaterialUpload, type UploadFinish, type UploadStart } from "@/server/actions/teacher-materials";
-import { TeacherNav } from "@/ui/teacher/teacher-nav";
+import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { card, field } from "@/ui/styles";
 import { MaterialDetailsFields } from "./material-details-fields";
 
@@ -54,18 +53,14 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
     setPhase({ kind: "saving" });
     const done: UploadFinish = await finishMaterialUpload({ ...fields, materialId: start.materialId }).catch(() => ({ error: "The file was sent but could not be checked. Try again." }));
     if (!done.ok) return setPhase({ kind: "error", message: done.error ?? "The upload could not be completed." });
-    router.push(done.next ?? "/teacher");
+    router.push(done.next ?? "/teacher/materials");
     router.refresh();
   }
 
-  return <div className="flex min-h-dvh flex-col bg-background">
-    <AppHeader current="teacher" />
-    <TeacherNav current="upload" />
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
-      <a href="/teacher" className="text-sm text-muted-foreground hover:text-accent">← Teacher workspace</a>
+  return <TeacherShell current="files" width="max-w-2xl">
+      <a href="/teacher/materials" className="text-sm text-muted-foreground hover:text-accent">← Files</a>
       <header className="mb-7 mt-5">
-        <p className="text-sm font-semibold tracking-wide text-accent">PRIVATE TEACHING MATERIALS</p>
-        <h1 className="mt-2 text-3xl font-bold">Upload a material</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">Add a lab manual, reading or C++ example to your private library. Sharing is a separate step.</p>
       </header>
       {phase.kind === "error" && <div data-upload-error><Banner kind="error">{phase.message}</Banner></div>}
@@ -91,9 +86,8 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={button} disabled={busy}>{busy ? "Uploading…" : "Upload privately"}</button>
-          <a href="/teacher" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Cancel</a>
+          <a href="/teacher/materials" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Cancel</a>
         </div>
       </form>
-    </main>
-  </div>;
+    </TeacherShell>;
 }

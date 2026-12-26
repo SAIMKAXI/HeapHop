@@ -17,6 +17,15 @@ export const dangerButton = "inline-flex min-h-9 items-center rounded-full borde
 /** Confirms it. */
 export const confirmDangerButton = "inline-flex min-h-9 w-full items-center justify-center rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90";
 
+/** An action shown only as an icon, for a row's "More" button. It needs an aria-label. */
+export const iconButton = "inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-card-border text-muted-foreground hover:border-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:size-9";
+
+/** A box that opens over the page from a button (see Popover). Add its place, width and border colour.
+    The empty space after it lets the page scroll far enough to clear a bar fixed to the bottom. */
+export const floatingBox = "absolute z-20 rounded-xl border-2 bg-card shadow-xl after:pointer-events-none after:absolute after:left-0 after:top-full after:h-(--notice-bottom,0px) after:w-px";
+/** One line of a menu inside a floating box. */
+export const menuItem = "flex min-h-11 w-full cursor-pointer list-none items-center gap-2.5 rounded-lg px-3 text-left text-sm text-foreground transition-colors hover:bg-card-border/50 focus-visible:bg-card-border/50 focus-visible:outline-none lg:min-h-9";
+
 /** A text input, select or textarea. */
 export const field = "w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent";
 /** A field that turns red when its value is refused (aria-invalid). */
