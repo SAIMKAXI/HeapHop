@@ -607,6 +607,7 @@ export function startFakeSupabase() {
           : [...teacherLessons.values()].filter((row) => lessonShares.some((x) => x.lesson_id === row.id && studentIn(x.classroom_id)));
         if (idEq) rows = rows.filter((row) => row.id === idEq);
         if (url.searchParams.get("order") === "updated_at.desc") rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        if (url.searchParams.has("limit")) rows = rows.slice(0, Number(url.searchParams.get("limit")));
         return respond(rows);
       }
 

@@ -20,6 +20,8 @@ const classroomPath = (id: string) => `/teacher/classroom/${id}`;
 function refreshClassroomPages(id?: string) {
   revalidatePath("/teacher");
   revalidatePath("/teacher/classroom");
+  revalidatePath("/teacher/lessons");
+  revalidatePath("/teacher/materials");
   if (id) revalidatePath(classroomPath(id));
   revalidatePath("/classroom");
   revalidatePath("/learn");

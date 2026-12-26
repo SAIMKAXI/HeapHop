@@ -23,7 +23,7 @@ export function InPlaceNotices({ children, okMs = 8000 }: { children: ReactNode;
     <Announce value={announce}>
       {children}
       {shown && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" data-in-place-notice>
+        <div className="pointer-events-none fixed inset-x-0 bottom-[var(--notice-bottom,1rem)] z-50 flex justify-[var(--notice-side,center)] px-4 sm:px-8" data-in-place-notice>
           <div key={shown.id} className="pointer-events-auto flex max-w-xl items-start gap-2 rounded-xl border border-card-border bg-card p-2 shadow-2xl [&>p]:mb-0">
             <Banner kind={shown.notice.kind}>{shown.notice.text}</Banner>
             <button type="button" aria-label="Close message" onClick={() => setShown(null)}

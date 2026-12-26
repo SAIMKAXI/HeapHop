@@ -55,6 +55,9 @@ export interface TeacherLessonRecord {
   updated_at: string;
 }
 
+/** A lesson as a row in a list: without its program, and with only the number of checkpoints. */
+export type TeacherLessonSummary = Pick<TeacherLessonRecord, "id" | "title" | "summary" | "topic" | "updated_at"> & { checkpoints: number };
+
 export interface TeacherLessonDraftValues {
   title: string;
   summary: string;
@@ -77,6 +80,10 @@ export interface TeacherLessonDraftInput extends Omit<TeacherLessonDraftValues, 
   topic: TeacherLessonTopic;
   checkpoints: TeacherLessonCheckpoint[];
 }
+
+const MAX_TITLE = 120;
+/** The title of a lesson's copy, still short enough to save. */
+export const copyTitle = (title: string) => `Copy of ${title}`.slice(0, MAX_TITLE).trimEnd();
 
 const TOPICS = new Set<string>(TEACHER_LESSON_TOPICS.map((topic) => topic.value));
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
@@ -190,7 +197,7 @@ export function validateTeacherLessonDraft(form: FormLike): {
   values.checkpoints = checkpointDrafts;
 
   if (title.length < 2) fields.title = "Enter a lesson title.";
-  else if (title.length > 120) fields.title = "Keep the title under 120 characters.";
+  else if (title.length > MAX_TITLE) fields.title = `Keep the title under ${MAX_TITLE} characters.`;
   else if (CONTROL.test(title)) fields.title = "The title contains unsupported control characters.";
 
   if (summary.length > 500) fields.summary = "Keep the summary under 500 characters.";

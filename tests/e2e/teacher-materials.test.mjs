@@ -9,6 +9,7 @@ async function signedInPage(who) {
   const context = await env.browser().createBrowserContext();
   await logIn(context, env.origin(), who);
   const page = await context.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   return { context, page };
@@ -52,13 +53,14 @@ test("a teacher uploads a private .cpp file and deletes it: it leaves the list a
   writeFileSync(file, "#include <iostream>\nint main() { return 0; }\n");
   await chooser.accept([file]);
   await page.click("[data-teacher-material-form] button[type=submit]");
-  await page.waitForFunction(() => location.pathname === "/teacher" && document.querySelector("[data-teacher-material]"), { timeout: 20000 });
+  await page.waitForFunction(() => location.pathname === "/teacher/materials" && document.querySelector("[data-teacher-material]"), { timeout: 20000 });
   const row = await page.$("[data-teacher-material]");
   assert.ok(row, "the uploaded file is listed");
   assert.match(await row.evaluate((el) => el.textContent ?? ""), /Private stack example[\s\S]*Private/);
   const before = await (await fetch(env.supabase().origin + "/__test/storage")).json();
   assert.equal(before.objects.length, 1);
 
+  await page.click("[data-teacher-material] [data-more-menu] > summary");
   await page.click("[data-teacher-material] [data-delete-material-confirm] summary");
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-teacher-material] [data-delete-material]")]);
   assert.equal(await page.$("[data-teacher-material]"), null, "the file is gone from the list");
@@ -117,7 +119,7 @@ async function upload(page, title, fileName, contents) {
   const [chooser] = await Promise.all([page.waitForFileChooser(), page.click("#material-file")]);
   await chooser.accept([file]);
   await page.click("[data-teacher-material-form] button[type=submit]");
-  await page.waitForFunction((t) => location.pathname === "/teacher" && document.body.textContent.includes(t), { timeout: 20000 }, title);
+  await page.waitForFunction((t) => location.pathname === "/teacher/materials" && document.body.textContent.includes(t), { timeout: 20000 }, title);
   return page.$eval(`[data-teacher-material]`, (el) => el.getAttribute("data-teacher-material"));
 }
 
@@ -149,7 +151,7 @@ test("a C++ file is shown as code, and its button opens it in the editor as one 
   const { context, page } = await signedInPage(TEACHER);
   const code = "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << 42 << endl;\n    return 0;\n}\n";
   const id = await upload(page, "Answer program", "answer.cpp", code);
-  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await page.goto(env.origin() + "/teacher/materials", { waitUntil: "load" });
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`[data-teacher-material="${id}"] [data-open-material-preview]`)]);
   assert.equal(await page.$eval("[data-code-text]", (el) => el.textContent), code);
   await page.click("[data-open-in-editor]");
@@ -164,7 +166,7 @@ test("a C++ file is shown as code, and its button opens it in the editor as one 
   await new Promise((resolve) => setTimeout(resolve, 1000));
   assert.equal(await page.evaluate(() => location.pathname), `/materials/${id}/preview`);
   await page.goBack();
-  await page.waitForFunction(() => location.pathname === "/teacher", { timeout: 15000 });
+  await page.waitForFunction(() => location.pathname === "/teacher/materials", { timeout: 15000 });
 
   // Opening it again reuses the same program instead of making copies.
   await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
@@ -180,13 +182,14 @@ test("after a file is deleted in one tab, another open tab drops it without a re
   const { context, page } = await signedInPage(TEACHER);
   const id = await upload(page, "Twice open", "twice.cpp", "int main() { return 0; }\n");
   const other = await context.newPage();
-  await other.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await other.goto(env.origin() + "/teacher/materials", { waitUntil: "load" });
   await other.evaluate(() => { window.__sameDocument = true; });
   const row = `[data-teacher-material="${id}"]`;
   assert.ok(await other.$(row));
 
   await page.bringToFront();
-  await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
+  await page.goto(env.origin() + "/teacher/materials", { waitUntil: "load" });
+  await page.click(`${row} [data-more-menu] > summary`);
   await page.click(`${row} [data-delete-material-confirm] summary`);
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`${row} [data-delete-material]`)]);
   assert.match(await page.$eval("[data-banner=ok]", (el) => el.textContent ?? ""), /Material deleted/);

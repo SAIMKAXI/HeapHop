@@ -15,18 +15,23 @@ async function signedInPage(who) {
   return { context, page };
 }
 
-test("an active teacher can open the private workspace and sees a separate My Lessons area", async () => {
+test("an active teacher can open the private workspace and sees Home with a sidebar to every part", async () => {
   const { context, page } = await signedInPage(TEACHER);
   const response = await page.goto(env.origin() + "/teacher", { waitUntil: "load" });
   assert.equal(response?.status(), 200);
   await page.waitForSelector("[data-teacher-workspace]");
   assert.match(await page.$eval("h1", (el) => el.textContent ?? ""), /Welcome, Test/);
-  assert.equal(await page.$eval("[data-my-lessons] h2", (el) => el.textContent?.trim()), "My lessons");
-  assert.match(await page.$eval("[data-my-lessons]", (el) => el.textContent ?? ""), /No lessons yet/);
-  // One row of icon tabs reaches every part of the workspace.
-  assert.deepEqual(await page.$$eval("[data-teacher-nav-item]", (items) => items.map((a) => a.textContent)), ["Workspace", "Classrooms", "New lesson", "Upload file"]);
-  assert.equal(await page.$eval("[data-teacher-nav-item][aria-current=page]", (a) => a.getAttribute("data-teacher-nav-item")), "workspace");
-  assert.equal(await page.$$eval("[data-workspace-stat]", (cards) => cards.length), 4);
+  assert.match(await page.$eval("[data-waiting-summary]", (el) => el.textContent ?? ""), /No one is waiting/);
+  assert.match(await page.$eval("[data-no-lessons]", (el) => el.textContent ?? ""), /No lessons yet/);
+  assert.equal((await page.$$("[data-home-classroom]")).length, 1);
+  // The sidebar on a wide screen and the bar at the bottom of a phone reach the same places.
+  for (const [width, item, hidden] of [[1280, "teacher-nav-item", "[data-teacher-bottom-nav]"], [390, "bottom-nav-item", "[data-teacher-sidebar]"]]) {
+    await page.setViewport({ width, height: 800 });
+    assert.deepEqual(await page.$$eval(`[data-${item}]`, (items, name) => items.map((a) => a.getAttribute(`data-${name}`)), item), ["home", "lessons", "files", "classrooms"]);
+    assert.equal(await page.$eval(`[data-${item}][aria-current=page]`, (a, name) => a.getAttribute(`data-${name}`), item), "home");
+    assert.ok(await page.$eval(`[data-${item}]`, (a) => a.getBoundingClientRect().height >= 40), `the links show at ${width}px`);
+    assert.equal(await page.$eval(hidden, (el) => getComputedStyle(el).display), "none", `only one navigation at ${width}px`);
+  }
 
   await page.click("[data-profile-button]");
   await page.waitForSelector("[data-teacher-portal-link]");
@@ -38,6 +43,34 @@ test("an active teacher can open the private workspace and sees a separate My Le
   await page.waitForSelector("[data-teaching-library]");
   assert.equal(await page.$eval("[data-teaching-library] h2", (el) => el.textContent), "My teaching materials");
   assert.match(await page.$eval("[data-teaching-library]", (el) => el.textContent ?? ""), /Upload your first file/);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+test("the library is searched and filtered on the page, and a lesson can be duplicated", async () => {
+  for (const [title, summary] of [["Walk a list", "Follow next"], ["AVL rotation", "Balance a tree"]]) await env.supabase().addLesson({ teacherEmail: TEACHER.email, title, summary });
+  const { context, page } = await signedInPage(TEACHER);
+  const titles = () => page.$$eval("[data-teacher-lesson] h2", (all) => all.map((h) => h.textContent).sort());
+  await page.goto(env.origin() + "/teacher/lessons", { waitUntil: "load" });
+  assert.deepEqual(await titles(), ["AVL rotation", "Walk a list"]);
+  await page.type("[data-library-search]", "TREE");
+  assert.deepEqual(await titles(), ["AVL rotation"]);
+  await page.type("[data-library-search]", " nothing");
+  await page.waitForSelector("[data-library-empty]");
+  await page.click("[data-library-empty] button");
+  assert.equal((await titles()).length, 2);
+  await page.click("[aria-label=Sharing] button:nth-child(2)");
+  assert.deepEqual(await titles(), [], "nothing is shared yet");
+  await page.click("[aria-label=Sharing] button:nth-child(1)");
+
+  await page.type("[data-library-search]", "walk");
+  await page.click("[data-more-menu] summary");
+  await page.click("[data-duplicate-lesson]");
+  await page.waitForSelector("[data-teacher-lesson-editor]", { timeout: 15000 });
+  assert.equal(await page.$eval("#lesson-title", (el) => el.value), "Copy of Walk a list");
+  assert.equal(await page.$eval("#lesson-summary", (el) => el.value), "Follow next");
+  await page.goto(env.origin() + "/teacher/lessons", { waitUntil: "load" });
+  assert.deepEqual(await titles(), ["AVL rotation", "Copy of Walk a list", "Walk a list"]);
   assert.deepEqual(page.errors, []);
   await context.close();
 });

@@ -161,6 +161,11 @@ code, pre, .font-mono, textarea {
   animation: fade-in 0.3s ease-out;
 }
 
+/* The teacher pages have a bar fixed to the bottom below the lg width: keep what is focused above it. */
+@media (width < 64rem) {
+  html:has([data-teacher-bottom-nav]) { scroll-padding-bottom: 5rem; }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

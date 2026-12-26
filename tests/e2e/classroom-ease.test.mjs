@@ -12,6 +12,7 @@ async function signedInPage(who) {
   const context = await env.browser().createBrowserContext();
   await logIn(context, env.origin(), who);
   const page = await context.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") page.errors.push(message.text()); });
@@ -26,7 +27,7 @@ const room = async (page) => {
 };
 
 test("after login a teacher lands on the workspace and a student on Learn; both have their own link in the menu", async () => {
-  for (const [who, home, href, label] of [[TEACHER, "/teacher", "/teacher", "Workspace"], [STUDENT, "/learn", "/classroom", "Classroom"]]) {
+  for (const [who, home, href, label] of [[TEACHER, "/teacher", "/teacher", "Home"], [STUDENT, "/learn", "/classroom", "Classroom"]]) {
     const context = await env.browser().createBrowserContext();
     const page = await context.newPage();
     await page.setViewport({ width: 390, height: 844 });
@@ -40,7 +41,7 @@ test("after login a teacher lands on the workspace and a student on Learn; both 
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`nav[aria-label='Site menu'] a[href='${href}']`)]);
     assert.equal(new URL(page.url()).pathname, href);
     await page.setViewport({ width: 1280, height: 800 });
-    assert.equal(await text(page, "nav[aria-label='Site'] [aria-current=page]"), label);
+    assert.equal(await text(page, who === TEACHER ? "[data-teacher-nav-item][aria-current=page]" : "nav[aria-label='Site'] [aria-current=page]"), label);
     await context.close();
   }
   // A page that was asked for still wins.
@@ -92,10 +93,17 @@ test("the join link fills in the code after login, and the teacher approves a cl
   }
 
   // The number waiting shows on every teacher page.
-  for (const path of ["/teacher", "/teacher/classroom", "/teacher/lessons/new", "/teacher/materials/new", url]) {
+  for (const path of ["/teacher", "/teacher/lessons", "/teacher/materials", "/teacher/classroom", "/teacher/lessons/new", "/teacher/materials/new", url]) {
     await go(teacher.page, path);
     assert.match(await text(teacher.page, "[data-nav-pending]"), /^14/, path);
   }
+
+  // Home lists the first of them, oldest first, and approves from there.
+  await go(teacher.page, "/teacher");
+  assert.match(await text(teacher.page, "[data-waiting-summary]"), /^14 students are waiting/);
+  assert.equal((await teacher.page.$$("[data-home-waiting] [data-join-request]")).length, 8);
+  assert.match(await text(teacher.page, "[data-more-waiting]"), /^6 more students waiting/);
+  await go(teacher.page, url);
 
   // Requests, students and shared items come before the settings.
   const order = await teacher.page.$$eval("main section", (all) => all.map((s) => ["classroomCodeCard", "joinRequests", "classroomMembers", "shareList", "classroomSettings"].find((k) => k in s.dataset)));
@@ -128,12 +136,12 @@ test("the join link fills in the code after login, and the teacher approves a cl
   await teacher.context.close();
 });
 
-test("a lesson is shared from the workspace, which names the classrooms; one that doesn't run warns first", async () => {
+test("a lesson is shared from the Lessons page, which names the classrooms; one that doesn't run warns first", async () => {
   const good = await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "Works" });
   const broken = await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "Broken", code: "int main() { int x = ; return 0; }" });
   const { context, page } = await signedInPage(TEACHER);
   const row = (id) => `[data-teacher-lesson="${id}"]`;
-  await go(page, "/teacher");
+  await go(page, "/teacher/lessons");
   await page.click(`${row(good.id)} [data-share-menu] summary`);
   await page.click(`${row(good.id)} [data-toggle-sharing]`);
   await says(page, /^Shared\. Students in that classroom can open it/);
@@ -146,7 +154,7 @@ test("a lesson is shared from the workspace, which names the classrooms; one tha
   await page.click(`${row(broken.id)} [data-toggle-sharing]`);
   await page.waitForSelector(`${row(broken.id)} [data-share-problems]`, { timeout: 20000 });
   assert.match(await text(page, `${row(broken.id)} [data-share-problems]`), /does not run/);
-  assert.equal(await text(page, `${row(broken.id)} [data-shared-with]`), "Private draft", "not shared yet");
+  assert.equal(await text(page, `${row(broken.id)} [data-shared-with]`), "Private", "not shared yet");
   await page.click(`${row(broken.id)} [data-share-anyway]`);
   await page.waitForFunction((r) => /Shared with/.test(document.querySelector(`${r} [data-shared-with]`)?.textContent ?? ""), { timeout: 15000 }, row(broken.id));
 
@@ -178,6 +186,7 @@ test("a file's title, description and Learn module can be edited without uploadi
   await page.click("[data-teacher-material-form] button[type=submit]");
   await page.waitForSelector("[data-teacher-material]", { timeout: 20000 });
 
+  await page.click("[data-more-menu] > summary");
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-edit-material]")]);
   assert.equal(await page.$eval("#material-title", (el) => el.value), "Wek 1");
   await page.$eval("#material-title", (el) => el.select());
@@ -187,6 +196,7 @@ test("a file's title, description and Learn module can be edited without uploadi
   await page.click("[data-material-edit-form] button[type=submit]");
   await page.waitForFunction(() => /File details saved/.test(document.querySelector("[data-banner]")?.textContent ?? ""), { timeout: 15000 });
   assert.match(await text(page, "[data-teacher-material]"), /Week 1[\s\S]*week1\.cpp[\s\S]*Read first\./);
+  await page.click("[data-more-menu] > summary");
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-edit-material]")]);
   assert.equal(await page.$eval("#material-topic", (el) => el.value), "stacks");
   assert.deepEqual(page.errors, []);

@@ -96,6 +96,8 @@ export type ClassroomSummary = {
 };
 export type ClassroomMember = { student_id: string; full_name: string; university: string; joined_at: string };
 export type ClassroomRequest = { student_id: string; full_name: string; university: string; requested_at: string };
+/** A join request together with the classroom it is for. */
+export type WaitingStudent = ClassroomRequest & { classroom_id: string };
 
 /** What a student sees. */
 export type StudentClassroom = { id: string; name: string; teacherName: string; teacherUniversity: string; archived: boolean };

@@ -210,3 +210,7 @@ export interface TeacherMaterialRecord {
   topic_slug: TeacherMaterialTopic | null;
   created_at: string;
 }
+
+/** A file as a row in a list. */
+export type TeacherMaterialSummary = Pick<TeacherMaterialRecord,
+  "id" | "title" | "description" | "file_name" | "file_extension" | "size_bytes" | "topic_slug" | "created_at">;

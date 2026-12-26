@@ -3,12 +3,19 @@ import { withNotice } from "@/server/notice";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { validateTeacherLessonDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
+import { copyTitle, validateTeacherLessonDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
 import { teacherLesson } from "@/server/queries/lessons";
 import { allow } from "@/server/rate-limit";
 import { requireViewer } from "@/server/session";
 import { serverSupabase } from "@/server/supabase";
 import { isUuid } from "@/server/validate";
+
+const LESSONS = "/teacher/lessons";
+
+function refreshLessonPages() {
+  revalidatePath("/teacher");
+  revalidatePath(LESSONS);
+}
 
 const TOO_MANY = "Too many lesson changes. Please wait and try again.";
 const SAVE_FAILED = "Couldn't save this lesson draft. Check the fields and try again.";
@@ -43,8 +50,8 @@ export async function createTeacherLesson(
     return { error: SAVE_FAILED, values: parsed.values };
   }
 
-  revalidatePath("/teacher");
-  redirect(withNotice("/teacher", "created"));
+  refreshLessonPages();
+  redirect(withNotice(LESSONS, "created"));
 }
 
 export async function updateTeacherLesson(
@@ -85,10 +92,10 @@ export async function updateTeacherLesson(
     return { error: SAVE_FAILED, values: parsed.values };
   }
 
-  revalidatePath("/teacher");
+  refreshLessonPages();
   revalidatePath(`/teacher/lessons/${lessonId}/edit`);
   if (form.get("then") === "preview") redirect(`/teacher/lessons/${lessonId}/preview`);
-  redirect(withNotice("/teacher", "updated"));
+  redirect(withNotice(LESSONS, "updated"));
 }
 
 /** The teacher's saved lesson, for the check their browser makes before sharing it. */
@@ -97,15 +104,49 @@ export async function lessonToCheck(lessonId: string): Promise<TeacherLessonReco
   return viewer.role === "teacher" && isUuid(lessonId) ? teacherLesson(lessonId) : null;
 }
 
+/** Makes a private copy of a lesson and opens it. */
+export async function duplicateTeacherLesson(form: FormData): Promise<void> {
+  const viewer = await requireViewer(LESSONS);
+  if (viewer.role !== "teacher") redirect("/teacher");
+  const lessonId = form.get("lessonId");
+  if (!isUuid(lessonId)) redirect(withNotice(LESSONS, "error:failed"));
+  let copyId: string | undefined;
+  try {
+    if (!(await allow("teacherCreateLesson", viewer.id))) redirect(withNotice(LESSONS, "error:rate"));
+    const lesson = await teacherLesson(lessonId);
+    if (!lesson) redirect(withNotice(LESSONS, "error:failed"));
+    const { data, error } = await (await serverSupabase()).from("teacher_lessons").insert({
+      teacher_id: viewer.id,
+      title: copyTitle(lesson.title),
+      summary: lesson.summary,
+      topic: lesson.topic,
+      code: lesson.code,
+      program_input: lesson.program_input,
+      checkpoints: lesson.checkpoints,
+    }).select("id").single();
+    if (error) {
+      console.warn(`[teacher] lesson-duplicate: ${error.code ?? "error"}`);
+      redirect(withNotice(LESSONS, "error:failed"));
+    }
+    copyId = data.id;
+  } catch (error) {
+    if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
+    console.warn(`[teacher] lesson-duplicate: ${(error as Error).name}`);
+    redirect(withNotice(LESSONS, "error:failed"));
+  }
+  refreshLessonPages();
+  redirect(`/teacher/lessons/${copyId}/edit`);
+}
+
 export async function deleteTeacherLesson(form: FormData): Promise<void> {
   const viewer = await requireViewer("/teacher");
   if (viewer.role !== "teacher") redirect("/teacher");
 
   const lessonId = form.get("lessonId");
-  if (!isUuid(lessonId)) redirect(withNotice("/teacher", "error:failed"));
+  if (!isUuid(lessonId)) redirect(withNotice(LESSONS, "error:failed"));
 
   try {
-    if (!(await allow("teacherDeleteLesson", viewer.id))) redirect(withNotice("/teacher", "error:failed"));
+    if (!(await allow("teacherDeleteLesson", viewer.id))) redirect(withNotice(LESSONS, "error:failed"));
     const { data, error } = await (await serverSupabase()).from("teacher_lessons")
       .delete()
       .eq("id", lessonId)
@@ -114,14 +155,14 @@ export async function deleteTeacherLesson(form: FormData): Promise<void> {
       .maybeSingle();
     if (error || !data) {
       if (error) console.warn(`[teacher] lesson-delete: ${error.code ?? "error"}`);
-      redirect(withNotice("/teacher", "error:failed"));
+      redirect(withNotice(LESSONS, "error:failed"));
     }
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw error;
     console.warn(`[teacher] lesson-delete: ${(error as Error).name}`);
-    redirect(withNotice("/teacher", "error:failed"));
+    redirect(withNotice(LESSONS, "error:failed"));
   }
 
-  revalidatePath("/teacher");
-  redirect(withNotice("/teacher", "deleted"));
+  refreshLessonPages();
+  redirect(withNotice(LESSONS, "deleted"));
 }
