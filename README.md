@@ -6,7 +6,7 @@ HeapHop runs supported C++ programs one statement at a time and visualizes the s
 
 ![HeapHop: a linked list with head and cur pointers](src/app/opengraph-image.png)
 
-**Try it: [heaphop.vercel.app](https://heaphop.vercel.app)**
+**Try it: [heaphop.dev](https://heaphop.dev)**
 
 ## Learn and visualize
 
@@ -56,7 +56,7 @@ Active teacher accounts have a private workspace. Teachers land there after logg
 
 The website runs a deliberate subset of C++ used in introductory data-structures courses. It does not compile arbitrary C++ and stops with a line-specific message when it encounters unsupported syntax or behavior.
 
-See [What C++ HeapHop supports](content/supported-cpp.md) or the live [Supported C++ page](https://heaphop.vercel.app/supported). The VS Code extension supports additional language features and standard-library containers; its exact supported subset is documented separately in [vscode-extension/README.md](vscode-extension/README.md).
+See [What C++ HeapHop supports](content/supported-cpp.md) or the live [Supported C++ page](https://heaphop.dev/supported). The VS Code extension supports additional language features and standard-library containers; its exact supported subset is documented separately in [vscode-extension/README.md](vscode-extension/README.md).
 
 ## VS Code extension
 
@@ -69,7 +69,7 @@ The extension visualizes C++ in a panel beside the current .cpp file. Use **Heap
 - Passwords are handled by Supabase Auth; HeapHop does not store plaintext passwords.
 - HeapHop does not use advertising or third-party analytics tracking.
 
-Read the [Privacy Policy](https://heaphop.vercel.app/privacy), [Terms of Service](https://heaphop.vercel.app/terms), and [Security Policy](SECURITY.md).
+Read the [Privacy Policy](https://heaphop.dev/privacy), [Terms of Service](https://heaphop.dev/terms), and [Security Policy](SECURITY.md).
 
 ## Team
 
@@ -84,4 +84,4 @@ HeapHop is the Data Structures semester project of five BS Cyber Security studen
 
 Copyright © 2026 the HeapHop team. All rights reserved.
 
-HeapHop is **not open source**. The code is public for inspection, but no license is granted to use or redistribute it. See [LICENSE](LICENSE). To use HeapHop, visit [heaphop.vercel.app](https://heaphop.vercel.app).
+HeapHop is **not open source**. The code is public for inspection, but no license is granted to use or redistribute it. See [LICENSE](LICENSE). To use HeapHop, visit [heaphop.dev](https://heaphop.dev).
