@@ -56,6 +56,8 @@ interface VisualizerProps {
    * first checkpoint.
    */
   lessonFromStart?: boolean;
+  /** Called each time the run gets to its last checkpoint, or to its last step without a lesson. */
+  onFinished?: () => void;
   /** Optional host status panel shown directly below the site header. */
   banner?: ReactNode;
   /** The site page this run belongs to, and the words on the button that returns there. */
@@ -64,7 +66,7 @@ interface VisualizerProps {
   onBack: () => void;
 }
 
-export function Visualizer({ trace, lesson, lessonFromStart = false, banner, current: page, backLabel, onBack, embedded }: VisualizerProps) {
+export function Visualizer({ trace, lesson, lessonFromStart = false, onFinished, banner, current: page, backLabel, onBack, embedded }: VisualizerProps) {
   // Derived once per trace: events, object names, and where each list node sits.
   const model = useMemo(() => new TraceModel(trace), [trace]);
   const plan = useMemo(() => planLists(trace), [trace]);
@@ -109,6 +111,10 @@ export function Visualizer({ trace, lesson, lessonFromStart = false, banner, cur
     setFollowed(focusLine);
     if (focusLine !== undefined) setSelection(focusLine === null ? null : { kind: "line", line: focusLine });
   }
+
+  const lastStop = resolved?.checkpoints.length ? Math.max(...resolved.checkpoints.map((cp) => cp.step)) : trace.steps.length - 1;
+  const finished = step >= lastStop;
+  useEffect(() => { if (finished) onFinished?.(); }, [finished, onFinished]);
 
   // Keep the part of the stack that changed in view.
   useEffect(() => {

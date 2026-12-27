@@ -66,7 +66,7 @@ export default async function MaterialPreviewPage({ params }: { params: Promise<
             <p className="mt-1 text-sm text-muted-foreground">{material.file_name} · {formatBytes(material.size_bytes)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} />}
+            {isCpp && text && !unreadable && <OpenInEditor title={material.title} code={text} accountId={viewer.id} />}
             {download && <a href={download} className={secondaryButton} data-download-material>Download original</a>}
           </div>
         </header>

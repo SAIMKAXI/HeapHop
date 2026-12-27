@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { LocalDate, LocalDateTime } from "@/ui/site/local-time";
@@ -66,8 +67,11 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
             {classroom.archived && <span className="rounded-full border border-card-border px-2 py-0.5 text-xs text-muted-foreground" data-archived-badge>Archived · read-only</span>}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{classroom.teacherName} · {classroom.teacherUniversity} · {own.length} shared lesson{own.length === 1 ? "" : "s"}</p>
+          {own.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Your teacher can see which shared lessons you have opened and finished.</p>}
           {own.length ? <ul className="mt-4 divide-y divide-card-border">{own.map((lesson) => <li key={lesson.id} className="py-3">
-            <a href={"/classroom/lessons/" + lesson.id} className="font-semibold text-accent hover:underline" data-shared-lesson={lesson.id}>{lesson.title}</a>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><a href={"/classroom/lessons/" + lesson.id} className="font-semibold text-accent hover:underline" data-shared-lesson={lesson.id}>{lesson.title}</a>
+              {lesson.progress !== "unopened" && <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent" data-own-progress={lesson.progress}>
+                {lesson.progress === "finished" && <Check size={12} aria-hidden />}{lesson.progress === "finished" ? "Finished" : "Started"}</span>}</div>
             {lesson.summary && <p className="mt-1 text-sm text-muted-foreground">{lesson.summary}</p>}</li>)}</ul>
             : <p className="mt-4 text-sm text-muted-foreground">Your teacher has not shared any lessons with this classroom yet.</p>}
           <div className="mt-5 border-t border-card-border pt-4" data-shared-material-list>

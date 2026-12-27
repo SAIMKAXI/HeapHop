@@ -172,7 +172,7 @@ test("a C++ file is shown as code, and its button opens it in the editor as one 
   await page.goto(env.origin() + `/materials/${id}/preview`, { waitUntil: "load" });
   await page.click("[data-open-in-editor]");
   await page.waitForFunction(() => location.pathname === "/editor", { timeout: 15000 });
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("heaphop.editor.v1") ?? "{}"));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("heaphop.editor.v1:"))) ?? "{}"));
   assert.equal(saved.snippets.filter((s) => s.title === "Answer program").length, 1);
   assert.deepEqual(page.errors, []);
   await context.close();

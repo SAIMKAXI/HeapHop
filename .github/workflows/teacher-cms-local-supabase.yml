@@ -122,3 +122,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/module-15-local-assertions.sql
+
+      - name: Verify lesson progress and saved programs
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55422/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/module-16-local-assertions.sql

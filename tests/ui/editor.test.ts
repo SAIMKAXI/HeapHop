@@ -60,7 +60,8 @@ test("formatCpp ignores braces inside strings and comments", () => {
 });
 
 test("saved editor data is checked before use: tampered or oversized storage starts fresh or is trimmed", async () => {
-  const { fromSaved, codeOf, MAX_SNIPPETS } = await import("../../src/ui/editor/snippet-store");
+  const { fromSaved, codeOf } = await import("../../src/ui/editor/snippet-store");
+  const { MAX_STORED_PROGRAMS } = await import("../../src/core/saved-programs");
   const fresh = fromSaved(null);
   for (const raw of ["not json", "42", "null", '{"tab":1}', '{"tab":"a","codes":[],"snippets":"x"}']) {
     assert.deepEqual(fromSaved(raw), fresh, raw);
@@ -78,6 +79,6 @@ test("saved editor data is checked before use: tampered or oversized storage sta
   assert.equal(typeof codeOf(s, "__proto__"), "string");
   // Too many programs, or one far too long, are cut down.
   const many = fromSaved(JSON.stringify({ tab: "my:0", codes: { "my:0": "x".repeat(500_000) }, snippets: Array.from({ length: 200 }, (_, i) => ({ id: `my:${i}`, title: `p${i}` })) }));
-  assert.ok(many.snippets.length <= MAX_SNIPPETS);
+  assert.ok(many.snippets.length <= MAX_STORED_PROGRAMS);
   assert.ok(codeOf(many, "my:0").length <= 100_000);
 });

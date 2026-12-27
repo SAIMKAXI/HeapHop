@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { openSharedProgram } from "@/ui/editor/snippet-store";
+import { openProgramsOf, openSharedProgram } from "@/ui/editor/snippet-store";
 import { panel, primaryButton, smallButton } from "@/ui/styles";
 
 /** Wraps the reading area; the button shows it full screen (Esc leaves). */
@@ -36,9 +36,10 @@ export function FullScreenArea({ children, label }: { children: ReactNode; label
 }
 
 /** Puts the shared program into the student's editor and opens it there. */
-export function OpenInEditor({ title, code }: { title: string; code: string }) {
+export function OpenInEditor({ title, code, accountId }: { title: string; code: string; accountId: string }) {
   const router = useRouter();
   const open = () => {
+    openProgramsOf(accountId);
     openSharedProgram(title, code);
     router.push("/editor");
   };

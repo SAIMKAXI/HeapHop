@@ -44,7 +44,7 @@ test("every page loads without errors, marks itself in the navigation, and every
   }
 });
 
-test("About lists the five team members, FAQ answers open, Privacy says the code stays in the browser", async () => {
+test("About lists the five team members, FAQ answers open, Privacy says where programs run and are saved", async () => {
   const page = await newPage({ path: "/about", ready: "[data-team-member]" });
   assert.deepEqual(await page.$$eval("[data-team-member] span span:first-child", (s) => s.map((x) => x.textContent)),
     ["M. Saim", "Yemna Khan", "Muhammad Musa", "Eeman Athar Malik", "Syeda Nazalia Zehra"]);
@@ -53,7 +53,7 @@ test("About lists the five team members, FAQ answers open, Privacy says the code
   assert.equal(await page.$eval("[data-faq]", (d) => d.open), true);
   await page.goto(origin() + "/privacy");
   const privacy = await textOf(page, "main");
-  assert.match(privacy, /website Editor code.*never uploaded as part of an Editor run/i);
+  assert.match(privacy, /Website Editor programs run in your browser, not on our servers\. HeapHop saves them to your account/);
   for (const must of [
     /What we store/,
     /one-way keyed hashes/i,

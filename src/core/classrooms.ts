@@ -1,5 +1,6 @@
 // Classroom rules shared by the classroom pages, server actions and tests.
 // The database enforces the same limits; these keep forms and messages consistent.
+import type { ProgressState } from "./lesson-progress";
 import { formatDateTime } from "./local-time";
 
 /** A teacher may have at most this many classrooms in total, archived ones included. */
@@ -101,7 +102,7 @@ export type WaitingStudent = ClassroomRequest & { classroom_id: string };
 
 /** What a student sees. */
 export type StudentClassroom = { id: string; name: string; teacherName: string; teacherUniversity: string; archived: boolean };
-export type StudentLesson = { classroomId: string; id: string; title: string; summary: string };
+export type StudentLesson = { classroomId: string; id: string; title: string; summary: string; progress: ProgressState };
 export type StudentMaterial = { classroomId: string; id: string; title: string; description: string; fileName: string; sizeBytes: number };
 export type PendingRequest = { classroom_id: string; classroom_name: string; teacher_name: string; teacher_university: string; requested_at: string };
 /** A request the teacher turned down. `retry_after` is set while the student must still wait. */

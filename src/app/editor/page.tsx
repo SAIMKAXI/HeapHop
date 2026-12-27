@@ -1,8 +1,7 @@
-"use client";
+import { requireViewer } from "@/server/session";
+import { AccountEditor } from "./account-editor";
 
-import { runProgramOnDemand } from "@/runtime/lazy";
-import { EditorShell } from "@/ui/editor/editor-shell";
-
-export default function EditorPage() {
-  return <EditorShell run={runProgramOnDemand} />;
+export default async function EditorPage() {
+  const viewer = await requireViewer("/editor");
+  return <AccountEditor accountId={viewer.id} />;
 }

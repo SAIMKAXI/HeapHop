@@ -89,8 +89,11 @@ export function setupBrowser({ loggedIn = true, additionalUsers = [] } = {}) {
       await page.setViewport({ width, height });
       await page.goto(ctx.server.origin + path, { waitUntil: "load" });
       if (!keepStorage) {
+        // The account keeps programs too, so both places start empty.
         await page.evaluate(() => localStorage.clear());
-        await page.reload({ waitUntil: "load" });
+        await page.goto("about:blank");
+        await ctx.supabase.resetPrograms();
+        await page.goto(ctx.server.origin + path, { waitUntil: "load" });
       }
       await page.waitForSelector(ready);
       return page;

@@ -30,18 +30,19 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 10 December 2026. HeapHop stores account details and, for teachers, teaching drafts and uploaded materials. Website Editor programs run in your browser; teacher uploads are stored privately unless explicitly shared."
+      intro="Last updated 27 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
         <Section title="Website Editor code and VS Code">
           <p>
-            Programs typed or pasted into the website Editor run in your browser and are never uploaded as part of an Editor run. They are saved in local storage in that browser on that device. The VS Code
-            extension also runs locally inside VS Code and does not require an account.
+            Website Editor programs run in your browser, not on our servers. HeapHop saves them to your account, so you can
+            open them on another computer, and keeps a copy in that browser&apos;s local storage. The input you give a program is
+            not saved. The VS Code extension runs locally, needs no account and sends us no programs.
           </p>
           <p>
-            This is different from the Teacher workspace. Teacher lesson drafts and files deliberately uploaded by teachers
-            are sent to HeapHop so the workspace can store, preview and, when the teacher chooses, share them with enrolled
+            Teachers and other students cannot see your Editor programs. The Teacher workspace is different: lesson drafts and
+            files uploaded by teachers are sent to HeapHop to store, preview and, when the teacher chooses, share with enrolled
             students.
           </p>
         </Section>
@@ -61,6 +62,10 @@ export default function PrivacyPage() {
             approves or rejects it. Approval stores the classroom membership and join time. The teacher&apos;s request list and
             classroom roster show the student&apos;s name and university; they do not expose the student&apos;s account email.
           </p>
+          <p>
+            When a student opens a lesson shared with their classroom, HeapHop stores when they first opened it and when they
+            first reached its end. Answers given inside a lesson are not stored.
+          </p>
         </Section>
         <Section title="Who can see your information">
           <p>
@@ -70,7 +75,8 @@ export default function PrivacyPage() {
           </p>
           <p>
             A teacher can see the names and universities of students who have requested to join or are enrolled in that
-            teacher&apos;s classrooms. A student can access a teacher&apos;s lesson or file only when that teacher explicitly shares it
+            teacher&apos;s classrooms, and which of the lessons shared with that classroom each enrolled student has opened and
+            finished. A teacher stops seeing this when the student leaves the classroom. A student can access a teacher&apos;s lesson or file only when that teacher explicitly shares it
             with a classroom the student is enrolled in. Students do not see unshared files, and other teachers cannot browse
             another teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
           </p>
@@ -88,8 +94,7 @@ export default function PrivacyPage() {
         <Section title="Cookies">
           <p>
             Authentication cookies keep you signed in. There are no advertising cookies or third-party analytics tracking.
-            Website Editor programs and local settings remain in browser storage on your device; they are not part of the
-            teacher file-storage service.
+            Local settings, and a copy of your website Editor programs, are kept in browser storage on your device.
           </p>
         </Section>
         <Section title="Services we use">
@@ -97,6 +102,11 @@ export default function PrivacyPage() {
             <a href="https://supabase.com/privacy" className={textLink}>Supabase</a> provides authentication, the database and
             private object storage. <a href="https://vercel.com/legal/privacy-policy" className={textLink}>Vercel</a> hosts
             the website and processes requests made to it, including teacher-material upload requests.
+          </p>
+          <p>
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" className={textLink}>GitHub</a> keeps
+            our nightly database backups in a private repository. Each is deleted after 30 days, so information you delete can
+            remain in them for that long.
           </p>
           <p>
             hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
@@ -122,8 +132,8 @@ export default function PrivacyPage() {
             the account are kept until they expire after one year, as described above.
           </p>
           <p>
-            Deleting an account does not clear website Editor programs stored locally in browsers on your devices; remove
-            those separately from the browser&apos;s site data. Service-provider security records or backups may be retained
+            Deleting a program in the Editor removes it from your account. Deleting an account also deletes its programs and
+            lesson progress, but not the copies in browsers on your devices; clear those in the browser&apos;s site data. Service-provider security records or backups may be retained
             under the provider&apos;s own retention terms.
           </p>
           <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
