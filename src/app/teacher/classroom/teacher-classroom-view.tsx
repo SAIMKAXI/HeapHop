@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { InPlaceForm, InPlaceNotices } from "@/app/_parts/in-place";
 import { Banner } from "@/ui/auth/form-bits";
 import { LocalDate } from "@/ui/site/local-time";
@@ -9,6 +10,7 @@ import {
   EXPIRY_OPTIONS, isCodeExpired, MAX_CLASSROOM_STUDENTS, MAX_CLASSROOMS,
   type ClassroomMember, type ClassroomRequest, type ClassroomSummary,
 } from "@/core/classrooms";
+import type { LessonProgress } from "@/core/lesson-progress";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { ShareToggle } from "../share-toggle";
 import { formatBytes } from "@/core/teacher-materials";
@@ -16,6 +18,7 @@ import { CodeExpiry } from "./code-expiry";
 import { CopyJoinCode } from "./copy-buttons";
 import { ClassroomTabs } from "./classroom-tabs";
 import { JoinRequests } from "./join-requests";
+import { LessonStandings } from "./lesson-standings";
 import { StudentList } from "./student-list";
 import { card, confirmDangerButton, dangerButton, field, lift, panel, primaryButton, secondaryButton } from "@/ui/styles";
 
@@ -93,18 +96,20 @@ function ClassroomCard({ classroom: c }: { classroom: ClassroomSummary }) {
 // ---------------------------------------------------------------- one classroom
 
 // The code is always in sight; the rest is in tabs, with the everyday work first and the settings last.
-export function TeacherClassroomDetailView({ classroom: c, members, requests, lessons, materials, notice }: {
-  classroom: ClassroomSummary; members: ClassroomMember[]; requests: ClassroomRequest[]; lessons: Lesson[]; materials: Material[]; notice?: string;
+export function TeacherClassroomDetailView({ classroom: c, members, requests, lessons, materials, progress, notice }: {
+  classroom: ClassroomSummary; members: ClassroomMember[]; requests: ClassroomRequest[]; lessons: Lesson[]; materials: Material[]; progress: LessonProgress[] | null; notice?: string;
 }) {
   const archived = Boolean(c.archived_at);
   const hidden = <input type="hidden" name="classroomId" value={c.classroom_id} />;
   const students = <>
     {!archived && <JoinRequests classroomId={c.classroom_id} requests={requests} />}
-    <StudentList classroomId={c.classroom_id} classroomName={c.name} members={members} />
+    <StudentList classroomId={c.classroom_id} classroomName={c.name} members={members}
+      progress={progress} sharedLessons={lessons.filter((l) => l.shared).length} />
   </>;
   const shared = <>
     <ShareList title="Lessons" empty="Create a lesson first, then share it here." classroom={c} kind="lesson"
-      items={lessons.map((l) => ({ id: l.id, title: l.title, meta: "", shared: l.shared, preview: `/teacher/lessons/${l.id}/preview` }))} />
+      items={lessons.map((l) => ({ id: l.id, title: l.title, meta: "", shared: l.shared, preview: `/teacher/lessons/${l.id}/preview`,
+        below: l.shared && progress && <LessonStandings lessonId={l.id} members={members} progress={progress} /> }))} />
     <ShareList title="Files" empty="Upload a file first, then share it here." classroom={c} kind="material"
       items={materials.map((m) => ({ id: m.id, title: m.title, meta: `${m.file_name} · ${formatBytes(m.size_bytes)}`, shared: m.shared, preview: `/materials/${m.id}/preview` }))} />
   </>;
@@ -182,7 +187,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
 
 function ShareList({ title, empty, items, classroom: c, kind }: {
   title: string; empty: string; classroom: ClassroomSummary; kind: "lesson" | "material";
-  items: { id: string; title: string; meta: string; shared: boolean; preview: string }[];
+  items: { id: string; title: string; meta: string; shared: boolean; preview: string; below?: ReactNode }[];
 }) {
   const archived = Boolean(c.archived_at);
   return <section className={`${card} [&+&]:mt-4`} data-share-list={kind}>
@@ -191,13 +196,14 @@ function ShareList({ title, empty, items, classroom: c, kind }: {
       ? "Sharing is frozen while the classroom is archived."
       : "Only students enrolled in this classroom can open what you share here. Other classrooms are not affected."}</p>
     {items.length ? <div className="mt-4 divide-y divide-card-border">{items.map((item) =>
-      <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-share-item={item.id}>
+      <article key={item.id} className="py-3" data-share-item={item.id}><div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0"><h3 className="font-semibold">{item.title}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{item.meta ? item.meta + " · " : ""}{item.shared ? "Shared with this classroom" : "Not shared here"}</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <a href={item.preview} target="_blank" rel="noopener noreferrer" className={button}>Preview</a>
           {!archived && <ShareToggle kind={kind} itemId={item.id} classroomId={c.classroom_id} classroomName={c.name} shared={item.shared} className={button} />}
-        </div>
+        </div></div>
+        {item.below}
       </article>)}</div>
       : <p className="mt-4 text-sm text-muted-foreground">{empty}</p>}
   </section>;

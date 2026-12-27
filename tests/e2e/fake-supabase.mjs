@@ -83,6 +83,9 @@ export function startFakeSupabase() {
   const joinRequests = []; // { classroom_id, student_id, requested_at }
   const lessonShares = []; // { classroom_id, lesson_id, shared_at }
   const materialShares = []; // { classroom_id, material_id, shared_at }
+  const savedPrograms = new Map(); // user id -> Map(program id -> row)
+  const lessonProgress = []; // { lesson_id, student_id, opened_at, finished_at }
+  let programsDown = false; // test control: saving and reading programs answers 503
   const auditLog = [];
   let auditId = 0;
   const audit = (actorId, action, targetType, targetId, details = {}) => {
@@ -204,6 +207,12 @@ export function startFakeSupabase() {
     if (profilesDown && p === "/rest/v1/profiles" && req.method === "GET") {
       return typeof profilesDown === "number" ? send(profilesDown, { code: "PGRST301", message: "JWT expired" }) : send(503, { message: "temporarily unavailable" });
     }
+    if (p === "/__test/programs-reset" && req.method === "POST") { savedPrograms.clear(); return send(200, {}); }
+    if (p === "/__test/programs-down" && req.method === "POST") { programsDown = json.down; return send(200, {}); }
+    if (p === "/__test/programs") {
+      const owner = [...users.values()].find((x) => x.email === url.searchParams.get("email"));
+      return send(200, [...(savedPrograms.get(owner?.id)?.values() ?? [])]);
+    }
     if (p === "/__test/lesson" && req.method === "POST") {
       const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
       const now = new Date().toISOString();
@@ -315,7 +324,7 @@ export function startFakeSupabase() {
         return send(401, { allowed: false });
       }
       const policies = {
-        signupIp: [5, 3600], loginIp: [20, 600], loginEmail: [8, 600], mfaUser: [10, 600],
+        signupIp: [100, 3600], signupEmail: [5, 3600], loginIp: [100, 600], loginEmail: [8, 600], mfaUser: [10, 600],
         passwordUser: [5, 600], resetIp: [5, 3600], resetEmail: [3, 3600],
         teacherPasswordChange: [5, 3600], adminDelete: [10, 600], adminCreateTeacher: [5, 3600],
         teacherCreateLesson: [20, 3600], teacherWriteLesson: [60, 3600], teacherDeleteLesson: [10, 3600],
@@ -331,7 +340,7 @@ export function startFakeSupabase() {
         !policy ||
         typeof json.key !== "string" ||
         !/^[0-9a-f]{64}$/.test(json.key) ||
-        json.max !== policy[0] ||
+        !(Number.isInteger(json.max) && json.max >= 1 && json.max <= policy[0]) ||
         json.seconds !== policy[1]
       ) return send(400, { allowed: false });
       const e = limits.get(json.key);
@@ -641,6 +650,22 @@ export function startFakeSupabase() {
         return respond([row]);
       }
     }
+    // ---- Saved programs and lesson progress (20261227062000_lesson_progress_and_saved_programs.sql)
+    if (p === "/rest/v1/saved_programs" || p === "/rest/v1/rpc/save_program" || p === "/rest/v1/rpc/delete_program") {
+      if (programsDown) return send(503, { message: "temporarily unavailable" });
+      const profile = me && profiles.get(me.id);
+      if (!profile || profile.disabled || (profile.role !== "student" && !aal2)) return send(403, { code: "42501", message: "not allowed" });
+      const own = savedPrograms.get(me.id) ?? new Map();
+      savedPrograms.set(me.id, own);
+      if (p.endsWith("/saved_programs")) return send(200, [...own.values()]);
+      if (p.endsWith("/delete_program")) { own.delete(json.p_id); return send(204); }
+      const held = own.get(json.p_id);
+      if (held && held.version !== json.p_version) return send(200, null);
+      if (!held && own.size >= 100) return send(400, { code: "HH020", message: "no room for more saved programs" });
+      const row = { id: json.p_id, title: json.p_title, code: json.p_code, version: (held?.version ?? 0) + 1 };
+      own.set(row.id, row);
+      return send(200, row.version);
+    }
     // ---- Classrooms, join requests and per-classroom sharing (see 20261210190000_classroom_governance.sql)
     const rpc = (name) => p === `/rest/v1/rpc/${name}` && req.method === "POST";
     const activeClassroomCount = (studentId) => memberships.filter((m) => m.student_id === studentId && !classrooms.get(m.classroom_id)?.archived_at).length;
@@ -770,6 +795,22 @@ export function startFakeSupabase() {
       const classroomId = eqParam("classroom_id");
       if (classroomId) rows = rows.filter((x) => x.classroom_id === classroomId);
       return send(200, pick(rows));
+    }
+    if (rpc("record_lesson_progress")) {
+      if (!isStudent) return rpcError(403, "42501", "only active students may do this");
+      if (!lessonShares.some((x) => x.lesson_id === json.p_lesson_id && studentIn(x.classroom_id))) return rpcError(404, "P0002", "lesson not found");
+      const now = new Date().toISOString();
+      const row = lessonProgress.find((x) => x.lesson_id === json.p_lesson_id && x.student_id === me.id);
+      if (!row) lessonProgress.push({ lesson_id: json.p_lesson_id, student_id: me.id, opened_at: now, finished_at: json.p_finished ? now : null });
+      else if (json.p_finished) row.finished_at ??= now;
+      return send(204);
+    }
+    if (p === "/rest/v1/lesson_progress") return send(200, pick(lessonProgress.filter((x) => x.student_id === me?.id)));
+    if (rpc("classroom_lesson_progress")) {
+      if (!isTeacher) return rpcError(403, "42501", "not allowed");
+      return send(200, lessonProgress.filter((x) => myClassroom(json.p_classroom_id)
+        && memberships.some((m) => m.classroom_id === json.p_classroom_id && m.student_id === x.student_id)
+        && lessonShares.some((s) => s.classroom_id === json.p_classroom_id && s.lesson_id === x.lesson_id)));
     }
     if (rpc("join_teacher_classroom")) {
       if (!isStudent) return rpcError(403, "42501", "only active students may join a classroom");
@@ -983,6 +1024,9 @@ export function startFakeSupabase() {
         state: () => fetch(`${origin}/__test/state`).then((r) => r.json()),
         confirm: (email) => fetch(`${origin}/__test/confirm`, { method: "POST", body: JSON.stringify({ email }) }),
         linkCode: (email) => fetch(`${origin}/__test/link?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((j) => j.code),
+        resetPrograms: () => fetch(`${origin}/__test/programs-reset`, { method: "POST" }),
+        programsDown: (down) => fetch(`${origin}/__test/programs-down`, { method: "POST", body: JSON.stringify({ down }) }),
+        programs: (email) => fetch(`${origin}/__test/programs?email=${encodeURIComponent(email)}`).then((r) => r.json()),
         resetLimits: () => fetch(`${origin}/__test/reset`, { method: "POST" }),
         addLesson: (lesson) => fetch(`${origin}/__test/lesson`, { method: "POST", body: JSON.stringify(lesson) }).then((r) => r.json()),
         close: () => new Promise((r) => server.close(r)),

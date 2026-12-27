@@ -54,7 +54,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   const values = { fullName: input.fullName, email: input.email, university: input.university };
   if (Object.keys(errors).length) return { fields: errors, values };
   try {
-    if (!(await allow("signupIp", await clientIp()))) return { error: TOO_MANY, values };
+    if (!(await allow("signupIp", await clientIp())) || !(await allow("signupEmail", input.email))) return { error: TOO_MANY, values };
     if (await isLeakedPassword(input.password)) return { fields: { password: LEAKED_PASSWORD }, values };
     const supabase = await serverSupabase();
     const { error } = await supabase.auth.signUp({

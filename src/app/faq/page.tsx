@@ -28,7 +28,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Does my code leave my device?",
-    a: <>Programs typed or pasted into the website <a href="/editor" className={link}>Editor</a> run in your browser and are not uploaded as part of a run. Editor programs are saved in this browser&apos;s local storage. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> also runs locally in VS Code and does not need an account. The Teacher workspace is different: teacher lesson drafts and files deliberately uploaded there are sent to HeapHop and stored for the teaching service. Uploaded files stay private unless the teacher explicitly shares them. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
+    a: <>Programs typed or pasted into the website <a href="/editor" className={link}>Editor</a> run in your browser, not on our servers. They are saved to your account, where only you can see them, and a copy stays in this browser&apos;s local storage. The <a href={EXTENSION_HREF} className={link}>VS Code extension</a> also runs locally in VS Code and does not need an account. The Teacher workspace is different: teacher lesson drafts and files deliberately uploaded there are sent to HeapHop and stored for the teaching service. Uploaded files stay private unless the teacher explicitly shares them. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
   },
   {
     q: "Can it run any C++ program?",
@@ -76,7 +76,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Where are my programs saved?",
-    a: "In your browser's local storage on this device. They stay after you close the tab, but they are not copied to other devices, and clearing the site's data in your browser removes them.",
+    a: "In your account, so you can log in on any computer and carry on. The Editor saves a moment after you stop typing and says Saved above your code. If the connection drops, your work stays in this browser and is saved when it is back. Only you can see your programs.",
   },
   {
     q: "How do I get help with my account?",

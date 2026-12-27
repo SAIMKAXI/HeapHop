@@ -7,8 +7,11 @@ import { headers } from "next/headers";
 import { supabaseEnv } from "./supabase";
 
 export const RULES = {
-  signupIp: { max: 5, seconds: 3600 },
-  loginIp: { max: 20, seconds: 600 },
+  // One address can be a whole campus: a class signs up and logs in from it together. The CAPTCHA
+  // and the per-email rules below are what stop abuse of a single account.
+  signupIp: { max: 100, seconds: 3600 },
+  signupEmail: { max: 5, seconds: 3600 },
+  loginIp: { max: 100, seconds: 600 },
   loginEmail: { max: 8, seconds: 600 },
   mfaUser: { max: 10, seconds: 600 },
   passwordUser: { max: 5, seconds: 600 },

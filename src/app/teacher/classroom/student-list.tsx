@@ -4,6 +4,7 @@ import { Search, UserMinus } from "lucide-react";
 import { useState } from "react";
 import { InPlaceForm } from "@/app/_parts/in-place";
 import type { ClassroomMember } from "@/core/classrooms";
+import { finishedCounts, type LessonProgress } from "@/core/lesson-progress";
 import { removeClassroomMember } from "@/server/actions/teacher-classroom";
 import { LocalDate } from "@/ui/site/local-time";
 import { Popover } from "@/ui/site/popover";
@@ -14,8 +15,13 @@ import { Initials } from "../initials";
 /** Shorter lists are quicker to read than to search. */
 const SEARCH_FROM = 8;
 
-export function StudentList({ classroomId, classroomName, members }: { classroomId: string; classroomName: string; members: ClassroomMember[] }) {
+export function StudentList({ classroomId, classroomName, members, progress, sharedLessons }: {
+  classroomId: string; classroomName: string; members: ClassroomMember[];
+  /** Null when it could not be read: the list then says nothing about it. */
+  progress: LessonProgress[] | null; sharedLessons: number;
+}) {
   const [query, setQuery] = useState("");
+  const finished = finishedCounts(progress ?? []);
   const wanted = query.trim().toLowerCase();
   const found = members.filter((m) => `${m.full_name} ${m.university}`.toLowerCase().includes(wanted));
   return <section className={`${card} mt-4`} data-classroom-members>
@@ -30,7 +36,8 @@ export function StudentList({ classroomId, classroomName, members }: { classroom
       <li key={m.student_id} className="flex items-center justify-between gap-3 py-2.5" data-classroom-member={m.student_id}>
         <div className="flex min-w-0 items-center gap-3"><Initials name={m.full_name} />
           <div className="min-w-0"><p className="font-semibold">{m.full_name}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined <LocalDate iso={m.joined_at} /></p></div></div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined <LocalDate iso={m.joined_at} /></p>
+            {progress && sharedLessons > 0 && <p className="mt-0.5 text-xs text-muted-foreground" data-finished-count>Finished {finished.get(m.student_id) ?? 0} of {sharedLessons} lesson{sharedLessons === 1 ? "" : "s"}</p>}</div></div>
         <Popover className="relative">
           <summary className={`${iconButton} cursor-pointer list-none`} aria-label={`Remove ${m.full_name}`} title="Remove student"><UserMinus size={16} aria-hidden /></summary>
           <InPlaceForm action={removeClassroomMember} className={`${floatingBox} right-0 mt-2 w-64 border-danger/40 p-3`}>

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RULES, signRateLimitRequest } from "../../src/server/rate-limit";
+import { MAX_CLASSROOM_STUDENTS } from "../../src/core/classrooms";
 
 const SECRET = "unit-test-secret-that-is-never-used-outside-tests-123456";
 
@@ -20,4 +21,9 @@ test("every application rate-limit policy has bounded positive values", () => {
     assert.ok(Number.isInteger(policy.max) && policy.max >= 1 && policy.max <= 100);
     assert.ok(Number.isInteger(policy.seconds) && policy.seconds >= 10 && policy.seconds <= 86400);
   }
+});
+
+test("a full classroom can sign up and log in from one campus address, while one email stays limited", () => {
+  assert.ok(RULES.signupIp.max >= MAX_CLASSROOM_STUDENTS && RULES.loginIp.max >= MAX_CLASSROOM_STUDENTS);
+  assert.ok(RULES.signupEmail.max <= 5 && RULES.loginEmail.max <= 8);
 });

@@ -4,8 +4,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RULES = {
-  signupIp: { max: 5, seconds: 3600 },
-  loginIp: { max: 20, seconds: 600 },
+  signupIp: { max: 100, seconds: 3600 },
+  signupEmail: { max: 5, seconds: 3600 },
+  loginIp: { max: 100, seconds: 600 },
   loginEmail: { max: 8, seconds: 600 },
   mfaUser: { max: 10, seconds: 600 },
   passwordUser: { max: 5, seconds: 600 },
@@ -133,7 +134,9 @@ Deno.serve(async (request: Request) => {
   if (
     !policy ||
     typeof key !== "string" || !/^[0-9a-f]{64}$/.test(key) ||
-    max !== policy.max || seconds !== policy.seconds
+    // A lower limit than listed is accepted, so this function can be deployed before the website
+    // that uses a raised one. A higher limit or another window never is.
+    typeof max !== "number" || !Number.isInteger(max) || max < 1 || max > policy.max || seconds !== policy.seconds
   ) return reply(false, 400);
 
   const admin = createClient(supabaseUrl, secretKey, {

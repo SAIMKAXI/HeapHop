@@ -4,6 +4,7 @@ import { cache } from "react";
 import type {
   ClassroomMember, ClassroomRequest, ClassroomSummary, PendingRequest, RejectedRequest, StudentClassroom, StudentLesson, StudentMaterial,
 } from "@/core/classrooms";
+import { progressState, type LessonProgress } from "@/core/lesson-progress";
 import { serverSupabase } from "../supabase";
 
 /** The teacher's classrooms with their student and request counts, or null if they can't be read. Read once per page. */
@@ -35,7 +36,7 @@ export async function sharedWith(itemId: string): Promise<string[]> {
 /** One of the teacher's classrooms with its roster, requests and what can be shared, or null. */
 export async function teacherClassroom(id: string) {
   const supabase = await serverSupabase();
-  const [classrooms, rosters, requests, lessons, materials, lessonShares, materialShares] = await Promise.all([
+  const [classrooms, rosters, requests, lessons, materials, lessonShares, materialShares, progress] = await Promise.all([
     teacherClassrooms(),
     supabase.rpc("teacher_classroom_rosters"),
     supabase.rpc("teacher_pending_join_requests"),
@@ -43,9 +44,12 @@ export async function teacherClassroom(id: string) {
     supabase.from("teacher_materials").select("id, title, file_name, size_bytes").order("created_at", { ascending: false }),
     supabase.from("teacher_classroom_lesson_shares").select("lesson_id").eq("classroom_id", id),
     supabase.from("teacher_classroom_material_shares").select("material_id").eq("classroom_id", id),
+    supabase.rpc("classroom_lesson_progress", { p_classroom_id: id }),
   ]);
   const classroom = classrooms?.find((c) => c.classroom_id === id);
   if (!classroom || rosters.error || requests.error) return null;
+  // Only extra detail: the page still works without it.
+  if (progress.error) console.warn("[classroom] lesson-progress: " + (progress.error.code ?? "error"));
   const sharedLessons = new Set((lessonShares.data ?? []).map((row) => row.lesson_id as string));
   const sharedMaterials = new Set((materialShares.data ?? []).map((row) => row.material_id as string));
   const here = (row: { classroom_id: string }) => row.classroom_id === id;
@@ -55,6 +59,8 @@ export async function teacherClassroom(id: string) {
     requests: (requests.data ?? []).filter(here) as ClassroomRequest[],
     lessons: (lessons.data ?? []).map((l) => ({ id: l.id, title: l.title, shared: sharedLessons.has(l.id) })),
     materials: (materials.data ?? []).map((m) => ({ ...m, shared: sharedMaterials.has(m.id) })),
+    /** What each student has opened and finished here, or null if it can't be read. */
+    progress: progress.error ? null : (progress.data ?? []) as LessonProgress[],
   };
 }
 
@@ -82,22 +88,26 @@ export async function studentClassrooms(): Promise<{
   if (!classrooms.length) return { classrooms, pending, rejected, lessons: [], materials: [] };
 
   // RLS returns only items shared with classrooms this student belongs to, and only those share rows.
-  const [lessonRows, materialRows, lessonShares, materialShares] = await Promise.all([
+  const [lessonRows, materialRows, lessonShares, materialShares, progressRows] = await Promise.all([
     supabase.from("teacher_lessons").select("id, title, summary").not("shared_at", "is", null),
     supabase.from("teacher_materials").select("id, title, description, file_name, size_bytes").not("shared_at", "is", null),
     supabase.from("teacher_classroom_lesson_shares").select("classroom_id, lesson_id, shared_at").order("shared_at", { ascending: false }),
     supabase.from("teacher_classroom_material_shares").select("classroom_id, material_id, shared_at").order("shared_at", { ascending: false }),
+    supabase.from("lesson_progress").select("lesson_id, opened_at, finished_at"),
   ]);
   if (lessonRows.error || materialRows.error || lessonShares.error || materialShares.error) return null;
   const lessonById = new Map((lessonRows.data ?? []).map((row) => [row.id as string, row]));
   const materialById = new Map((materialRows.data ?? []).map((row) => [row.id as string, row]));
+  // Only a mark beside the lesson: the page still works without it.
+  if (progressRows.error) console.warn("[classroom] own-progress: " + (progressRows.error.code ?? "error"));
+  const progressOf = new Map((progressRows.data ?? []).map((row) => [row.lesson_id as string, row as LessonProgress]));
   return {
     classrooms,
     pending,
     rejected,
     lessons: (lessonShares.data ?? []).flatMap((share) => {
       const lesson = lessonById.get(share.lesson_id as string);
-      return lesson ? [{ classroomId: share.classroom_id as string, id: lesson.id, title: lesson.title, summary: lesson.summary ?? "" }] : [];
+      return lesson ? [{ classroomId: share.classroom_id as string, id: lesson.id, title: lesson.title, summary: lesson.summary ?? "", progress: progressState(progressOf.get(lesson.id)) }] : [];
     }),
     materials: (materialShares.data ?? []).flatMap((share) => {
       const material = materialById.get(share.material_id as string);

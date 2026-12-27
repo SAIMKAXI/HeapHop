@@ -2,14 +2,16 @@
 
 // The editor screen: write a program, give it input, run it.
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, AlignLeft, Check, ChevronDown, Copy, Play, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, AlignLeft, Check, ChevronDown, CloudCheck, CloudOff, CloudUpload, Copy, Play, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { RunError } from "@/core/types";
 import { AppHeader } from "@/ui/site/app-header";
 import { useOnWebsite } from "@/ui/site/website";
 import { cn } from "@/ui/utils";
 import { CodeInput } from "./code-input";
+import { MAX_PROGRAMS } from "@/core/saved-programs";
+import { useSyncStatus, type SyncStatus } from "./program-sync";
 import { SnippetList } from "./snippet-list";
-import { codeOf, createSnippet, MAX_SNIPPETS, resetTab, setCode, titleOf, useEditorState } from "./snippet-store";
+import { codeOf, createSnippet, resetTab, setCode, titleOf, useEditorState } from "./snippet-store";
 import { formatCpp, readsInput } from "./text-edits";
 import { EXTENSION_HREF } from "@/ui/site/links";
 
@@ -43,6 +45,25 @@ function ToolButton({ onClick, disabled, title, danger, children }: { onClick: (
   );
 }
 
+const SYNC: Record<Exclude<SyncStatus, "off">, { icon: typeof CloudCheck; label: string; detail: string }> = {
+  saving: { icon: CloudUpload, label: "Saving…", detail: "Saving your programs to your account" },
+  saved: { icon: CloudCheck, label: "Saved", detail: "Your programs are saved to your account. Log in on any computer to open them." },
+  waiting: { icon: CloudOff, label: "Not saved yet", detail: "Your account can't be reached. Your programs are kept in this browser and saved as soon as it can." },
+  full: { icon: CloudOff, label: "Account full", detail: "Your account has no room for more programs. Delete one you no longer need." },
+};
+
+/** Whether the programs have reached the account. Nothing in the editors that have no account. */
+function SyncNote() {
+  const status = useSyncStatus();
+  if (status === "off") return null;
+  const { icon: Icon, label, detail } = SYNC[status];
+  return (
+    <span role="status" data-sync={status} title={detail} className={cn("flex items-center gap-1.5 text-[0.6875rem]", status === "waiting" || status === "full" ? "font-semibold text-warning" : "text-muted")}>
+      <Icon size={14} aria-hidden /> <span className={cn((status === "saving" || status === "saved") && "max-sm:sr-only")}>{label}</span>
+    </span>
+  );
+}
+
 export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: CodeEditorProps) {
   const state = useEditorState();
   const onWebsite = useOnWebsite();
@@ -50,6 +71,7 @@ export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: Co
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const full = state.snippets.length >= MAX_PROGRAMS;
   const canRun = !isRunning && code.trim() !== "";
 
   useEffect(() => {
@@ -82,8 +104,9 @@ export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: Co
               type="button"
               data-new-snippet
               onClick={() => setRenaming(createSnippet())}
-              title={`Start a new program (${state.snippets.length}/${MAX_SNIPPETS})`}
-              className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent/10 px-3 py-1.5 text-[0.6875rem] font-semibold text-accent lg:min-h-0 lg:px-2.5 transition-colors hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-accent"
+              disabled={full}
+              title={full ? `You have ${MAX_PROGRAMS} programs, the most there can be. Delete one to start another.` : "Start a new program"}
+              className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent/10 px-3 py-1.5 text-[0.6875rem] font-semibold text-accent lg:min-h-0 lg:px-2.5 transition-colors enabled:hover:bg-accent/20 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
             >
               <Plus size={13} aria-hidden /> New
             </button>
@@ -99,7 +122,7 @@ export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: Co
             </button>
             {menuOpen && (
               <div className="absolute inset-x-0 top-full z-20 max-h-80 overflow-y-auto border-b border-card-border bg-card shadow-lg">
-                <button type="button" onClick={() => { createSnippet(); setMenuOpen(false); }} className="flex w-full items-center gap-1.5 border-b border-card-border/30 px-5 py-3 text-left text-sm text-accent">
+                <button type="button" disabled={full} onClick={() => { createSnippet(); setMenuOpen(false); }} className="disabled:opacity-40 flex w-full items-center gap-1.5 border-b border-card-border/30 px-5 py-3 text-left text-sm text-accent">
                   <Plus size={14} aria-hidden /> New program
                 </button>
                 <SnippetList {...list} compact onPicked={() => setMenuOpen(false)} />
@@ -121,7 +144,7 @@ export function CodeEditor({ onRun, input, onInputChange, error, isRunning }: Co
             <ToolButton onClick={() => setCode("")} disabled={!code.trim()} title="Remove all the code" danger>
               <Trash2 size={13} aria-hidden /> <span className="max-sm:sr-only">Clear</span>
             </ToolButton>
-            <span className="ml-auto text-[0.6875rem] text-muted">{lineCount} {lineCount === 1 ? "line" : "lines"}</span>
+            <span className="ml-auto flex items-center gap-3"><SyncNote /><span className="text-[0.6875rem] text-muted">{lineCount} {lineCount === 1 ? "line" : "lines"}</span></span>
           </div>
 
           <div className="relative min-h-0 flex-1 overflow-hidden">

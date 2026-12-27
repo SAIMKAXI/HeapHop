@@ -1,5 +1,5 @@
 // The website, the rate-limit Edge Function and the browser-test fake must agree on every rule;
-// the Edge Function rejects any rule, max or window it does not list exactly.
+// the Edge Function rejects any rule or window it does not list, and any higher max.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
