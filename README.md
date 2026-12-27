@@ -6,7 +6,7 @@ HeapHop runs supported C++ programs one statement at a time and visualizes the s
 
 ![HeapHop: a linked list with head and cur pointers](src/app/opengraph-image.png)
 
-**Try it: [heaphop.vercel.app](https://heaphop.vercel.app)**
+**Try it: [heaphop.dev](https://heaphop.dev)**
 
 ## Learn and visualize
 
