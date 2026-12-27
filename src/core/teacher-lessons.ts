@@ -73,7 +73,6 @@ export type TeacherLessonFieldErrors = Partial<Record<TeacherLessonField, string
 export interface TeacherLessonFormState {
   error?: string;
   fields?: TeacherLessonFieldErrors;
-  values?: TeacherLessonDraftValues;
 }
 
 export interface TeacherLessonDraftInput extends Omit<TeacherLessonDraftValues, "topic" | "checkpoints"> {
@@ -88,7 +87,7 @@ export const copyTitle = (title: string) => `Copy of ${title}`.slice(0, MAX_TITL
 const TOPICS = new Set<string>(TEACHER_LESSON_TOPICS.map((topic) => topic.value));
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const POINTER_PATH = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/;
-const MAX_CHECKPOINTS = 30;
+export const MAX_CHECKPOINTS = 30;
 
 interface FormLike {
   get(name: string): unknown;

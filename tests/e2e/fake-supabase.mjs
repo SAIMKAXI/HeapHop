@@ -208,7 +208,7 @@ export function startFakeSupabase() {
       const owner = [...users.values()].find((x) => x.email === json.teacherEmail);
       const now = new Date().toISOString();
       const row = { id: randomUUID(), teacher_id: owner.id, title: json.title, summary: json.summary ?? "", topic: "lists",
-        code: json.code ?? "int main() { return 0; }", program_input: "", checkpoints: [], shared_at: null, created_at: now, updated_at: now };
+        code: json.code ?? "int main() { return 0; }", program_input: "", checkpoints: json.checkpoints ?? [], shared_at: null, created_at: now, updated_at: now };
       teacherLessons.set(row.id, row);
       return send(200, row);
     }

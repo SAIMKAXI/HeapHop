@@ -28,11 +28,12 @@ export async function createTeacherLesson(
   if (viewer.role !== "teacher") return { error: "Not allowed." };
 
   const parsed = validateTeacherLessonDraft(form);
-  if (Object.keys(parsed.fields).length || !parsed.input) return { fields: parsed.fields, values: parsed.values };
+  if (Object.keys(parsed.fields).length || !parsed.input) return { fields: parsed.fields };
 
+  let lessonId: string;
   try {
-    if (!(await allow("teacherCreateLesson", viewer.id))) return { error: TOO_MANY, values: parsed.values };
-    const { error } = await (await serverSupabase()).from("teacher_lessons").insert({
+    if (!(await allow("teacherCreateLesson", viewer.id))) return { error: TOO_MANY };
+    const { data, error } = await (await serverSupabase()).from("teacher_lessons").insert({
       teacher_id: viewer.id,
       title: parsed.input.title,
       summary: parsed.input.summary,
@@ -40,17 +41,19 @@ export async function createTeacherLesson(
       code: parsed.input.code,
       program_input: parsed.input.programInput,
       checkpoints: parsed.input.checkpoints,
-    });
+    }).select("id").single();
     if (error) {
       console.warn(`[teacher] lesson-create: ${error.code ?? "error"}`);
-      return { error: SAVE_FAILED, values: parsed.values };
+      return { error: SAVE_FAILED };
     }
+    lessonId = data.id;
   } catch (error) {
     console.warn(`[teacher] lesson-create: ${(error as Error).name}`);
-    return { error: SAVE_FAILED, values: parsed.values };
+    return { error: SAVE_FAILED };
   }
 
   refreshLessonPages();
+  if (form.get("then") === "preview") redirect(`/teacher/lessons/${lessonId}/preview`);
   redirect(withNotice(LESSONS, "created"));
 }
 
@@ -65,10 +68,10 @@ export async function updateTeacherLesson(
   if (!isUuid(lessonId)) return { error: "That lesson draft could not be found." };
 
   const parsed = validateTeacherLessonDraft(form);
-  if (Object.keys(parsed.fields).length || !parsed.input) return { fields: parsed.fields, values: parsed.values };
+  if (Object.keys(parsed.fields).length || !parsed.input) return { fields: parsed.fields };
 
   try {
-    if (!(await allow("teacherWriteLesson", viewer.id))) return { error: TOO_MANY, values: parsed.values };
+    if (!(await allow("teacherWriteLesson", viewer.id))) return { error: TOO_MANY };
     const { data, error } = await (await serverSupabase()).from("teacher_lessons")
       .update({
         title: parsed.input.title,
@@ -85,11 +88,11 @@ export async function updateTeacherLesson(
 
     if (error || !data) {
       if (error) console.warn(`[teacher] lesson-update: ${error.code ?? "error"}`);
-      return { error: "That lesson draft could not be found or saved.", values: parsed.values };
+      return { error: "That lesson draft could not be found or saved." };
     }
   } catch (error) {
     console.warn(`[teacher] lesson-update: ${(error as Error).name}`);
-    return { error: SAVE_FAILED, values: parsed.values };
+    return { error: SAVE_FAILED };
   }
 
   refreshLessonPages();

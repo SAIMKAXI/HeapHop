@@ -7,6 +7,7 @@ import { approveJoinRequests } from "@/server/actions/teacher-classroom";
 import { LocalDate } from "@/ui/site/local-time";
 import { SubmitButton } from "@/ui/site/submit-button";
 import { card, primaryButton } from "@/ui/styles";
+import { Initials } from "../initials";
 import { DecideRequest } from "./decide-request";
 
 const tick = "size-5 shrink-0 accent-[var(--accent)]";
@@ -42,6 +43,7 @@ export function JoinRequests({ classroomId, requests }: { classroomId: string; r
         <li key={r.student_id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-3" data-join-request={r.student_id}>
           <label className="flex min-w-0 cursor-pointer items-center gap-3">
             {requests.length > 1 && <input type="checkbox" className={tick} checked={ticked.has(r.student_id)} onChange={() => toggle(r.student_id)} aria-label={`Select ${r.full_name}`} data-tick-request />}
+            <Initials name={r.full_name} />
             <span className="min-w-0"><span className="block font-semibold">{r.full_name}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">{r.university} · Requested <LocalDate iso={r.requested_at} /></span></span>
           </label>

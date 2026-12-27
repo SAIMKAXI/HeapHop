@@ -1,12 +1,9 @@
 // The frame of every page that is read rather than used: header, content, footer.
-// Content stays readable; the shared footer is one compact strip of links.
 import type { ReactNode } from "react";
 import { AppHeader } from "./app-header";
-import { Logo } from "./logo";
 import { ScrollReveal } from "./scroll-reveal";
-import { FOOTER_LINKS, type SitePage } from "./links";
-
-const EXTENSION_LINK = FOOTER_LINKS.find(({ label }) => label === "VS Code extension");
+import type { SitePage } from "./links";
+import { SiteFooter } from "./site-footer";
 
 interface PageFrameProps {
   current: SitePage;
@@ -45,46 +42,7 @@ export function PageFrame({ current, title, intro, scene, children }: PageFrameP
           </article>
         ) : children}
       </main>
-      <footer data-site-footer className="relative border-t border-card-border bg-card px-5 py-5 sm:py-6">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          <div className="flex items-center justify-between gap-4 lg:justify-start">
-            <a href="/" aria-label="HeapHop home" className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-              <Logo size={24} />
-              <span className="font-bold tracking-tight text-foreground">HeapHop</span>
-            </a>
-            {EXTENSION_LINK && (
-              <a href={EXTENSION_LINK.href}
-                className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-accent/30 bg-accent-dim px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden">
-                VS Code extension
-              </a>
-            )}
-          </div>
-
-          <nav aria-label="Footer navigation">
-            <ul className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-0">
-              {FOOTER_LINKS.filter((link) => link !== EXTENSION_LINK).map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} aria-current={link.page && current === link.page ? "page" : undefined}
-                    className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent focus-visible:outline-2 focus-visible:outline-accent">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {EXTENSION_LINK && (
-            <a href={EXTENSION_LINK.href}
-              className="hidden min-h-10 shrink-0 items-center rounded-lg border border-accent/30 bg-accent-dim px-3 text-sm font-semibold text-foreground transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex">
-              Get the VS Code extension
-            </a>
-          )}
-        </div>
-        <p className="mx-auto mt-2 max-w-6xl text-xs text-muted">
-          Made by Cyber Security students at Air University <span aria-hidden>·</span> Learn C++ by seeing how it works.
-        </p>
-      </footer>
+      <SiteFooter current={current} />
       <ScrollReveal />
     </div>
   );

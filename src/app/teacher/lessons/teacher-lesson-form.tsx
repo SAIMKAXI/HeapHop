@@ -1,99 +1,137 @@
 "use client";
-
-import { useActionState, useState } from "react";
-import { Banner } from "@/ui/auth/form-bits";
-import { TEACHER_LESSON_TOPICS, type TeacherLessonCheckpointDraft, type TeacherLessonFormState, type TeacherLessonRecord } from "@/core/teacher-lessons";
-import { TeacherCheckpointEditor } from "./teacher-checkpoint-editor";
+// The lesson editor: the program on the left, the chosen checkpoint on the right. Everything
+// typed is kept here, so a refused save loses nothing.
+import { Eye } from "lucide-react";
+import { startTransition, useActionState, useMemo, useRef, useState } from "react";
+import { checkCheckpoint, checkpointRows, followCode, inRunOrder, newCheckpoint, type CheckpointRow } from "@/core/teacher-checkpoints";
+import type { TeacherLessonFormState, TeacherLessonRecord } from "@/core/teacher-lessons";
+import type { TraceModel } from "@/core/trace";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
+import { Banner } from "@/ui/auth/form-bits";
 import { useUnsavedWarning } from "@/ui/site/use-unsaved-warning";
+import { primaryButton, secondaryButton } from "@/ui/styles";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
-import { panel, validatedField } from "@/ui/styles";
+import { CheckpointPanel } from "./checkpoint-panel";
+import { LessonCode } from "./lesson-code";
+import { LessonDetails } from "./lesson-details";
+import { useLessonCheck } from "./use-lesson-check";
 
-const labelClass = "mb-1.5 block text-sm font-semibold";
-const previewButton = "inline-flex min-h-11 items-center rounded-full border border-accent/40 px-5 py-2 text-sm font-semibold text-accent hover:border-accent";
+const STARTER = "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your lesson program here\n    return 0;\n}\n";
+const MISSING_TEXT = "Write what the student reads here, or remove this checkpoint.";
 
 export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: TeacherLessonRecord; /** The names of the classrooms that can open it. */ sharedWith?: string[] }) {
-  const actionFn = lesson ? updateTeacherLesson : createTeacherLesson;
-  const [state, action, pending] = useActionState<TeacherLessonFormState, FormData>(actionFn, {});
+  const [state, save, pending] = useActionState<TeacherLessonFormState, FormData>(lesson ? updateTeacherLesson : createTeacherLesson, {});
   const [edited, setEdited] = useState(false);
   useUnsavedWarning(edited && !pending);
+  const [details, setDetails] = useState({ title: lesson?.title ?? "", summary: lesson?.summary ?? "", topic: lesson?.topic ?? "lists" as string });
+  const [detailsOpen, setDetailsOpen] = useState(!lesson);
+  const [code, setCode] = useState(lesson?.code ?? STARTER);
+  const [input, setInput] = useState(lesson?.program_input ?? "");
+  const [rows, setRows] = useState<CheckpointRow[]>(() => checkpointRows(lesson?.checkpoints ?? []));
+  const [selectedId, setSelectedId] = useState<number | null>(rows[0]?.id ?? null);
+  const [missingText, setMissingText] = useState(false);
+  const caretLine = useRef(0);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  // The students' order is the order of the run, so the teacher never has to sort.
+  const sortRows = (model: TraceModel) => {
+    const sorted = inRunOrder(rows, model);
+    if (sorted === rows) return;
+    setRows(sorted);
+    setEdited(true);
+  };
+  const run = useLessonCheck(code, input, sortRows);
+  const checks = useMemo(() => new Map(run.model ? rows.map((row) => [row.id, checkCheckpoint(row, run.model!)]) : []), [rows, run.model]);
+  const selected = rows.find((row) => row.id === selectedId);
+
+  const change = (next: CheckpointRow[]) => { setRows(run.model ? inRunOrder(next, run.model) : next); setEdited(true); };
+  const focusText = () => requestAnimationFrame(() => textRef.current?.focus());
+  const select = (id: number) => { setSelectedId(id); setMissingText(false); };
+  const addAt = (line: number) => {
+    const row = newCheckpoint(rows, line);
+    if (!row) return;
+    change([...rows, row]);
+    select(row.id);
+    focusText();
+  };
+  const pickLine = (line: number) => {
+    const here = rows.filter((row) => Number(row.line) === line);
+    if (!here.length) return addAt(line);
+    select(here[(here.findIndex((row) => row.id === selectedId) + 1) % here.length].id); // a second click shows the line's next one
+    requestAnimationFrame(() => textRef.current?.closest("section")?.scrollIntoView({ block: "nearest" }));
+  };
+  const addAtCaret = () => {
+    const lines = code.split("\n");
+    const main = lines.findIndex((text) => /\bmain\s*\(/.test(text)) + 2;
+    addAt(Math.min(caretLine.current || (selected ? Number(selected.line) : main), lines.length));
+  };
+  const remove = () => {
+    const index = rows.findIndex((row) => row.id === selectedId);
+    const left = rows.filter((row) => row.id !== selectedId);
+    change(left);
+    setSelectedId((left[index] ?? left[index - 1])?.id ?? null);
+    setMissingText(false);
+  };
+
+  const submit = (then?: "preview") => {
+    const unwritten = rows.find((row) => !row.text.trim());
+    setMissingText(Boolean(unwritten));
+    if (unwritten) {
+      setSelectedId(unwritten.id);
+      return focusText();
+    }
+    const form = new FormData();
+    if (lesson) form.set("lessonId", lesson.id);
+    if (then) form.set("then", then);
+    for (const [name, value] of Object.entries({ ...details, code, programInput: input })) form.set(name, value);
+    for (const row of rows) {
+      form.append("checkpointLine", row.line);
+      form.append("checkpointOccurrence", row.occurrence);
+      form.append("checkpointTitle", row.title);
+      form.append("checkpointText", row.text);
+      form.append("checkpointPredict", row.predict);
+    }
+    startTransition(() => save(form));
+  };
+
   const shared = sharedWith.length > 0;
-  const values = state.values;
-  const checkpointValues: TeacherLessonCheckpointDraft[] = values?.checkpoints ?? (lesson?.checkpoints ?? []).map((checkpoint) => ({
-    line: String(checkpoint.line ?? ""),
-    occurrence: String(checkpoint.occurrence ?? 1),
-    title: checkpoint.title ?? "",
-    text: checkpoint.text,
-    predict: checkpoint.predict ?? "",
-  }));
-
+  const errors = state.fields ?? {};
+  const wait = "disabled:cursor-wait disabled:opacity-50";
   return (
-    <TeacherShell current="lessons" width="max-w-4xl" data-teacher-lesson-editor>
-        <a href="/teacher/lessons" className="text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← Lessons</a>
-        <header className="mt-5 mb-7">
-          <h1 className="text-3xl font-bold tracking-tight">{shared ? "Edit shared lesson" : lesson ? "Edit lesson draft" : "Create a lesson draft"}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground" data-lesson-audience>
-            {shared ? <>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> can open this lesson. They see your changes as soon as you save.</>
-              : "Drafts are private to your teacher account. They are not added to the student Learn library or shared with another teacher."}
-          </p>
-        </header>
+    <TeacherShell current="lessons" data-teacher-lesson-editor>
+      {/* Save stays in sight however long the program is. */}
+      <div className="raised sticky top-2 z-20 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-card-border bg-card py-2 pl-4 pr-2">
+        <a href="/teacher/lessons" className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-accent" data-back-to-lessons>← Lessons</a>
+        <div className="flex items-center gap-2">
+          {edited && !pending && <span className="mr-1 text-sm text-muted-foreground max-sm:sr-only" data-unsaved>Unsaved changes</span>}
+          {/* The preview runs the saved lesson, so edits are saved on the way there. */}
+          {lesson && !edited
+            ? <a href={`/teacher/lessons/${lesson.id}/preview`} data-preview-lesson className={`${secondaryButton} gap-2`}><Eye size={16} aria-hidden /> Preview</a>
+            : <button type="button" data-preview-lesson disabled={pending} onClick={() => submit("preview")} className={`${secondaryButton} ${wait} gap-2`}><Eye size={16} aria-hidden /> <span><span className="max-sm:sr-only">Save and </span><span className="max-sm:capitalize">preview</span></span></button>}
+          <button type="button" data-save-lesson disabled={pending} onClick={() => submit()} className={`${primaryButton} ${wait}`}>{pending ? "Saving…" : shared ? "Save for students" : "Save"}</button>
+        </div>
+      </div>
 
-        <section className={`${panel} p-5 sm:p-7`}>
-          {state.error && <Banner kind="error">{state.error}</Banner>}
-          <form action={action} onChange={() => setEdited(true)} className="space-y-5">
-            {lesson && <input type="hidden" name="lessonId" value={lesson.id} />}
-            <div>
-              <label htmlFor="lesson-title" className={labelClass}>Lesson title</label>
-              <input id="lesson-title" name="title" required minLength={2} maxLength={120} defaultValue={values?.title ?? lesson?.title ?? ""}
-                aria-invalid={Boolean(state.fields?.title)} className={validatedField} placeholder="e.g. Insert a node into a linked list" />
-              {state.fields?.title && <p className="mt-1 text-xs text-danger">{state.fields.title}</p>}
-            </div>
-            <div>
-              <label htmlFor="lesson-summary" className={labelClass}>Short summary <span className="font-normal text-muted-foreground">(optional)</span></label>
-              <textarea id="lesson-summary" name="summary" rows={2} maxLength={500} defaultValue={values?.summary ?? lesson?.summary ?? ""}
-                aria-invalid={Boolean(state.fields?.summary)} className={validatedField} placeholder="What will the student learn?" />
-              {state.fields?.summary && <p className="mt-1 text-xs text-danger">{state.fields.summary}</p>}
-            </div>
-            <div>
-              <label htmlFor="lesson-topic" className={labelClass}>Topic</label>
-              {/* React resets the form after each save attempt, and a select goes back to the option it was
-                  first shown with. The key shows it afresh with the topic that was sent. */}
-              <select key={values?.topic} id="lesson-topic" name="topic" required defaultValue={values?.topic ?? lesson?.topic ?? "lists"}
-                aria-invalid={Boolean(state.fields?.topic)} className={validatedField}>
-                {TEACHER_LESSON_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
-              </select>
-              {state.fields?.topic && <p className="mt-1 text-xs text-danger">{state.fields.topic}</p>}
-            </div>
-            <div>
-              <label htmlFor="lesson-code" className={labelClass}>C++ program</label>
-              <textarea id="lesson-code" name="code" required rows={15} maxLength={20000} spellCheck={false} autoCapitalize="off" autoCorrect="off"
-                defaultValue={values?.code ?? lesson?.code ?? "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your lesson program here\n    return 0;\n}\n"}
-                aria-invalid={Boolean(state.fields?.code)} className={`${validatedField} min-h-72 resize-y font-mono text-xs leading-6`} />
-              <p className="mt-1 text-xs text-muted-foreground">Up to 20,000 characters. Checkpoint lines use 1-based line numbers from this program.</p>
-              {state.fields?.code && <p className="mt-1 text-xs text-danger">{state.fields.code}</p>}
-            </div>
-            <TeacherCheckpointEditor key={JSON.stringify(checkpointValues)} initial={checkpointValues} onEdit={() => setEdited(true)} error={state.fields?.checkpoints} />
-            <div>
-              <label htmlFor="lesson-input" className={labelClass}>Program input <span className="font-normal text-muted-foreground">(optional)</span></label>
-              <textarea id="lesson-input" name="programInput" rows={3} maxLength={5000} spellCheck={false}
-                defaultValue={values?.programInput ?? lesson?.program_input ?? ""} aria-invalid={Boolean(state.fields?.programInput)}
-                className={`${validatedField} resize-y font-mono text-xs`} placeholder="Input that the program reads from cin" />
-              {state.fields?.programInput && <p className="mt-1 text-xs text-danger">{state.fields.programInput}</p>}
-            </div>
-            <div className="flex flex-wrap items-center gap-3 border-t border-card-border pt-5">
-              <button type="submit" data-save-lesson disabled={pending}
-                className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
-                {pending ? "Saving…" : shared ? "Save for students" : "Save private draft"}
-              </button>
-              {/* The preview runs the saved lesson, so edits are saved on the way there. */}
-              {lesson && (edited
-                ? <button type="submit" name="then" value="preview" data-preview-lesson disabled={pending} className={`${previewButton} disabled:cursor-wait disabled:opacity-50`}>Save and preview</button>
-                : <a href={"/teacher/lessons/" + lesson.id + "/preview"} data-preview-lesson className={previewButton}>{shared ? "Preview lesson" : "Preview draft"}</a>)}
-              <a href="/teacher/lessons" className="inline-flex min-h-11 items-center rounded-full border border-card-border px-5 py-2 text-sm font-semibold hover:border-accent">Cancel</a>
-              <span className="text-xs text-muted-foreground">{shared ? "Only you can edit or delete this lesson." : "Only you can view, edit or delete this draft."}</span>
-            </div>
-          </form>
-        </section>
-      </TeacherShell>
+      <header className="mb-5">
+        <h1 className="break-words text-3xl font-bold tracking-tight">{details.title.trim() || (lesson ? "Untitled lesson" : "New lesson")}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground" data-lesson-audience>
+          {shared ? <>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> can open this lesson. They see your changes as soon as you save.</>
+            : "Private to you until you share it with a classroom."}
+        </p>
+      </header>
+      {state.error && <Banner kind="error">{state.error}</Banner>}
+
+      <LessonDetails values={details} onChange={(part) => { setDetails({ ...details, ...part }); setEdited(true); }} errors={errors}
+        open={detailsOpen || Boolean(errors.title || errors.topic || errors.summary)} onOpen={setDetailsOpen} />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <LessonCode code={code} rows={rows} checks={checks} selected={selected} run={run} errors={errors} input={input}
+          onCode={(next) => { setRows(followCode(rows, code, next)); setCode(next); setEdited(true); }}
+          onInput={(next) => { setInput(next); setEdited(true); }}
+          onPickLine={pickLine} onCaretLine={(line) => { caretLine.current = line; }} />
+        <CheckpointPanel rows={rows} selected={selected} check={selected && checks.get(selected.id)} textRef={textRef}
+          error={missingText ? MISSING_TEXT : errors.checkpoints}
+          onSelect={select} onChange={(part) => change(rows.map((row) => (row.id === selectedId ? { ...row, ...part } : row)))} onAdd={addAtCaret} onRemove={remove} />
+      </div>
+    </TeacherShell>
   );
 }

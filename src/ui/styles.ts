@@ -1,8 +1,12 @@
 // The look shared by buttons, cards and form fields. Change one here and it changes everywhere.
 // Add page-specific classes after these: `${card} mt-4`.
 
-/** A bordered box, without padding. */
-export const panel = "rounded-2xl border-2 border-card-border bg-card";
+/** A bordered box that stands off the page (.raised is in globals.css), without padding. */
+export const panel = "raised rounded-2xl border-2 border-card-border bg-card";
+/** For a panel that is a link: it rises and glows under the pointer. */
+export const lift = "transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-[0_0_28px_-8px_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:hover:translate-y-0";
+/** A tinted square behind an icon that names a section. */
+export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent";
 /** A panel with the usual padding. */
 export const card = `${panel} p-5 sm:p-6`;
 

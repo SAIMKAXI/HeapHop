@@ -9,6 +9,7 @@ import { LocalDate } from "@/ui/site/local-time";
 import { Popover } from "@/ui/site/popover";
 import { SubmitButton } from "@/ui/site/submit-button";
 import { card, confirmDangerButton, field, floatingBox, iconButton } from "@/ui/styles";
+import { Initials } from "../initials";
 
 /** Shorter lists are quicker to read than to search. */
 const SEARCH_FROM = 8;
@@ -27,8 +28,9 @@ export function StudentList({ classroomId, classroomName, members }: { classroom
     </div>
     {found.length ? <ul className="mt-3 divide-y divide-card-border">{found.map((m) =>
       <li key={m.student_id} className="flex items-center justify-between gap-3 py-2.5" data-classroom-member={m.student_id}>
-        <div className="min-w-0"><p className="font-semibold">{m.full_name}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined <LocalDate iso={m.joined_at} /></p></div>
+        <div className="flex min-w-0 items-center gap-3"><Initials name={m.full_name} />
+          <div className="min-w-0"><p className="font-semibold">{m.full_name}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{m.university} · Joined <LocalDate iso={m.joined_at} /></p></div></div>
         <Popover className="relative">
           <summary className={`${iconButton} cursor-pointer list-none`} aria-label={`Remove ${m.full_name}`} title="Remove student"><UserMinus size={16} aria-hidden /></summary>
           <InPlaceForm action={removeClassroomMember} className={`${floatingBox} right-0 mt-2 w-64 border-danger/40 p-3`}>

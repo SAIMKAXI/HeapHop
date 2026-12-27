@@ -54,7 +54,7 @@ function Sidebar({ current, classroomId }: { current?: TeacherSection; classroom
       <div className="flex items-center gap-1.5">
         <a href="/" className={cn("mr-auto flex min-h-10 items-center gap-2 rounded text-lg font-bold", focusRing)}><Logo />HeapHop</a>
         <ThemeToggle />
-        <ProfileMenu admin={false} teacher />
+        <ProfileMenu admin={false} />
       </div>
       <Popover className="relative" data-create-menu>
         <summary className={cn(primaryButton, "w-full cursor-pointer list-none gap-2")}><Plus size={16} aria-hidden /> New</summary>
@@ -132,7 +132,7 @@ export function TeacherShell({ current, classroomId, width = "max-w-6xl", childr
   return (
     // In-place messages float above the bottom bar, or at the right where they don't cover a form's
     // buttons (see InPlaceNotices); the space under the page lets it scroll clear of both.
-    <div className="bg-background max-lg:[--notice-bottom:5rem] lg:flex lg:[--notice-side:flex-end]" {...rest}>
+    <div className="bg-background bg-[radial-gradient(60rem_26rem_at_85%_0,color-mix(in_srgb,var(--accent)_10%,transparent),transparent)] bg-no-repeat max-lg:[--notice-bottom:5rem] lg:flex lg:[--notice-side:flex-end]" {...rest}>
       <div className="lg:hidden"><AppHeader current="teacher" /></div>
       <Sidebar current={current} classroomId={classroomId} />
       <main className={cn("mx-auto min-h-dvh w-full min-w-0 flex-1 px-5 pb-28 pt-8 sm:pt-10 lg:px-8", width)}>{children}</main>

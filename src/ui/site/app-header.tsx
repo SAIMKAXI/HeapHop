@@ -70,7 +70,7 @@ export function AppHeader({ current, onBack, backLabel = "Back", showSessionCont
           </nav>
         )}
         {onWebsite && showSessionControls && (session ? (
-          <ProfileMenu admin={session.admin} teacher={session.teacher} student={session.student} />
+          <ProfileMenu admin={session.admin} student={session.student} />
         ) : (
           <div className="hidden items-center gap-1 sm:flex">
             <a href="/login" className={pill} data-login-link>Log in</a>

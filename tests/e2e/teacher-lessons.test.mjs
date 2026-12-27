@@ -16,6 +16,20 @@ async function signedInPage(who) {
   return { context, page };
 }
 
+/** Puts a value into a field the way typing does, without the code box's own bracket and indent help. */
+const fill = (page, selector, value) => page.$eval(selector, (el, text) => {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, text);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}, value);
+const CODE = "[data-lesson-code] textarea";
+const checked = (page, state = "ok") => page.waitForSelector(`[data-lesson-check=${state}]`, { timeout: 20000 });
+/** Adds a checkpoint by clicking a line number, and writes its explanation. */
+async function addCheckpoint(page, line, text) {
+  await page.click(`[data-code-line="${line}"]`);
+  await page.waitForFunction(() => document.activeElement?.id === "checkpoint-text");
+  await page.keyboard.type(text);
+}
+
 test("a teacher can create a private draft from My Lessons", async () => {
   const { context, page } = await signedInPage(TEACHER);
   await page.goto(env.origin() + "/teacher/lessons/new", { waitUntil: "load" });
@@ -23,12 +37,11 @@ test("a teacher can create a private draft from My Lessons", async () => {
   await page.type("#lesson-title", "My private linked-list lesson");
   await page.type("#lesson-summary", "A draft visible only to its author.");
   await page.select("#lesson-topic", "lists");
-  await page.type("#lesson-code", "#include <iostream>\nstruct Node {\n  int data;\n  Node* next;\n};\nint main() {\n  Node* head = nullptr;\n  return 0;\n}\n");
-  await page.click("[data-add-checkpoint]");
-  await page.type('input[name="checkpointLine"]', "7");
-  await page.type('input[name="checkpointTitle"]', "First execution");
-  await page.type('textarea[name="checkpointText"]', "Notice the start of main.");
-  await page.type('input[name="checkpointPredict"]', "head");
+  await fill(page, CODE, "#include <iostream>\nstruct Node {\n  int data;\n  Node* next;\n};\nint main() {\n  Node* head = nullptr;\n  return 0;\n}\n");
+  await addCheckpoint(page, 7, "Notice the start of main.");
+  await page.type("#checkpoint-title", "First execution");
+  await checked(page);
+  await page.select("#checkpoint-predict", "head");
   await Promise.all([
     page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }),
     page.click("[data-save-lesson]"),
@@ -93,15 +106,11 @@ test("the owner can edit and delete their private draft", async () => {
   await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
   await page.waitForSelector("[data-teacher-lesson-editor]");
   await page.waitForSelector("a[data-preview-lesson]");
-  assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Notice the start of main.");
-  await page.$eval('textarea[name="checkpointText"]', (el) => {
-    el.value = "Updated checkpoint explanation.";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await page.$eval("#lesson-summary", (el) => {
-    el.value = "Updated private summary.";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  assert.equal(await page.$eval("h1", (el) => el.textContent), "My private linked-list lesson");
+  assert.equal(await page.$eval("#checkpoint-text", (el) => el.value), "Notice the start of main.");
+  assert.equal(await page.$eval("#checkpoint-predict", (el) => el.value), "head");
+  await fill(page, "#checkpoint-text", "Updated checkpoint explanation.");
+  await fill(page, "#lesson-summary", "Updated private summary.");
   await Promise.all([
     page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }),
     page.click("[data-save-lesson]"),
@@ -109,7 +118,7 @@ test("the owner can edit and delete their private draft", async () => {
   await page.waitForSelector(`[data-teacher-lesson="${lessonId}"]`);
   assert.match(await page.$eval(`[data-teacher-lesson="${lessonId}"]`, (el) => el.textContent ?? ""), /Updated private summary/);
   await page.goto(env.origin() + `/teacher/lessons/${lessonId}/edit`, { waitUntil: "load" });
-  assert.equal(await page.$eval('textarea[name="checkpointText"]', (el) => el.value), "Updated checkpoint explanation.");
+  assert.equal(await page.$eval("#checkpoint-text", (el) => el.value), "Updated checkpoint explanation.");
   await page.goto(env.origin() + "/teacher/lessons/" + lessonId + "/preview", { waitUntil: "load" });
   await page.waitForSelector("[data-teacher-preview-report]", { timeout: 20000 });
   await page.waitForSelector('[data-teacher-preview-status="ready"]', { timeout: 20000 });
@@ -130,18 +139,15 @@ test("a typed lesson starts at the program's beginning and shows each checkpoint
   await page.setViewport({ width: 1400, height: 900 });
   await page.goto(env.origin() + "/teacher/lessons/new", { waitUntil: "load" });
   await page.type("#lesson-title", "Typed checkpoints");
-  await page.$eval("#lesson-code", (el) => { el.value = ""; });
-  await page.type("#lesson-code", [
+  await fill(page, CODE, [
     "#include <iostream>", "using namespace std;", "", "struct Node {", "    int data;", "    Node* next;", "};", "",
     "int main() {", "    Node* head = nullptr;", "    Node* a = new Node();", "    a->data = 1;", "    a->next = nullptr;",
     "    head = a;", "    cout << head->data << endl;", "    return 0;", "}", "",
   ].join("\n"));
-  for (const [line, text] of [["11", "A node is made."], ["14", "head now points at it."]]) {
-    await page.click("[data-add-checkpoint]");
-    const rows = await page.$$("[data-checkpoint-row]");
-    await (await rows.at(-1).$('input[name="checkpointLine"]')).type(line);
-    await (await rows.at(-1).$('textarea[name="checkpointText"]')).type(text);
-  }
+  // Added last to first: the run puts them in order.
+  for (const [line, text] of [[14, "head now points at it."], [11, "A node is made."]]) await addCheckpoint(page, line, text);
+  await checked(page);
+  assert.equal(await page.$eval("[data-checkpoint-editor] h2", (el) => el.textContent), "Checkpoint 1 of 2");
   await Promise.all([page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }), page.click("[data-save-lesson]")]);
   const id = await page.$eval("[data-teacher-lesson]", (el) => el.getAttribute("data-teacher-lesson"));
   await page.goto(env.origin() + `/teacher/lessons/${id}/preview`, { waitUntil: "load" });
@@ -182,6 +188,7 @@ test("unsaved lesson changes survive a preview, and leaving with them asks first
 
   // Edited: the same button saves first.
   await page.goto(env.origin() + edit, { waitUntil: "load" });
+  await page.click("[data-lesson-details] summary");
   await page.focus("#lesson-title");
   await page.keyboard.press("End");
   await page.keyboard.type(" kept");
@@ -194,7 +201,7 @@ test("unsaved lesson changes survive a preview, and leaving with them asks first
   // Back in the editor, leaving by a link or by Back asks; staying keeps the change.
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("button[data-back]")]);
   await page.waitForSelector("[data-teacher-lesson-editor]");
-  await page.click("[data-add-checkpoint]");
+  await page.click("[data-lesson-details] summary");
   await page.type("#lesson-summary", "Half-written");
   await page.click("[data-back-to-lessons]");
   await page.waitForFunction(() => true);
@@ -216,9 +223,8 @@ test("a refused save keeps the chosen topic, every time", async () => {
   const { context, page } = await signedInPage(TEACHER);
   await page.goto(env.origin() + "/teacher/lessons/new", { waitUntil: "load" });
   await page.type("#lesson-title", "Topic stays");
-  await page.click("[data-add-checkpoint]");
-  await page.type('input[name="checkpointLine"]', "900");
-  await page.type('textarea[name="checkpointText"]', "There is no line 900.");
+  await addCheckpoint(page, 4, "There is no line 900.");
+  await fill(page, "#checkpoint-line", "900");
   const refused = async (topic) => {
     await page.click("[data-save-lesson]");
     await page.waitForFunction(() => document.querySelector("[data-save-lesson]")?.disabled, { timeout: 5000 }).catch(() => {});
@@ -231,11 +237,72 @@ test("a refused save keeps the chosen topic, every time", async () => {
   await refused("stacks");
   await page.select("#lesson-topic", "graphs");
   await refused("graphs");
-  await page.$eval('input[name="checkpointLine"]', (el) => el.select());
-  await page.type('input[name="checkpointLine"]', "4");
+  await fill(page, "#checkpoint-line", "4");
   await Promise.all([page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }), page.click("[data-save-lesson]")]);
   await page.waitForSelector("[data-teacher-lesson]");
   assert.match(await page.$eval("[data-teacher-lesson]", (el) => el.textContent ?? ""), /Topic stays[\s\S]*Graphs/);
+  assert.deepEqual(page.errors, []);
+  await context.close();
+});
+
+test("the editor checks the program as it is written, and checkpoints stay on their lines", async () => {
+  const code = ["struct Node { int data; Node* next; };", "int main() {", "  Node* head = nullptr;", "  for (int i = 0; i < 3; i++) {",
+    "    Node* n = new Node();", "    n->next = head;", "    head = n;", "  }", "  return 0;", "}"].join("\n");
+  const lesson = await env.supabase().addLesson({ teacherEmail: TEACHER.email, title: "Live check", code });
+  const { context, page } = await signedInPage(TEACHER);
+  await page.goto(env.origin() + `/teacher/lessons/${lesson.id}/edit`, { waitUntil: "load" });
+  await checked(page);
+  await page.waitForSelector("[data-no-checkpoints]");
+  assert.equal(await page.$("[data-unsaved]"), null, "checking changes nothing");
+  const text = (selector) => page.$eval(selector, (el) => el.textContent ?? "");
+  const heading = () => text("[data-checkpoint-editor] h2");
+  const marks = () => page.$$eval("[data-has-checkpoint]", (all) => all.map((b) => `${b.dataset.codeLine}:${b.dataset.hasCheckpoint}`).join(" "));
+
+  // A line in a loop says how often it runs and which pointers can be asked about.
+  await addCheckpoint(page, 7, "head moves to the new node.");
+  assert.equal(await text("[data-line-runs]"), "of 3");
+  assert.deepEqual(await page.$$eval("#checkpoint-predict option", (all) => all.map((o) => o.value)), ["", "head", "n"]);
+  await fill(page, "#checkpoint-occurrence", "4");
+  assert.match(await text("[data-checkpoint-problem]"), /only 3 times/);
+  await checked(page, "problem");
+  await fill(page, "#checkpoint-occurrence", "2");
+  await checked(page);
+
+  // The same line again, at its first run, goes before it; clicking the number shows one, then the other.
+  await page.click("[data-add-checkpoint]");
+  await page.waitForFunction(() => document.querySelector("#checkpoint-text")?.value === "" && document.activeElement?.id === "checkpoint-text");
+  await page.keyboard.type("The first time round.");
+  assert.equal(await heading(), "Checkpoint 1 of 2");
+  await page.click('[data-code-line="7"]');
+  assert.equal(await heading(), "Checkpoint 2 of 2");
+  await addCheckpoint(page, 3, "An empty list.");
+  assert.equal(await marks(), "3:1 7:2");
+
+  // Lines typed above move the checkpoints down with their code; a mistake is reported at its line.
+  await fill(page, CODE, "// one\n// two\n" + code);
+  assert.equal(await marks(), "5:1 9:2");
+  await checked(page);
+  await fill(page, CODE, "// one\n// two\n" + code.replace("return 0;", "return 0"));
+  await checked(page, "problem");
+  assert.match(await text("[data-lesson-check]"), /line 1[12]/i);
+
+  // The code box can be left by keyboard.
+  await page.focus(CODE);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.$eval(CODE, (el) => el === document.activeElement), false, "Tab moves on after Escape");
+
+  // A checkpoint without an explanation is shown instead of saved.
+  await fill(page, CODE, "// one\n// two\n" + code);
+  await page.click('[data-code-line="11"]');
+  await page.click("[data-save-lesson]");
+  await page.waitForSelector("[data-checkpoint-editor] [role=alert]");
+  assert.equal(new URL(page.url()).pathname, `/teacher/lessons/${lesson.id}/edit`);
+  await page.click("[data-remove-checkpoint]");
+  await Promise.all([page.waitForFunction(() => location.pathname === "/teacher/lessons", { timeout: 15000 }), page.click("[data-save-lesson]")]);
+  await page.goto(env.origin() + `/teacher/lessons/${lesson.id}/preview`, { waitUntil: "load" });
+  await page.waitForSelector('[data-teacher-preview-status="ready"]', { timeout: 20000 });
+  assert.match(await text("[data-teacher-preview-report]"), /3\/3 checkpoints placed/);
   assert.deepEqual(page.errors, []);
   await context.close();
 });
