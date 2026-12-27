@@ -1,5 +1,5 @@
 // Programs kept with an account: the rules shared by the Editor, the server and the tests.
-// The database enforces the same limits (supabase/migrations/20261227062000_*.sql).
+// The database enforces the same limits (supabase/migrations/20261227092928_*.sql).
 import { MAX_SOURCE_CHARS } from "./types";
 
 export const PROGRAM_ID = /^my:[\w-]{1,40}$/;

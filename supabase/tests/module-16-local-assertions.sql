@@ -1,5 +1,5 @@
 -- Module 16: lesson progress and saved programs
--- (20261227062000_lesson_progress_and_saved_programs.sql). Runs after module 15, whose accounts it uses.
+-- (20261227092928_lesson_progress_and_saved_programs.sql). Runs after module 15, whose accounts it uses.
 
 create or replace function pg_temp.act_as(p_user uuid, p_aal text) returns void language plpgsql as $$
 begin

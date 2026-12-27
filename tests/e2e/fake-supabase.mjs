@@ -650,7 +650,7 @@ export function startFakeSupabase() {
         return respond([row]);
       }
     }
-    // ---- Saved programs and lesson progress (20261227062000_lesson_progress_and_saved_programs.sql)
+    // ---- Saved programs and lesson progress (20261227092928_lesson_progress_and_saved_programs.sql)
     if (p === "/rest/v1/saved_programs" || p === "/rest/v1/rpc/save_program" || p === "/rest/v1/rpc/delete_program") {
       if (programsDown) return send(503, { message: "temporarily unavailable" });
       const profile = me && profiles.get(me.id);
