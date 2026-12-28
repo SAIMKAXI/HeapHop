@@ -80,7 +80,8 @@ test("the admin page fits every screen; on a phone each user is a card", async (
   for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [667, 375]]) {
     await open(page, "/admin", [width, height]);
     await page.click("[data-user-row] [data-delete-row] summary");
-    const geometry = await page.$eval("[data-user-row] [data-delete-row] form", (form) => {
+    await page.waitForSelector("form[data-delete-confirmation]");
+    const geometry = await page.$eval("form[data-delete-confirmation]", (form) => {
       const box = form.getBoundingClientRect();
       const input = form.querySelector('input[name="confirmEmail"]').getBoundingClientRect();
       const button = form.querySelector('button[type="submit"]').getBoundingClientRect();
