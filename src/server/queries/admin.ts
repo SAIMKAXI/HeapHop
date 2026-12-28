@@ -1,4 +1,5 @@
-// What the Admin page shows. The RPCs and RLS policies independently require an active administrator.
+// What the Admin page shows. Audit rows are intentionally fetched separately, on demand.
+// The RPCs and RLS policies independently require an active administrator.
 import { serverSupabase } from "../supabase";
 
 export interface AdminUser {
@@ -28,18 +29,16 @@ export interface AuditEntry {
 const NO_STATS: AdminStats = { users: 0, disabled: 0, last_7_days: 0, signups_by_day: [], by_university: [], to_review: [] };
 export const AUDIT_PAGE = 100;
 
-/** Accounts, sign-up figures and one page of the audit log (entries before `auditBefore`, if given). */
-export async function adminOverview(auditBefore: string | null) {
+/** Accounts and sign-up figures only. Audit history is deliberately excluded from page load. */
+export async function adminOverview() {
   const supabase = await serverSupabase();
-  const [{ data: profiles }, { data: stats }, { data: audit }] = await Promise.all([
+  const [{ data: profiles }, { data: stats }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, university, role, disabled, created_at").order("created_at", { ascending: false }).limit(500),
     supabase.rpc("admin_stats"),
-    supabase.rpc("admin_audit_log", { p_before: auditBefore, p_limit: AUDIT_PAGE }),
   ]);
   const s = (stats ?? NO_STATS) as AdminStats;
   return {
     accounts: (profiles ?? []) as AdminUser[],
     stats: { ...s, to_review: s.to_review ?? [] },
-    audit: (audit ?? []) as AuditEntry[],
   };
 }
