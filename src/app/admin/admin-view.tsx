@@ -215,7 +215,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                             <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
                             <span className="sr-only">Delete account</span>
                           </summary>
-                          <form action={delAction} className="fixed inset-x-4 top-1/2 z-[110] mx-auto mt-0 max-h-[calc(100dvh-2rem)] w-auto max-w-72 -translate-y-1/2 space-y-2 overflow-y-auto rounded-xl border border-danger/40 bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:top-full md:right-0 md:mt-2 md:max-h-none md:w-72 md:max-w-[calc(100vw-3rem)] md:translate-y-0 md:overflow-visible">
+                          <form action={delAction} className="fixed left-1/2 top-1/2 z-[110] mx-0 mt-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-72 -translate-x-1/2 -translate-y-1/2 space-y-2 overflow-y-auto rounded-xl border border-danger/40 bg-card p-3 shadow-2xl md:absolute md:left-auto md:top-full md:right-0 md:mt-2 md:max-h-none md:w-72 md:max-w-[calc(100vw-3rem)] md:translate-x-0 md:translate-y-0 md:overflow-visible">
                             <input type="hidden" name="userId" value={u.id} />
                             {teachers ? (
                               <>
