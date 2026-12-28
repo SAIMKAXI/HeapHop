@@ -1,13 +1,13 @@
-// Compact footer: one brand row, one inline navigation row, and a quiet legal baseline.
-import { ArrowUpRight } from "lucide-react";
-import { EXTENSION_HREF, FOOTER_GROUPS, type SitePage } from "./links";
+// Compact footer: brand and primary pages on one row, with legal/support links beneath.
+import { FOOTER_GROUPS, type SitePage } from "./links";
 import { Logo } from "./logo";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const outside = (href: string) => (href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {});
 const footerLinks = FOOTER_GROUPS.flatMap((group) => group.links);
-const primaryLinks = footerLinks.filter((link) => link.page !== "privacy" && link.page !== "terms");
+const primaryLinks = footerLinks.filter((link) => Boolean(link.page) && link.page !== "privacy" && link.page !== "terms");
 const legalLinks = footerLinks.filter((link) => link.page === "privacy" || link.page === "terms");
+const supportLink = footerLinks.find((link) => !link.page);
 
 const linkClass = "inline-flex min-h-10 items-center whitespace-nowrap rounded px-2 text-sm text-muted-foreground transition-colors hover:text-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent " + focus;
 
@@ -37,15 +37,12 @@ export function SiteFooter({ current }: { current: SitePage }) {
                 {link.label}
               </a>
             ))}
-            <a href={EXTENSION_HREF} {...outside(EXTENSION_HREF)} className={linkClass}>
-              VS Code <ArrowUpRight size={13} className="ml-1" aria-hidden />
-            </a>
           </nav>
         </div>
 
         <div className="mt-3 flex flex-col gap-2 border-t border-card-border pt-3 text-xs text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <p>© 2026 HeapHop. All rights reserved. <span className="hidden sm:inline">·</span> Made by Cyber Security students at Air University.</p>
-          <nav aria-label="Legal links" className="flex items-center gap-2">
+          <p>© 2026 HeapHop. All rights reserved.</p>
+          <nav aria-label="Legal and support links" className="flex flex-wrap items-center gap-1">
             {legalLinks.map((link) => (
               <a
                 key={link.href}
@@ -56,6 +53,11 @@ export function SiteFooter({ current }: { current: SitePage }) {
                 {link.label}
               </a>
             ))}
+            {supportLink && (
+              <a href={supportLink.href} {...outside(supportLink.href)} className="inline-flex min-h-10 items-center rounded px-2 text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                {supportLink.label}
+              </a>
+            )}
           </nav>
         </div>
       </div>
