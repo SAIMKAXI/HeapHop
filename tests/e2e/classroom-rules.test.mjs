@@ -85,6 +85,7 @@ test("after a rejection the student must wait 10 hours; at three classrooms they
 test("the only teacher can be deleted with everything they made, after a clear warning", async () => {
   const { context, page } = await signedInPage(ADMIN);
   await go(page, "/admin");
+  await page.click("#admin-teachers-tab");
   const row = `[data-admin-teachers] [data-delete-row="${TEACHER.email}"]`;
   await page.click(`${row} summary`);
   assert.match(await text(page, `${row} [data-no-receiver]`), /permanently deletes ALL of this teacher's classrooms/);

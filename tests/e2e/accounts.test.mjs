@@ -250,6 +250,7 @@ test("the admin sees users and counts and can disable an account; the disabled u
 test("admin creates a teacher with a unique initial password, controls the separate teacher list, and the teacher must rotate it before access", async () => {
   const admin = await freshPage();
   await submitLogin(admin, ADMIN, "/admin");
+  await admin.click("[data-admin-create-teacher] > summary");
   const teacher = { email: "first.teacher@heaphop.test", password: "Initial-Teacher-91!", fullName: "First Teacher", university: "Air University" };
   await admin.type("#teacher-full-name", teacher.fullName);
   await admin.type("#teacher-email", teacher.email);
@@ -257,6 +258,8 @@ test("admin creates a teacher with a unique initial password, controls the separ
   await admin.type("#teacher-initial-password", teacher.password);
   await admin.type("#teacher-confirm-password", teacher.password);
   await admin.click("[data-create-teacher-form] button[type=submit]");
+  await admin.waitForSelector("[data-admin-create-teacher] [data-banner='ok']");
+  await admin.click("#admin-teachers-tab");
   await admin.waitForFunction((email) => document.querySelector("[data-admin-teachers]")?.textContent.includes(email), {}, teacher.email);
 
   const row = `[data-admin-teachers] [data-teacher-row="${teacher.email}"]`;
@@ -305,6 +308,7 @@ test("admin creates a teacher with a unique initial password, controls the separ
   const receiver = { email: "receiving.teacher@heaphop.test", password: "Receiving-Teacher-93!", fullName: "Receiving Teacher", university: "Air University", role: "teacher", mfa: "session" };
   await env.supabase().addUser(receiver);
   await admin.reload({ waitUntil: "load" });
+  await admin.click("#admin-teachers-tab");
   await admin.click(`${row} [data-delete-row="${teacher.email}"] summary`);
   await admin.select(`${row} [data-delete-row="${teacher.email}"] [data-receiver-select]`,
     await admin.$eval(`${row} [data-delete-row="${teacher.email}"] [data-receiver-select] option:last-child`, (o) => o.value));
@@ -314,7 +318,9 @@ test("admin creates a teacher with a unique initial password, controls the separ
   assert.equal(await admin.$(row), null, "teacher account is removed from the teacher roster");
   assert.match(await admin.$eval("[data-admin-teachers] [data-delete-banner]", (e) => e.textContent), /Moved .*receiving\.teacher@heaphop\.test/);
   await admin.reload({ waitUntil: "load" });
-  const auditText = await admin.$eval("[data-admin-audit]", (e) => e.textContent);
+  await admin.click("[data-admin-audit] button");
+  await admin.waitForSelector("[data-audit-dialog-root] [data-audit-row]");
+  const auditText = await admin.$eval("[data-audit-dialog-root]", (e) => e.textContent);
   for (const action of [/Created teacher account/, /Transferred teacher content/, /Deleted teacher account/, /Disabled account/]) assert.match(auditText, action);
 
   assert.deepEqual(admin.errors, []);

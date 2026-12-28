@@ -140,9 +140,9 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
       {mfaState.error && <div className="mt-3" data-mfa-reset-banner><Banner kind="error">{mfaState.error}</Banner></div>}
       {mfaState.ok && <div className="mt-3" data-mfa-reset-banner><Banner kind="ok">{mfaState.message}</Banner></div>}
       {rows.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-card-border px-4 py-8 text-center text-sm text-muted-foreground">No {teachers ? "teacher" : "user"} accounts yet.</p> : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm max-md:min-w-[680px]">
-            <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="overflow-x-auto max-md:overflow-visible">
+          <table className="w-full text-left text-sm max-md:block">
+            <thead className="text-xs uppercase tracking-wide text-muted-foreground max-md:hidden">
               <tr className="border-b border-card-border">
                 <th className="py-3 pr-4 font-semibold">Name</th>
                 <th className="pr-4 font-semibold">Email</th>
@@ -152,14 +152,14 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                 <th className="pr-2 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {rows.map((u) => (
-                <tr key={u.id} className="border-b border-card-border last:border-0" data-user-row={u.email} data-teacher-row={teachers ? u.email : undefined}>
-                  <td className="py-3 pr-4 font-medium">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">admin</span>}</td>
-                  <td className="max-w-56 break-all pr-4 text-muted-foreground">{u.email}</td>
-                  <td className="max-w-48 pr-4 text-muted-foreground"><span className="block truncate" title={u.university}>{u.university || "—"}</span></td>
-                  <td className="whitespace-nowrap pr-4 text-muted-foreground">{new Date(u.created_at).toLocaleDateString()}</td>
-                  <td className="pr-4">
+                <tr key={u.id} className="border-b border-card-border last:border-0 max-md:mb-3 max-md:flex max-md:flex-col max-md:gap-2 max-md:rounded-xl max-md:border max-md:bg-background/30 max-md:p-3" data-user-row={u.email} data-teacher-row={teachers ? u.email : undefined}>
+                  <td className="py-3 pr-4 font-medium max-md:block max-md:p-0">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">admin</span>}</td>
+                  <td className="max-w-56 break-all pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">Email</span>{u.email}</td>
+                  <td className="max-w-48 pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">University</span><span className="block truncate" title={u.university}>{u.university || "—"}</span></td>
+                  <td className="whitespace-nowrap pr-4 text-muted-foreground max-md:block max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">Joined</span>{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td className="pr-4 max-md:block max-md:p-0">
                     <div className="flex min-w-32 items-center gap-3">
                       <span className={"inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold " + (u.disabled ? "text-danger" : "text-success")}>
                         <span className={"h-2 w-2 rounded-full " + (u.disabled ? "bg-danger" : "bg-success")} aria-hidden="true" />
@@ -171,21 +171,25 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                           <input type="hidden" name="disable" value={String(!u.disabled)} />
                           <button
                             type="submit"
+                            role="switch"
                             disabled={pending}
-                            aria-pressed={!u.disabled}
+                            aria-checked={!u.disabled}
                             aria-label={(u.disabled ? "Enable " : "Disable ") + u.email}
                             title={u.disabled ? "Enable account" : "Disable account"}
-                            className={"relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 " + (u.disabled ? "bg-card-border" : "bg-accent")}
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
                           >
-                            <span className={"block h-5 w-5 rounded-full bg-white shadow transition-transform " + (u.disabled ? "translate-x-0" : "translate-x-5")} />
+                            <span aria-hidden="true" className={"relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors " + (u.disabled ? "bg-card-border" : "bg-accent")}>
+                              <span className={"block h-5 w-5 rounded-full bg-white shadow transition-transform " + (u.disabled ? "translate-x-0" : "translate-x-5")} />
+                            </span>
+                            <span className="sr-only">{u.disabled ? "Enable account" : "Disable account"}</span>
                           </button>
                         </form>
                       ) : <span className="whitespace-nowrap text-xs text-muted-foreground">Current admin</span>}
                     </div>
                     {u.reference && <p className="mt-1 font-mono text-xs text-muted-foreground" title="The reference code this account sees for review requests" data-user-reference>{u.reference}</p>}
                   </td>
-                  <td className="py-3 pl-2">
-                    <div className="flex items-center justify-end gap-2">
+                  <td className="py-3 pl-2 max-md:block max-md:p-0">
+                    <div className="flex items-center justify-end gap-2 max-md:justify-start">
                       {teachers && u.id !== me && (
                         <details className="relative" data-mfa-reset-row={u.email}>
                           <summary className={button + " cursor-pointer list-none"}>Reset 2FA</summary>
@@ -277,7 +281,7 @@ function AccountManagement({ me, users, teachers }: { me: string; users: AdminUs
             aria-selected={!showingTeachers}
             aria-controls="admin-account-panel"
             onClick={() => setTab("users")}
-            className={"inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold transition " + (!showingTeachers ? "bg-accent text-on-accent" : "text-muted-foreground hover:text-foreground")}
+            className={"inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition " + (!showingTeachers ? "bg-accent text-on-accent" : "text-muted-foreground hover:text-foreground")}
           >
             <Users size={15} aria-hidden="true" /> Users <span className="text-xs opacity-80">{users.length}</span>
           </button>
@@ -288,7 +292,7 @@ function AccountManagement({ me, users, teachers }: { me: string; users: AdminUs
             aria-selected={showingTeachers}
             aria-controls="admin-account-panel"
             onClick={() => setTab("teachers")}
-            className={"inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold transition " + (showingTeachers ? "bg-accent text-on-accent" : "text-muted-foreground hover:text-foreground")}
+            className={"inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition " + (showingTeachers ? "bg-accent text-on-accent" : "text-muted-foreground hover:text-foreground")}
           >
             <GraduationCap size={15} aria-hidden="true" /> Teachers <span className="text-xs opacity-80">{teachers.length}</span>
           </button>
@@ -322,7 +326,7 @@ export function AdminView({ me, users, teachers, stats, universities }: {
 
         <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" data-admin-stats>
           <div className={card}>
-            <p className="text-sm text-muted-foreground">Total accounts</p>
+            <p className="text-sm text-muted-foreground">Accounts</p>
             <p className="mt-2 text-3xl font-bold" data-stat="users">{stats.users}</p>
           </div>
           <div className={card}>
