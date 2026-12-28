@@ -74,6 +74,16 @@ test("the admin page fits every screen; on a phone each user is a card", async (
   await open(page, "/admin", [390, 844]);
   const row = await page.$eval("[data-user-row]", (r) => getComputedStyle(r).display);
   assert.equal(row, "flex", "a card, not a squeezed table row");
+
+  // The account delete confirmation must stay inside the viewport in landscape tablets too.
+  await open(page, "/admin", [667, 375]);
+  await page.click("[data-user-row] [data-delete-row] summary");
+  const deleteBounds = await page.$eval("[data-user-row] [data-delete-row] form", (form) => {
+    const { left, right, top, bottom } = form.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+  assert.ok(deleteBounds.left >= 0 && deleteBounds.right <= 667, `delete confirmation horizontal bounds: ${JSON.stringify(deleteBounds)}`);
+  assert.ok(deleteBounds.top >= 0 && deleteBounds.bottom <= 375, `delete confirmation vertical bounds: ${JSON.stringify(deleteBounds)}`);
   await page.close();
 });
 

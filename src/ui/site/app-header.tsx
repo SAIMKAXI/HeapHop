@@ -63,7 +63,7 @@ export function AppHeader({
             <a
               href="/"
               data-home-link
-              className="inline-flex min-h-10 min-w-0 items-center rounded focus-visible:outline-2 focus-visible:outline-accent"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-accent"
               aria-label={onBack ? "HeapHop home" : undefined}
             >
               {name}
