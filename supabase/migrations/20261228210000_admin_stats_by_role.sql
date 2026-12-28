@@ -1,7 +1,7 @@
--- Exact role totals for the admin analytics dashboard.
--- Keep this inside the existing admin-only aggregate RPC: no profile rows are exposed.
+-- Exact role totals for the admin analytics panels.
+-- Keep the public RPC as SECURITY INVOKER; privileged reads stay in the private function.
 
-create or replace function public.admin_stats() returns jsonb
+create or replace function private.rpc_admin_stats() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not private.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
@@ -20,3 +20,6 @@ begin
   );
 end;
 $$;
+
+revoke all on function private.rpc_admin_stats() from public, anon;
+grant execute on function private.rpc_admin_stats() to authenticated, service_role;
