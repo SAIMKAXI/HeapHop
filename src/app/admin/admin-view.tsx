@@ -578,10 +578,10 @@ function UniversityChart({ universities }: { universities: AdminStats["by_univer
       ) : (
         <div className="mt-5 space-y-4">
           {top.map((item, index) => (
-            <div key={item.university} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2.25rem] items-center gap-3" data-university-chart-row={item.university}>
+            <div key={item.university} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2.25rem] items-center gap-3" data-university-chart-row={item.university} data-university-count={item.university}>
               <span className="truncate text-xs text-muted-foreground" title={item.university}>
                 {item.university}
-                {item.listed === false && <span className="sr-only">, unlisted</span>}
+                {item.listed === false && <span className="sr-only"> not listed</span>}
               </span>
               <div className="h-2.5 overflow-hidden rounded-full bg-background">
                 <div className={"h-full rounded-full " + (index === 0 ? "bg-accent" : "bg-accent/65")} style={{ width: (item.count / maximum * 100) + "%" }} />
