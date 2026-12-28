@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, GraduationCap, Plus, Trash2, Users } from "lucide-react";
 import type { FormState } from "@/server/actions/auth";
 import {
@@ -123,6 +124,104 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
   );
 }
 
+function DeleteAccountControl({ user, teachers, receivers, action, pending }: {
+  user: AdminUser;
+  teachers: boolean;
+  receivers: AdminUser[];
+  action: (formData: FormData) => void;
+  pending: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    if (detailsRef.current) detailsRef.current.open = false;
+  };
+
+  return (
+    <>
+      <details
+        ref={detailsRef}
+        className="relative"
+        data-delete-row={user.email}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
+        <summary
+          title={"Delete " + user.email}
+          aria-label={"Delete account " + user.email}
+          aria-haspopup="dialog"
+          className="inline-flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-danger/40 text-danger transition hover:border-danger hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+        >
+          <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
+          <span className="sr-only">Delete account</span>
+        </summary>
+      </details>
+
+      {open && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") close();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={"Confirm deletion of " + user.email}
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-72 overflow-y-auto rounded-xl border border-danger/40 bg-card p-3 shadow-2xl"
+          >
+            <form action={action} data-delete-confirmation={user.email} className="space-y-2">
+              <input type="hidden" name="userId" value={user.id} />
+              <h2 className="text-sm font-semibold">Confirm account deletion</h2>
+              {teachers ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    First, <span className="break-all font-semibold">{user.email}</span>&apos;s classrooms (with their enrolled students), lessons and files move to the teacher you choose. Then this account is permanently deleted. It cannot be undone.
+                  </p>
+                  {receivers.length ? (
+                    <label className="block text-xs font-semibold">Give everything to
+                      <select name="receiverId" required defaultValue="" className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" data-receiver-select>
+                        <option value="" disabled>Choose a teacher…</option>
+                        {receivers.map((receiver) => <option key={receiver.id} value={receiver.id}>{receiver.full_name} ({receiver.email})</option>)}
+                      </select>
+                    </label>
+                  ) : (
+                    <div className="space-y-2" data-no-receiver>
+                      <p className="rounded-lg bg-danger/10 p-2 text-xs font-semibold text-danger">
+                        There is no other active teacher to receive this content. Deleting now permanently deletes ALL of this teacher&apos;s classrooms (their students lose access), lessons and uploaded files, together with the account.
+                      </p>
+                      <label className="flex items-start gap-2 text-xs font-semibold">
+                        <input type="checkbox" name="deleteEverything" value="yes" required className="mt-0.5" data-delete-everything />
+                        I understand: delete this teacher and everything they created. To keep their content, create or enable another teacher first.
+                      </label>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">This permanently deletes <span className="break-all font-semibold">{user.email}</span> and everything stored with it. It cannot be undone.</p>
+              )}
+              <label className="block text-xs font-semibold">Retype this email to confirm
+                <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={user.email} autoFocus className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" />
+              </label>
+              <button type="submit" disabled={pending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                {teachers ? (receivers.length ? "Transfer and delete" : "Delete everything") : "Delete account"}
+              </button>
+              <button type="button" onClick={close} className={button + " w-full"}>
+                Cancel
+              </button>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
 function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]; teachers: boolean }) {
   // A departing teacher's content goes to another active teacher before deletion.
   const receivers = (id: string) => rows.filter((row) => row.id !== id && row.role === "teacher" && !row.disabled);
@@ -206,50 +305,13 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                         </details>
                       )}
                       {u.id !== me && (
-                        <details className="relative" data-delete-row={u.email}>
-                          <summary
-                            title={"Delete " + u.email}
-                            aria-label={"Delete account " + u.email}
-                            className="inline-flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-danger/40 text-danger transition hover:border-danger hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-                          >
-                            <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
-                            <span className="sr-only">Delete account</span>
-                          </summary>
-                          <form action={delAction} className="fixed left-1/2 top-1/2 z-[110] mx-0 mt-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-72 -translate-x-1/2 -translate-y-1/2 space-y-2 overflow-y-auto rounded-xl border border-danger/40 bg-card p-3 shadow-2xl md:absolute md:left-auto md:top-full md:right-0 md:mt-2 md:max-h-none md:w-72 md:max-w-[calc(100vw-3rem)] md:translate-x-0 md:translate-y-0 md:overflow-visible">
-                            <input type="hidden" name="userId" value={u.id} />
-                            {teachers ? (
-                              <>
-                                <p className="text-xs text-muted-foreground">
-                                  First, <span className="break-all font-semibold">{u.email}</span>&apos;s classrooms (with their enrolled students), lessons and files move to the teacher you choose. Then this account is permanently deleted. It cannot be undone.
-                                </p>
-                                {receivers(u.id).length ? (
-                                  <label className="block text-xs font-semibold">Give everything to
-                                    <select name="receiverId" required defaultValue="" className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" data-receiver-select>
-                                      <option value="" disabled>Choose a teacher…</option>
-                                      {receivers(u.id).map((r) => <option key={r.id} value={r.id}>{r.full_name} ({r.email})</option>)}
-                                    </select>
-                                  </label>
-                                ) : (
-                                  <div className="space-y-2" data-no-receiver>
-                                    <p className="rounded-lg bg-danger/10 p-2 text-xs font-semibold text-danger">
-                                      There is no other active teacher to receive this content. Deleting now permanently deletes ALL of this teacher&apos;s classrooms (their students lose access), lessons and uploaded files, together with the account.
-                                    </p>
-                                    <label className="flex items-start gap-2 text-xs font-semibold">
-                                      <input type="checkbox" name="deleteEverything" value="yes" required className="mt-0.5" data-delete-everything />
-                                      I understand: delete this teacher and everything they created. To keep their content, create or enable another teacher first.
-                                    </label>
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <p className="text-xs text-muted-foreground">This permanently deletes <span className="break-all font-semibold">{u.email}</span> and everything stored with it. It cannot be undone.</p>
-                            )}
-                            <label className="block text-xs font-semibold">Retype this email to confirm
-                              <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={u.email} className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" />
-                            </label>
-                            <button type="submit" disabled={delPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">{teachers ? (receivers(u.id).length ? "Transfer and delete" : "Delete everything") : "Delete account"}</button>
-                          </form>
-                        </details>
+                        <DeleteAccountControl
+                          user={u}
+                          teachers={teachers}
+                          receivers={receivers(u.id)}
+                          action={delAction}
+                          pending={delPending}
+                        />
                       )}
                     </div>
                   </td>
