@@ -248,14 +248,15 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
       {mfaState.ok && <div className="mb-3" data-mfa-reset-banner><Banner kind="ok">{mfaState.message}</Banner></div>}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3" data-account-filters>
-        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+          <label htmlFor="admin-account-search" className="sr-only">{teachers ? "Search teachers" : "Search accounts"}</label>
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
+            id="admin-account-search"
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={teachers ? "Search teachers…" : "Search accounts…"}
-            aria-label={teachers ? "Search teachers" : "Search accounts"}
             data-account-search
             className="min-h-11 w-full rounded-xl border border-card-border bg-card py-2 pl-9 pr-10 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15"
           />
@@ -265,7 +266,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
               <X size={14} aria-hidden="true" />
             </button>
           )}
-        </label>
+        </div>
         <div className="flex min-w-0 items-center gap-1 rounded-xl border border-card-border bg-card p-1" role="group" aria-label="Filter by account status">
           {(["all", "active", "disabled"] as const).map((value) => (
             <button
