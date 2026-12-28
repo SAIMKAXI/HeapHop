@@ -132,31 +132,30 @@ function DeleteAccountControl({ user, teachers, receivers, action, pending }: {
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const close = () => {
     setOpen(false);
-    if (detailsRef.current) detailsRef.current.open = false;
+    triggerRef.current?.focus();
   };
 
   return (
     <>
-      <details
-        ref={detailsRef}
-        className="relative"
+      <button
+        ref={triggerRef}
+        type="button"
         data-delete-row={user.email}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
+        title={"Delete " + user.email}
+        aria-label={"Delete account " + user.email}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? "delete-account-" + user.id : undefined}
+        onClick={() => setOpen(true)}
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger/40 text-danger transition hover:border-danger hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
       >
-        <summary
-          title={"Delete " + user.email}
-          aria-label={"Delete account " + user.email}
-          aria-haspopup="dialog"
-          className="inline-flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-danger/40 text-danger transition hover:border-danger hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-        >
-          <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">Delete account</span>
-        </summary>
-      </details>
+        <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
+        <span className="sr-only">Delete account</span>
+      </button>
 
       {open && typeof document !== "undefined" && createPortal(
         <div
@@ -169,6 +168,7 @@ function DeleteAccountControl({ user, teachers, receivers, action, pending }: {
           }}
         >
           <div
+            id={"delete-account-" + user.id}
             role="dialog"
             aria-modal="true"
             aria-label={"Confirm deletion of " + user.email}
