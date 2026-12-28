@@ -152,7 +152,6 @@ export function AuditLog() {
             View logs <span aria-hidden="true">→</span>
           </button>
         </div>
-        <p className="mt-4 border-t border-card-border pt-3 text-xs text-muted-foreground">Log records stay in the database and are fetched only when you open this viewer.</p>
       </section>
 
       {open && (

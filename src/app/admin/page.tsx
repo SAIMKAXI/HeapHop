@@ -17,5 +17,6 @@ export default async function AdminPage() {
   const users = await Promise.all(userRows.map(async (u) => (
     u.disabled && u.role === "student" ? { ...u, reference: await referenceFor(u.email) } : u
   )));
-  return <AdminView me={viewer.id} users={users} teachers={teachers} stats={stats} universities={universities} />;
+  const asOfDate = new Date().toISOString().slice(0, 10);
+  return <AdminView me={viewer.id} users={users} teachers={teachers} stats={stats} universities={universities} asOfDate={asOfDate} />;
 }

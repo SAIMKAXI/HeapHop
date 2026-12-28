@@ -198,6 +198,14 @@ test("the admin sees users and counts and can disable an account; the disabled u
   await admin.keyboard.press("Escape");
   const stats = await admin.$eval("[data-admin-stats]", (e) => e.textContent);
   assert.match(stats, /Accounts\d+/);
+  assert.ok(await admin.$("[data-insight-chart='signups'] svg"), "30-day sign-up trend is rendered");
+  assert.ok(await admin.$("[data-insight-chart='account-health'] svg"), "active/disabled account chart is rendered");
+  const roleChart = await admin.$eval("[data-insight-chart='account-mix']", (el) => el.textContent ?? "");
+  assert.match(roleChart, /Students/);
+  assert.match(roleChart, /Teachers/);
+  assert.match(roleChart, /Admins/);
+  assert.ok(await admin.$("[data-insight-chart='universities']"), "university ranking chart is rendered");
+  assert.equal(await admin.$("[data-admin-audit] p.mt-4"), null, "the extra audit-log helper line is removed");
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
   await admin.click(`[data-user-row="${victim.email}"] button`);
