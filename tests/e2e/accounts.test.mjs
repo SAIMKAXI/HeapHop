@@ -309,7 +309,7 @@ test("admin creates a teacher with a unique initial password, controls the separ
   await env.supabase().addUser(receiver);
   await admin.reload({ waitUntil: "load" });
   await admin.click("#admin-teachers-tab");
-  await admin.click(`${row} [data-delete-row="${teacher.email}"] summary`);
+  await admin.click(`${row} [data-delete-row="${teacher.email}"]`);
   const teacherConfirmation = `[data-delete-confirmation="${teacher.email}"]`;
   await admin.waitForSelector(teacherConfirmation);
   await admin.select(`${teacherConfirmation} [data-receiver-select]`,
@@ -543,7 +543,7 @@ test("an admin deletes an account by retyping its email, never their own, and th
   const row = `[data-delete-row="${victim.email}"]`;
   assert.ok(await admin.$(row), "the victim row has a delete control");
   assert.equal(await admin.$(`[data-delete-row="${ADMIN.email}"]`), null, "no delete control on the admin's own row");
-  await admin.$eval(row, (d) => { d.open = true; });
+  await admin.click(row);
   const confirmation = `[data-delete-confirmation="${victim.email}"]`;
   await admin.waitForSelector(confirmation);
   assert.equal(await admin.$eval(confirmation, (form) => form.closest("[data-user-row]")), null, "the confirmation is mounted outside the responsive account row");
@@ -552,7 +552,6 @@ test("an admin deletes an account by retyping its email, never their own, and th
   const usersBefore = Number(await admin.$eval("[data-stat='users']", (e) => e.textContent));
   const set = (v) => admin.$eval(`${confirmation} input[name="confirmEmail"]`, (el, x) => { el.value = x; }, v);
   const submitExpect = async (sub) => {
-    await admin.$eval(row, (d) => { d.open = true; });
     await admin.waitForSelector(confirmation);
     await admin.click(`${confirmation} button[type="submit"]`);
     await admin.waitForFunction((s) => document.querySelector("[data-delete-banner]")?.textContent.includes(s), {}, sub);
