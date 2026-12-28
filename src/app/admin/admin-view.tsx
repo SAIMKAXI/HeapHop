@@ -24,7 +24,7 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
   const last = [merged, added].find((s) => s.error || s.ok);
   return (
     <details className={card} data-admin-review>
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">University names to review</h2>
         </div>
@@ -261,7 +261,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
           />
           {search && (
             <button type="button" onClick={() => setSearch("")} aria-label="Clear account search"
-              className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground">
+              className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground">
               <X size={14} aria-hidden="true" />
             </button>
           )}
@@ -274,7 +274,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
               data-account-status={value}
               aria-pressed={statusFilter === value}
               onClick={() => setStatusFilter(value)}
-              className={"min-h-9 rounded-lg px-3 text-xs font-semibold capitalize transition " +
+              className={"min-h-10 rounded-lg px-3 text-xs font-semibold capitalize transition " +
                 (statusFilter === value ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/25" : "text-muted-foreground hover:bg-background hover:text-foreground")}
             >
               {value}
@@ -292,7 +292,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
             <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-card-border bg-background/40 px-4 text-center">
               <Search size={20} className="mb-2 text-muted-foreground" aria-hidden="true" />
               <p className="text-sm font-semibold">No matching accounts</p>
-              <button type="button" onClick={() => { setSearch(""); setStatusFilter("all"); }} className="mt-2 text-xs font-semibold text-accent hover:underline">
+              <button type="button" onClick={() => { setSearch(""); setStatusFilter("all"); }} className="mt-2 inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-accent hover:bg-accent/10 hover:underline">
                 Clear filters
               </button>
             </div>
