@@ -199,7 +199,7 @@ test("the admin sees users and counts and can disable an account; the disabled u
   const stats = await admin.$eval("[data-admin-stats]", (e) => e.textContent);
   assert.match(stats, /Accounts\d+/);
   assert.ok(await admin.$("[data-insight-chart='signups'] svg"), "30-day sign-up trend is rendered");
-  assert.ok(await admin.$("[data-insight-chart='account-health'] svg"), "active/disabled account chart is rendered");
+  assert.ok(await admin.$("[data-insight-chart='account-health'] [role='img']"), "active/disabled account chart is rendered");
   const roleChart = await admin.$eval("[data-insight-chart='account-mix']", (el) => el.textContent ?? "");
   assert.match(roleChart, /Students/);
   assert.match(roleChart, /Teachers/);
@@ -213,15 +213,15 @@ test("the admin sees users and counts and can disable an account; the disabled u
   await admin.type("[data-account-search]", victim.email);
   await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length === 1);
   await admin.click("[data-account-status='active']");
-  assert.equal(await admin.$("[data-user-row]"), null, "the Disabled filter excludes active accounts");
+  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "the Active filter keeps the active account");
   await admin.click("[data-account-status='disabled']");
-  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "the Disabled filter keeps the disabled account");
+  assert.equal(await admin.$("[data-user-row]"), null, "the Disabled filter excludes active accounts");
   await admin.click("[data-account-status='all']");
   await admin.click("[aria-label='Clear account search']");
   await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length > 1);
   await admin.click(`[data-user-row="${victim.email}"] button[role="switch"]`);
   // Look at the status cell only: this student's name also contains "Disabled".
-  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] td:nth-child(5)`)?.textContent.startsWith("Disabled"), {}, victim.email);
+  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] [data-account-status-cell]`)?.textContent.startsWith("Disabled"), {}, victim.email);
 
   await student.goto(origin() + "/editor", { waitUntil: "load" });
   assert.equal(path(student), "/login", "the open session is ended");
