@@ -40,7 +40,7 @@ export function AppHeader({
   const name = (
     <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
       <Logo size={36} />
-      <span className={onBack ? "max-[419px]:sr-only" : undefined}>HeapHop</span>
+      <span className={onBack ? "max-[767px]:sr-only" : undefined}>HeapHop</span>
     </span>
   );
 
