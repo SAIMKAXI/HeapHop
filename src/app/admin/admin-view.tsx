@@ -275,7 +275,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
               data-account-status={value}
               aria-pressed={statusFilter === value}
               onClick={() => setStatusFilter(value)}
-              className={"min-h-10 rounded-lg px-3 text-xs font-semibold capitalize transition " +
+              className={"min-h-10 min-w-10 rounded-lg px-3 text-xs font-semibold capitalize transition " +
                 (statusFilter === value ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/25" : "text-muted-foreground hover:bg-background hover:text-foreground")}
             >
               {value}
@@ -331,13 +331,13 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                               {u.full_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-foreground group-hover:text-accent">{u.full_name}</span>
-                              <span className="block break-all text-xs text-muted-foreground">{u.email}</span>
+                              <span data-account-full-name className="block truncate font-semibold text-foreground group-hover:text-accent">{u.full_name}</span>
+                              <span data-account-email className="block break-all text-xs text-muted-foreground">{u.email}</span>
                             </span>
                           </button>
                         </td>
                         <td data-label="University" className="max-w-44 px-3 py-3 text-xs text-muted-foreground max-md:block max-md:max-w-none max-md:p-0 before:mr-1 before:font-semibold before:uppercase before:tracking-wide before:content-[attr(data-label)] md:before:content-none">
-                          <span className="block truncate" title={u.university}>{u.university || "—"}</span>
+                          <span data-account-university className="block truncate" title={u.university}>{u.university || "—"}</span>
                         </td>
                         <td data-label="Joined" className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground max-md:block max-md:p-0 before:mr-1 before:font-semibold before:uppercase before:tracking-wide before:content-[attr(data-label)] md:before:content-none">
                           {new Date(u.created_at).toLocaleDateString()}
