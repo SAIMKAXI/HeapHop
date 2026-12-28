@@ -156,9 +156,9 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
               {rows.map((u) => (
                 <tr key={u.id} className="border-b border-card-border last:border-0 max-md:mb-3 max-md:flex max-md:flex-col max-md:gap-2 max-md:rounded-xl max-md:border max-md:bg-background/30 max-md:p-3" data-user-row={u.email} data-teacher-row={teachers ? u.email : undefined}>
                   <td className="py-3 pr-4 font-medium max-md:block max-md:p-0">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">admin</span>}</td>
-                  <td className="max-w-56 break-all pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">Email</span>{u.email}</td>
-                  <td className="max-w-48 pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">University</span><span className="block truncate" title={u.university}>{u.university || "—"}</span></td>
-                  <td className="whitespace-nowrap pr-4 text-muted-foreground max-md:block max-md:p-0"><span className="mr-1 text-[11px] font-semibold uppercase tracking-wide md:hidden">Joined</span>{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td data-label="Email" className="max-w-56 break-all pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0 before:content-[attr(data-label)] before:mr-1 before:text-[11px] before:font-semibold before:uppercase before:tracking-wide md:before:content-none">{u.email}</td>
+                  <td data-label="University" className="max-w-48 pr-4 text-muted-foreground max-md:block max-md:max-w-none max-md:p-0 before:content-[attr(data-label)] before:mr-1 before:text-[11px] before:font-semibold before:uppercase before:tracking-wide md:before:content-none"><span className="block truncate" title={u.university}>{u.university || "—"}</span></td>
+                  <td data-label="Joined" className="whitespace-nowrap pr-4 text-muted-foreground max-md:block max-md:p-0 before:content-[attr(data-label)] before:mr-1 before:text-[11px] before:font-semibold before:uppercase before:tracking-wide md:before:content-none">{new Date(u.created_at).toLocaleDateString()}</td>
                   <td className="pr-4 max-md:block max-md:p-0">
                     <div className="flex min-w-32 items-center gap-3">
                       <span className={"inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold " + (u.disabled ? "text-danger" : "text-success")}>
@@ -215,7 +215,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                             <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
                             <span className="sr-only">Delete account</span>
                           </summary>
-                          <form action={delAction} className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-2 rounded-xl border border-danger/40 bg-card p-3 shadow-xl">
+                          <form action={delAction} className="absolute left-0 right-auto z-30 mt-2 w-72 max-w-[calc(100vw-4rem)] space-y-2 rounded-xl border border-danger/40 bg-card p-3 shadow-xl sm:left-auto sm:right-0 sm:max-w-[calc(100vw-3rem)]">
                             <input type="hidden" name="userId" value={u.id} />
                             {teachers ? (
                               <>

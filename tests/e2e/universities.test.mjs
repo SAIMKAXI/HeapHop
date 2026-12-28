@@ -83,7 +83,7 @@ test("the admin merges or adds the names that matched nothing, and later sign-up
   const admin = await logInAs(ADMIN, "/admin");
   assert.equal(new URL(admin.url()).pathname, "/admin");
   await admin.click("[data-admin-review] > summary");
-  const reviewRows = () => admin.$eval("[data-review-row]", (r) => r.map((x) => x.dataset.reviewRow));
+  const reviewRows = () => admin.$$eval("[data-review-row]", (r) => r.map((x) => x.dataset.reviewRow));
   assert.deepEqual((await reviewRows()).sort(), ["Air Univ Islamabad Campus", "Hogwarts Uni"]);
   const counts = await admin.$$eval("[data-university-count]", (r) => r.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   assert.ok(counts.some((c) => /^Air University\s*\d+$/.test(c) && Number(c.match(/\d+$/)[0]) >= 4), `Air University counted once: ${counts}`);

@@ -36,7 +36,7 @@ export function AppHeader({
   const onWebsite = useOnWebsite();
   const session = useSession();
   const links = navLinksFor(showSessionControls ? session : null);
-  const crowded = !!onBack;
+  const crowded = !!onBack && links.length > NAV_LINKS.length;
   const name = (
     <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
       <Logo size={36} />
@@ -46,7 +46,7 @@ export function AppHeader({
 
   return (
     <header className="relative z-30 border-b border-card-border bg-header">
-      <div className="mx-auto grid min-h-14 w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-0 lg:min-h-[76px] lg:px-8">
+      <div className="mx-auto flex min-h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 sm:px-6 sm:py-0 lg:min-h-[76px] lg:px-8">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           {onBack && (
             <button
@@ -75,15 +75,15 @@ export function AppHeader({
         </div>
 
         {onWebsite && showNavigation ? (
-          <nav aria-label="Site" className="hidden self-stretch items-stretch justify-center gap-1 lg:flex">
+          <nav aria-label="Site" className="hidden self-stretch items-stretch justify-center gap-1 sm:flex">
             {links.map((link) => (
               <a
                 key={link.page}
                 href={link.href}
                 aria-current={current === link.page ? "page" : undefined}
                 className={cn(
-                  crowded && (link.page === "about" || link.page === "faq") && "max-xl:hidden",
-                  "relative inline-flex min-h-10 self-stretch items-center px-3 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent",
+                  crowded && (link.page === "about" || link.page === "faq") && "max-lg:hidden",
+                  "relative inline-flex min-h-10 self-stretch items-center px-1.5 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent lg:px-3",
                   current === link.page
                     ? "text-foreground after:absolute after:inset-x-3 after:bottom-[-1px] after:h-[3px] after:rounded-full after:bg-accent"
                     : "text-muted-foreground hover:text-foreground"
