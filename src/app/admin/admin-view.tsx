@@ -15,7 +15,7 @@ import type { AdminStats, AdminUser } from "@/server/queries/admin";
 import { AuditLog } from "./audit-log";
 import { validatedField } from "@/ui/styles";
 
-const card = "rounded-2xl border border-card-border bg-card p-5 shadow-sm";
+const card = "min-w-0 rounded-xl border border-card-border bg-card p-4 shadow-sm";
 const button = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold hover:border-accent disabled:opacity-50";
 
 function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; universities: University[] }) {
@@ -23,7 +23,7 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
   const [added, add, adding] = useActionState<FormState, FormData>(addUniversity, {});
   const last = [merged, added].find((s) => s.error || s.ok);
   return (
-    <details className={card + " mt-5"} data-admin-review>
+    <details className={card} data-admin-review>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">University names to review</h2>
@@ -63,7 +63,7 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
 function CreateTeacherSection({ universities }: { universities: University[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTeacher, {});
   return (
-    <details className={card + " mt-5"} data-admin-create-teacher>
+    <details className={card} data-admin-create-teacher>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Teacher access</p>
@@ -341,7 +341,7 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                         <td data-label="Joined" className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground max-md:block max-md:p-0 before:mr-1 before:font-semibold before:uppercase before:tracking-wide before:content-[attr(data-label)] md:before:content-none">
                           {new Date(u.created_at).toLocaleDateString()}
                         </td>
-                        <td className="px-3 py-3 max-md:block max-md:p-0">
+                        <td className="px-3 py-3 max-md:block max-md:p-0" data-account-status-cell>
                           <div className="flex min-w-0 items-center gap-2">
                             <span className={"inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold " +
                               (u.disabled ? "bg-danger/10 text-danger" : "bg-success/10 text-success")}>
@@ -531,16 +531,10 @@ function SignupTrendChart({ data, asOfDate }: { data: SignupDay[]; asOfDate: str
       ) : (
         <div className="mt-3">
           <svg viewBox="0 0 700 150" role="img" aria-label="Daily new account trend for the last 30 days" className="h-40 w-full overflow-visible">
-            <defs>
-              <linearGradient id="signup-area-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="currentColor" stopOpacity="0.015" />
-              </linearGradient>
-            </defs>
             {[28, 79, 132].map((y) => (
               <line key={y} x1="34" x2="686" y1={y} y2={y} stroke="currentColor" opacity="0.12" strokeDasharray="3 5" />
             ))}
-            <path d={area} fill="url(#signup-area-fill)" className="text-accent" />
+            <path d={area} fill="currentColor" opacity="0.08" className="text-accent" />
             <path d={line} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-accent" />
             {plotted.filter((_, index) => index % 5 === 0 || index === plotted.length - 1).map((point) => (
               <circle key={point.day} cx={point.x} cy={point.y} r="3.5" fill="currentColor" className="text-accent">
@@ -599,8 +593,8 @@ function AccountHealthChart({ total, disabled }: { total: number; disabled: numb
 
 const ROLE_DISPLAY = [
   { role: "student", label: "Students", color: "bg-accent" },
-  { role: "teacher", label: "Teachers", color: "bg-sky-400/80" },
-  { role: "admin", label: "Admins", color: "bg-slate-400/80" },
+  { role: "teacher", label: "Teachers", color: "bg-accent/65" },
+  { role: "admin", label: "Admins", color: "bg-accent/30" },
 ];
 
 function AccountMixChart({ roles }: { roles: RoleCount[] }) {
