@@ -74,6 +74,29 @@ test("the admin page fits every screen; on a phone each user is a card", async (
   await open(page, "/admin", [390, 844]);
   const row = await page.$eval("[data-user-row]", (r) => getComputedStyle(r).display);
   assert.equal(row, "flex", "a card, not a squeezed table row");
+
+  // Open the actual confirmation at phone and tablet widths. It must not shrink to its
+  // text's intrinsic width: the email field and destructive action must remain tappable.
+  for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [667, 375]]) {
+    await open(page, "/admin", [width, height]);
+    await page.click("[data-user-row] [data-delete-row]");
+    await page.waitForSelector("form[data-delete-confirmation]");
+    const geometry = await page.$eval("form[data-delete-confirmation]", (form) => {
+      const box = form.getBoundingClientRect();
+      const input = form.querySelector('input[name="confirmEmail"]').getBoundingClientRect();
+      const button = form.querySelector('button[type="submit"]').getBoundingClientRect();
+      return {
+        form: { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width },
+        input: { width: input.width, height: input.height },
+        button: { width: button.width, height: button.height },
+      };
+    });
+    assert.ok(geometry.form.left >= 0 && geometry.form.right <= width, `delete form horizontal bounds at ${width}px: ${JSON.stringify(geometry)}`);
+    assert.ok(geometry.form.top >= 0 && geometry.form.bottom <= height, `delete form vertical bounds at ${width}px: ${JSON.stringify(geometry)}`);
+    assert.ok(geometry.input.width >= 200 && geometry.input.height >= 40, `confirmation email field is usable at ${width}px: ${JSON.stringify(geometry)}`);
+    assert.ok(geometry.button.width >= 200 && geometry.button.height >= 40, `delete button is usable at ${width}px: ${JSON.stringify(geometry)}`);
+    assert.deepEqual(await layoutProblems(page), [], `open delete confirmation fits at ${width}px`);
+  }
   await page.close();
 });
 

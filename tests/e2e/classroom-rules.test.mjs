@@ -85,14 +85,19 @@ test("after a rejection the student must wait 10 hours; at three classrooms they
 test("the only teacher can be deleted with everything they made, after a clear warning", async () => {
   const { context, page } = await signedInPage(ADMIN);
   await go(page, "/admin");
+  await page.click("#admin-teachers-tab");
   const row = `[data-admin-teachers] [data-delete-row="${TEACHER.email}"]`;
-  await page.click(`${row} summary`);
-  assert.match(await text(page, `${row} [data-no-receiver]`), /permanently deletes ALL of this teacher's classrooms/);
-  await page.type(`${row} input[name="confirmEmail"]`, TEACHER.email);
+  await page.click(row);
+  const confirmation = `[data-delete-confirmation="${TEACHER.email}"]`;
+  await page.waitForSelector(confirmation);
+  assert.equal(await page.$eval(confirmation, (form) => form.closest("[data-admin-teachers]")), null,
+    "the confirmation is portalled outside the responsive teacher list");
+  assert.match(await text(page, `${confirmation} [data-no-receiver]`), /permanently deletes ALL of this teacher's classrooms/);
+  await page.type(`${confirmation} input[name="confirmEmail"]`, TEACHER.email);
   // The box must be ticked first.
-  assert.equal(await page.$eval(`${row} [data-delete-everything]`, (box) => box.required), true);
-  await page.click(`${row} [data-delete-everything]`);
-  await page.click(`${row} button[type=submit]`);
+  assert.equal(await page.$eval(`${confirmation} [data-delete-everything]`, (box) => box.required), true);
+  await page.click(`${confirmation} [data-delete-everything]`);
+  await page.click(`${confirmation} button[type=submit]`);
   await page.waitForSelector("[data-delete-banner] [data-banner=ok]", { timeout: 15000 });
   assert.match(await text(page, "[data-delete-banner]"), /with all of their classrooms, lessons and files/);
   assert.equal(await page.$(`[data-teacher-row="${TEACHER.email}"]`), null);

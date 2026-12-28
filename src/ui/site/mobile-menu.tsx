@@ -1,8 +1,6 @@
 "use client";
-// The phone menu (under 640 px, where the header has no room for the page links): a button that
-// opens a panel under the header with the site's pages, and Log in / Sign up for visitors.
-// Escape, a tap outside, or leaving the page closes it; the page coming back from the browser's
-// back/forward cache starts closed.
+// The compact navigation used below desktop width: page links and visitor account actions live
+// in a panel so the brand, theme control and menu remain on one uncluttered line.
 import { Menu, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/ui/utils";
@@ -29,7 +27,7 @@ export function MobileMenu({ current, links, signedIn }: { current?: SitePage; l
       if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
     };
     const keys = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
-    const wide = matchMedia("(min-width: 640px)");
+    const wide = matchMedia("(min-width: 1024px)");
     const grew = () => { if (wide.matches) setOpen(false); };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", keys);
@@ -52,7 +50,7 @@ export function MobileMenu({ current, links, signedIn }: { current?: SitePage; l
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
         data-menu-button
-        className="flex h-10 w-10 items-center justify-center rounded-lg border border-card-border text-muted-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent aria-expanded:border-accent aria-expanded:text-accent sm:hidden"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-card-border text-muted-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent aria-expanded:border-accent aria-expanded:text-accent lg:hidden"
       >
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
       </button>
@@ -61,18 +59,18 @@ export function MobileMenu({ current, links, signedIn }: { current?: SitePage; l
         id={id}
         hidden={!open}
         data-menu-panel
-        className="absolute inset-x-0 top-full z-50 border-b-2 border-card-border bg-header px-3 pb-4 pt-2 shadow-2xl sm:hidden"
+        className="absolute inset-x-0 top-full z-50 border-b border-card-border bg-header px-3 pb-4 pt-2 shadow-2xl lg:hidden"
       >
         <nav aria-label="Site menu" className="flex flex-col gap-1">
-          {links.map((l) => (
+          {links.map((link) => (
             <a
-              key={l.page}
-              href={l.href}
+              key={link.page}
+              href={link.href}
               onClick={() => setOpen(false)}
-              aria-current={current === l.page ? "page" : undefined}
-              className={cn(row, current === l.page ? "bg-accent/15 text-accent" : "text-foreground hover:bg-card-border/40")}
+              aria-current={current === link.page ? "page" : undefined}
+              className={cn(row, current === link.page ? "bg-accent/15 text-accent" : "text-foreground hover:bg-card-border/40")}
             >
-              {l.label}
+              {link.label}
             </a>
           ))}
         </nav>
