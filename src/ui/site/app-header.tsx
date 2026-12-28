@@ -1,8 +1,7 @@
 "use client";
 
-// The bar at the top of every screen: the logo and name, an optional way back, the site's pages
-// (on the website only) and the theme switch. Under 640 px the page links and Log in / Sign up move
-// into the menu button's panel (mobile-menu.tsx); controls are 40 px tall below 1024 px, for fingers.
+// Shared navigation for the website and app screens. Below desktop width, page and account
+// links move into MobileMenu; account state and all existing destinations stay unchanged.
 import { ChevronLeft } from "lucide-react";
 import { ThemeToggle } from "@/ui/theme-toggle";
 import { cn } from "@/ui/utils";
@@ -24,61 +23,97 @@ interface AppHeaderProps {
   showNavigation?: boolean;
 }
 
-const pill = "inline-flex items-center rounded-full px-3.5 py-2.5 lg:py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card-border/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent";
+const loginLink = "inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent";
+const signupLink = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export function AppHeader({ current, onBack, backLabel = "Back", showSessionControls = true, showNavigation = true }: AppHeaderProps) {
+export function AppHeader({
+  current,
+  onBack,
+  backLabel = "Back",
+  showSessionControls = true,
+  showNavigation = true,
+}: AppHeaderProps) {
   const onWebsite = useOnWebsite();
   const session = useSession();
   const links = navLinksFor(showSessionControls ? session : null);
-  // A back button and the visitor's own link together leave no room for the last links on a tablet.
-  const crowded = !!onBack && links.length > NAV_LINKS.length;
-  // With a back button beside it, the name gives way to the logo alone on narrow phones.
-  const name = <span className="flex items-center gap-2 text-lg font-bold"><Logo /><span className={onBack ? "max-[419px]:sr-only" : undefined}>HeapHop</span></span>;
+  const crowded = !!onBack;
+  const name = (
+    <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
+      <Logo size={36} />
+      <span className={onBack ? "max-[419px]:sr-only" : undefined}>HeapHop</span>
+    </span>
+  );
+
   return (
-    <header className="relative flex items-center justify-between gap-2 border-b border-card-border bg-header px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5 phone-land:py-1">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {onBack && (
-          <button
-            type="button"
-            data-back
-            onClick={onBack}
-            className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-card-border bg-card px-3.5 text-sm font-medium lg:min-h-0 lg:py-1.5 text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <ChevronLeft size={14} aria-hidden />
-            {backLabel}
-          </button>
-        )}
-        {onWebsite ? <a href="/" data-home-link className="flex min-h-10 min-w-10 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-accent" aria-label={onBack ? "HeapHop home" : undefined}>{name}</a> : name}
-      </div>
-      <div className="flex items-center gap-1.5">
-        {onWebsite && showNavigation && (
-          <nav aria-label="Site" className="hidden items-center gap-1 sm:flex">
-            {links.map((l) => (
+    <header className="relative z-30 border-b border-card-border bg-header">
+      <div className="mx-auto grid min-h-14 w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-0 lg:min-h-[76px] lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          {onBack && (
+            <button
+              type="button"
+              data-back
+              onClick={onBack}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-card-border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <ChevronLeft size={14} aria-hidden />
+              {backLabel}
+            </button>
+          )}
+          {onWebsite ? (
+            <a
+              href="/"
+              data-home-link
+              className="inline-flex min-h-10 min-w-0 items-center rounded focus-visible:outline-2 focus-visible:outline-accent"
+              aria-label={onBack ? "HeapHop home" : undefined}
+            >
+              {name}
+            </a>
+          ) : name}
+          {onWebsite && showNavigation && (
+            <span aria-hidden className="hidden h-8 w-px shrink-0 bg-card-border lg:block" />
+          )}
+        </div>
+
+        {onWebsite && showNavigation ? (
+          <nav aria-label="Site" className="hidden self-stretch items-stretch justify-center gap-1 lg:flex">
+            {links.map((link) => (
               <a
-                key={l.page}
-                href={l.href}
-                aria-current={current === l.page ? "page" : undefined}
+                key={link.page}
+                href={link.href}
+                aria-current={current === link.page ? "page" : undefined}
                 className={cn(
-                  crowded && (l.page === "about" || l.page === "faq") && "max-lg:hidden",
-                  "inline-flex items-center rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors lg:py-1.5 focus-visible:outline-2 focus-visible:outline-accent",
-                  current === l.page ? "bg-accent text-on-accent" : "text-muted-foreground hover:bg-card-border/40 hover:text-foreground"
+                  crowded && (link.page === "about" || link.page === "faq") && "max-xl:hidden",
+                  "relative inline-flex min-h-10 self-stretch items-center px-3 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent",
+                  current === link.page
+                    ? "text-foreground after:absolute after:inset-x-3 after:bottom-[-1px] after:h-[3px] after:rounded-full after:bg-accent"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {l.label}
+                {link.label}
               </a>
             ))}
           </nav>
-        )}
-        {onWebsite && showSessionControls && (session ? (
-          <ProfileMenu admin={session.admin} student={session.student} />
-        ) : (
-          <div className="hidden items-center gap-1 sm:flex">
-            <a href="/login" className={pill} data-login-link>Log in</a>
-            <a href="/signup" className="inline-flex items-center rounded-full bg-accent px-3.5 py-2.5 text-sm lg:py-1.5 font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent" data-signup-link>Sign up</a>
-          </div>
-        ))}
-        <ThemeToggle />
-        {onWebsite && showSessionControls && <MobileMenu current={current} links={links} signedIn={!!session} />}
+        ) : <span aria-hidden />}
+
+        <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
+          {onWebsite && showSessionControls && (
+            session ? (
+              <ProfileMenu admin={session.admin} student={session.student} />
+            ) : (
+              <div className="hidden items-center gap-2 lg:flex">
+                <a href="/login" className={loginLink} data-login-link>Log in</a>
+                <a href="/signup" className={signupLink} data-signup-link>Sign up</a>
+              </div>
+            )
+          )}
+          {onWebsite && showSessionControls && (
+            <span aria-hidden className="hidden h-8 w-px bg-card-border lg:block" />
+          )}
+          <ThemeToggle />
+          {onWebsite && showSessionControls && (
+            <MobileMenu current={current} links={links} signedIn={!!session} />
+          )}
+        </div>
       </div>
     </header>
   );

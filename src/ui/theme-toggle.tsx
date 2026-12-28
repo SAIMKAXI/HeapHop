@@ -13,9 +13,9 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="flex h-10 w-10 items-center justify-center rounded-lg border border-card-border text-muted-foreground lg:h-8 lg:w-8 lg:rounded-md transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-card-border/80 text-muted-foreground transition-colors hover:border-accent hover:bg-card-border/25 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      {light ? <Moon size={15} aria-hidden /> : <Sun size={15} aria-hidden />}
+      {light ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
     </button>
   );
 }
