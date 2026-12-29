@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
 import { COUNTRIES } from "@/server/countries";
@@ -43,6 +43,16 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
   const [step, setStep] = useState<1 | 2>(1);
   const [countryCode, setCountryCode] = useState(state.values?.countryCode ?? "");
   const [localErrors, setLocalErrors] = useState<StepErrors>({});
+
+  // Server-side checks (for example, a breached password) can still reject step 1
+  // after the visitor has moved to step 2. Return them to the panel with the error.
+  useEffect(() => {
+    if (state.fields?.fullName || state.fields?.email || state.fields?.password || state.fields?.confirm) {
+      setStep(1);
+    } else if (state.fields?.countryCode || state.fields?.university) {
+      setStep(2);
+    }
+  }, [state.fields]);
 
   if (state.ok) {
     return (

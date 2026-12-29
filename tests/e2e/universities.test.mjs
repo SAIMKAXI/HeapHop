@@ -90,6 +90,9 @@ test("every spelling of a listed university is saved as its listed name, even wi
   const international = await signUp("International Student", "international@heaphop.test", "University of Toronto", "CA");
   assert.equal(international.country_code, "CA", "the country is preserved for international sign-ups");
   assert.equal(international.university, "University of Toronto", "international institutions can be entered even when not in the Pakistani catalogue");
+  const sameNameAbroad = await signUp("Overseas Student", "overseas@heaphop.test", "Air University", "CA");
+  assert.equal(sameNameAbroad.country_code, "CA");
+  assert.equal(sameNameAbroad.university_id, null, "a non-Pakistani account must not be silently linked to the Pakistani HEC institution with the same name");
 });
 
 test("the admin merges or adds the names that matched nothing, and later sign-ups with them are matched", async () => {

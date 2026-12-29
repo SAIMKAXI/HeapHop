@@ -137,6 +137,12 @@ export function startFakeSupabase() {
   };
   rebuildKeys();
   const resolve = (row) => {
+    // The seeded list is Pakistani. Never match its names to an explicitly
+    // non-Pakistani account; the same institution name can exist in other countries.
+    if (row.country_code && row.country_code !== "PK") {
+      row.university_id = null;
+      return row;
+    }
     const id = keys.get(uniKey(row.university)) ?? keys.get(uniShortKey(row.university));
     const u = id && universities.find((x) => x.id === id);
     row.university_id = u ? u.id : null;

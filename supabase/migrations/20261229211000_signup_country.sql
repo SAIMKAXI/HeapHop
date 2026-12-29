@@ -44,3 +44,35 @@ begin
   return new;
 end;
 $$;
+
+-- The current seeded catalogue is HEC/Pakistan-only. Match it only when the
+-- profile's country is Pakistan (or NULL for legacy/admin-created profiles).
+-- Other countries keep their institution text until their own catalogue is loaded.
+create or replace function private.resolve_university() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  full_key text := private.uni_key(new.university);
+  short_key text := private.uni_short_key(new.university);
+  hit record;
+begin
+  if new.country_code is not null and new.country_code <> 'PK' then
+    new.university_id := null;
+    return new;
+  end if;
+
+  select u.id, u.name into hit
+  from private.university_keys k
+  join public.universities u on u.id = k.university_id
+  where k.key in (full_key, short_key)
+  order by (k.key = full_key) desc
+  limit 1;
+
+  if found then
+    new.university_id := hit.id;
+    new.university := hit.name;
+  else
+    new.university_id := null;
+  end if;
+  return new;
+end;
+$$;
