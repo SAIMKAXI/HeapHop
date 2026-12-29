@@ -72,6 +72,18 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   assert.equal(await page.$eval("#f-fullName", (i) => i.value), "<script>x</script>", "what you typed is kept, as text");
   assert.equal((await env.supabase().state()).users.length, 2, "nothing reached Supabase");
 
+  // The second step is checked again on the server; country and institution are mandatory.
+  await page.goto(origin() + "/signup", { waitUntil: "load" });
+  for (const [id, value] of [["fullName", "No Country Student"], ["email", "no.country@heaphop.test"], ["password", "Fresh-Heap-91"], ["confirm", "Fresh-Heap-91"]]) {
+    await page.type(`#f-${id}`, value);
+  }
+  await page.click("[data-signup-next]");
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.click("[data-signup-form] button[type=submit]");
+  await page.waitForSelector("[data-field-error='countryCode']");
+  assert.ok(await page.$("[data-field-error='university']"), "the institution is mandatory too");
+  assert.equal((await env.supabase().state()).users.length, 2, "invalid second-step data never creates an account");
+
   const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", countryCode: "PK", university: "NUST" };
   await page.goto(origin() + "/signup", { waitUntil: "load" });
   for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
