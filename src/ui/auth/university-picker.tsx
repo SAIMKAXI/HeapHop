@@ -12,7 +12,7 @@ import { Check } from "lucide-react";
 import { exactUniversity, searchUniversities, type University } from "./university-search";
 
 export function UniversityPicker({
-  universities, label, name, defaultValue = "", error, maxLength, idName, allowUnlisted = true, compact = false,
+  universities, label, name, defaultValue = "", error, maxLength, idName, allowUnlisted = true, compact = false, searchHint,
 }: {
   universities: University[]; label: string; name: string; defaultValue?: string; error?: string; maxLength?: number;
   /** Also submit the picked university's id under this name ("" when none is picked). */
@@ -20,6 +20,8 @@ export function UniversityPicker({
   /** Offer "keep what I typed" for a university that is not listed. */
   allowUnlisted?: boolean;
   compact?: boolean;
+  /** Context-specific helper when the current country has no loaded catalogue yet. */
+  searchHint?: string;
 }) {
   const base = useId();
   // Same id scheme as the other form fields (f-<name>), except for the small admin pickers.
@@ -58,7 +60,7 @@ export function UniversityPicker({
   const hint = error ? null
     : exact ? <span className="flex items-center gap-1 text-success"><Check size={12} aria-hidden /> Saved as {exact.name}</span>
     : value.trim().length >= 2 && allowUnlisted ? <span>Not in the list yet. It is saved as you typed it, and we match it to the list later.</span>
-    : allowUnlisted ? <span>Start typing, or use a short form like NUST or FAST.</span> : null;
+    : allowUnlisted ? <span>{searchHint ?? "Start typing, or use a short form like NUST or FAST."}</span> : null;
 
   return (
     <div className={compact ? "relative" : "relative mb-4"} data-university-picker>

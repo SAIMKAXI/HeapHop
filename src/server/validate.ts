@@ -1,3 +1,5 @@
+import { COUNTRY_CODES } from "./countries";
+
 // Checks for everything a visitor types into the account forms. Pure functions, used by the
 // server actions (the real gate) and by the forms (for early, friendly messages). The same
 // limits are enforced a third time by the database's CHECK constraints.
@@ -14,7 +16,7 @@ export const LIMITS = { name: [2, 80], university: [2, 120], email: 254, passwor
 /** Pages that need an account. Everything else stays open. */
 export const PROTECTED = ["/learn", "/editor", "/account", "/admin", "/teacher", "/change-password"] as const;
 
-export type FieldErrors = Partial<Record<"fullName" | "email" | "university" | "password" | "confirm" | "current" | "code" | "recoveryCode", string>>;
+export type FieldErrors = Partial<Record<"fullName" | "email" | "countryCode" | "university" | "password" | "confirm" | "current" | "code" | "recoveryCode", string>>;
 
 const squash = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
@@ -28,6 +30,12 @@ function text(raw: unknown, [min, max]: readonly [number, number], what: string)
 
 export function cleanName(raw: unknown) { return text(raw, LIMITS.name, "full name"); }
 export function cleanUniversity(raw: unknown) { return text(raw, LIMITS.university, "university or college"); }
+
+export function cleanCountryCode(raw: unknown): { value: string; error?: string } {
+  const value = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  if (!COUNTRY_CODES.has(value)) return { value, error: "Choose your country or territory." };
+  return { value };
+}
 
 export function cleanEmail(raw: unknown): { value: string; error?: string } {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -52,21 +60,23 @@ export function passwordProblem(password: unknown, email = ""): string | undefin
   return undefined;
 }
 
-export interface SignupInput { fullName: string; email: string; university: string; password: string }
+export interface SignupInput { fullName: string; email: string; countryCode: string; university: string; password: string }
 
 export function validateSignup(form: { get(name: string): unknown }): { input: SignupInput; errors: FieldErrors } {
   const fullName = cleanName(form.get("fullName"));
   const email = cleanEmail(form.get("email"));
+  const countryCode = cleanCountryCode(form.get("countryCode"));
   const university = cleanUniversity(form.get("university"));
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
   const errors: FieldErrors = {};
   if (fullName.error) errors.fullName = fullName.error;
   if (email.error) errors.email = email.error;
+  if (countryCode.error) errors.countryCode = countryCode.error;
   if (university.error) errors.university = university.error;
   const pw = passwordProblem(password, email.value);
   if (pw) errors.password = pw;
   if (form.get("confirm") !== password) errors.confirm = "The two passwords don't match.";
-  return { input: { fullName: fullName.value, email: email.value, university: university.value, password }, errors };
+  return { input: { fullName: fullName.value, email: email.value, countryCode: countryCode.value, university: university.value, password }, errors };
 }
 
 /** Where people land after login when they did not ask for a particular page. */
