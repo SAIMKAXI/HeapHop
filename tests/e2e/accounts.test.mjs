@@ -62,22 +62,27 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   const page = await freshPage("/signup");
   await page.type("#f-fullName", "<script>x</script>");
   await page.type("#f-email", "not-an-email");
-  await page.type("#f-university", "A");
   await page.type("#f-password", "short");
   await page.type("#f-confirm", "different");
-  await page.click("[data-signup-form] button[type=submit]");
+  await page.click("[data-signup-next]");
   await page.waitForSelector("[data-field-error='password']");
-  const errors = await page.$$eval("[data-field-error]", (els) => els.map((e) => e.dataset.fieldError).sort());
-  assert.deepEqual(errors, ["confirm", "email", "fullName", "password", "university"]);
+  const errors = await page.$eval("[data-field-error]", (els) => els.map((e) => e.dataset.fieldError).sort());
+  assert.deepEqual(errors, ["confirm", "email", "fullName", "password"]);
+  assert.equal(await page.$("[data-signup-step='2'][aria-hidden='false']"), null, "invalid first-step data cannot advance");
   assert.equal(await page.$eval("#f-fullName", (i) => i.value), "<script>x</script>", "what you typed is kept, as text");
   assert.equal((await env.supabase().state()).users.length, 2, "nothing reached Supabase");
 
-  const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", university: "NUST" };
+  const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", countryCode: "PK", university: "NUST" };
   await page.goto(origin() + "/signup", { waitUntil: "load" });
-  for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["university", who.university], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
+  for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
+  await page.click("[data-signup-next]");
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.select("#f-countryCode", who.countryCode);
+  await page.type("#f-university", who.university);
   await page.click("[data-signup-form] button[type=submit]");
   await page.waitForSelector("[data-banner='ok']");
   assert.match(await page.$eval("[data-banner='ok']", (e) => e.textContent), /sent a link/);
+  assert.equal((await env.supabase().state()).profiles.find((p) => p.email === who.email).country_code, "PK", "the selected country is saved with the profile");
   const state = await env.supabase().state();
   assert.deepEqual(state.profiles.find((p) => p.email === who.email), { ...state.profiles.find((p) => p.email === who.email), full_name: "Ayesha Siddiqa", university: "National University of Sciences & Technology", role: "student" }, "the short form is saved as the listed name");
 

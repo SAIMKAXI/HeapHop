@@ -25,10 +25,19 @@ async function logInAs(who, next) {
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-login-form] button[type=submit]")]);
   return page;
 }
-async function signUp(fullName, email, university) {
+async function advanceToEducationStep(page, { fullName = "Test Student", email = "signup@heaphop.test" } = {}) {
+  for (const [id, value] of [["fullName", fullName], ["email", email], ["password", "Fresh-Heap-91"], ["confirm", "Fresh-Heap-91"]]) {
+    await page.type(`#f-${id}`, value);
+  }
+  await page.click("[data-signup-next]");
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+}
+async function signUp(fullName, email, university, countryCode = "PK") {
   await env.supabase().resetLimits(); // this file signs up more accounts than one address may per hour
   const page = await freshPage("/signup");
-  for (const [id, v] of [["fullName", fullName], ["email", email], ["university", university], ["password", "Fresh-Heap-91"], ["confirm", "Fresh-Heap-91"]]) await page.type(`#f-${id}`, v);
+  await advanceToEducationStep(page, { fullName, email });
+  await page.select("#f-countryCode", countryCode);
+  await page.type("#f-university", university);
   await page.click("[data-signup-form] button[type=submit]");
   await page.waitForSelector("[data-banner='ok']");
   await page.close();
@@ -38,6 +47,8 @@ const options = (page) => page.$$eval("[data-university-option]", (o) => o.map((
 
 test("sign-up: the university field searches the HEC list by name or short form, and says what will be saved", async () => {
   const page = await freshPage("/signup");
+  await advanceToEducationStep(page);
+  await page.select("#f-countryCode", "PK");
   await page.type("#f-university", "air");
   await page.waitForSelector("[data-university-option]");
   assert.equal((await options(page))[0], "Air University");
@@ -76,6 +87,9 @@ test("every spelling of a listed university is saved as its listed name, even wi
   const unlisted = await signUp("Hogwarts Student", "hogwarts@heaphop.test", "Hogwarts Uni");
   assert.equal(unlisted.university, "Hogwarts Uni", "an unlisted university is kept as typed");
   assert.equal(unlisted.university_id, null);
+  const international = await signUp("International Student", "international@heaphop.test", "University of Toronto", "CA");
+  assert.equal(international.country_code, "CA", "the country is preserved for international sign-ups");
+  assert.equal(international.university, "University of Toronto", "international institutions can be entered even when not in the Pakistani catalogue");
 });
 
 test("the admin merges or adds the names that matched nothing, and later sign-ups with them are matched", async () => {
@@ -116,6 +130,8 @@ test("the admin merges or adds the names that matched nothing, and later sign-up
   assert.equal((await signUp("Later Student", "later@heaphop.test", "air univ islamabad campus")).university, "Air University");
   assert.equal((await signUp("Wizard", "wizard@heaphop.test", "hogwarts")).university, "Hogwarts University");
   const picker = await freshPage("/signup");
+  await advanceToEducationStep(picker);
+  await picker.select("#f-countryCode", "PK");
   await picker.type("#f-university", "hogw");
   await picker.waitForSelector("[data-university-option='Hogwarts University']");
   await picker.close();
