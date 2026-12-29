@@ -10,6 +10,7 @@ export interface AdminStats {
   users: number; disabled: number; last_7_days: number;
   signups_by_day: { day: string; count: number }[];
   by_university: { university: string; count: number; listed?: boolean }[];
+  by_role: { role: string; count: number }[];
   to_review: { spelling: string; count: number }[];
 }
 export interface AuditEntry {
@@ -26,7 +27,7 @@ export interface AuditEntry {
   details: Record<string, unknown>;
 }
 
-const NO_STATS: AdminStats = { users: 0, disabled: 0, last_7_days: 0, signups_by_day: [], by_university: [], to_review: [] };
+const NO_STATS: AdminStats = { users: 0, disabled: 0, last_7_days: 0, signups_by_day: [], by_university: [], by_role: [], to_review: [] };
 export const AUDIT_PAGE = 100;
 
 /** Accounts and sign-up figures only. Audit history is deliberately excluded from page load. */
@@ -39,6 +40,6 @@ export async function adminOverview() {
   const s = (stats ?? NO_STATS) as AdminStats;
   return {
     accounts: (profiles ?? []) as AdminUser[],
-    stats: { ...s, to_review: s.to_review ?? [] },
+    stats: { ...s, to_review: s.to_review ?? [], by_role: s.by_role ?? [] },
   };
 }

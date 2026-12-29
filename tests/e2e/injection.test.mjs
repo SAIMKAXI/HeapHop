@@ -44,8 +44,24 @@ test("text that looks like SQL is saved and shown exactly as typed, never run", 
   await admin.type("#f-email", ADMIN.email);
   await admin.type("#f-password", ADMIN.password);
   await Promise.all([admin.waitForNavigation({ waitUntil: "load" }), admin.click("[data-login-form] button[type=submit]")]);
-  const cells = await admin.$$eval("[data-user-row='bobby@heaphop.test'] td", (td) => td.slice(0, 3).map((c) => ({ text: c.textContent, tags: c.querySelectorAll("*").length })));
-  assert.deepEqual(cells.map((c) => c.text), [SQL_NAME, "bobby@heaphop.test", SQL_UNI], "shown as plain text");
+  const account = "[data-user-row='bobby@heaphop.test']";
+  const fields = await admin.$eval(account, (row) => {
+    const name = row.querySelector("[data-account-full-name]");
+    const email = row.querySelector("[data-account-email]");
+    const university = row.querySelector("[data-account-university]");
+    return {
+      name: name?.textContent,
+      email: email?.textContent,
+      university: university?.textContent,
+      hasMarkup: [name, email, university].some((field) => field && field.children.length > 0),
+    };
+  });
+  assert.deepEqual(
+    [fields.name, fields.email, fields.university],
+    [SQL_NAME, "bobby@heaphop.test", SQL_UNI],
+    "each value is shown exactly as plain text"
+  );
+  assert.equal(fields.hasMarkup, false, "injected values never become HTML elements");
   assert.ok(await admin.$(`[data-review-row="${SQL_UNI}"]`), "listed for review as text");
   assert.deepEqual([...admin.errors, ...admin.dialogs], []);
   await admin.close();

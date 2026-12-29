@@ -198,11 +198,30 @@ test("the admin sees users and counts and can disable an account; the disabled u
   await admin.keyboard.press("Escape");
   const stats = await admin.$eval("[data-admin-stats]", (e) => e.textContent);
   assert.match(stats, /Accounts\d+/);
+  assert.ok(await admin.$("[data-insight-chart='signups'] svg"), "30-day sign-up trend is rendered");
+  assert.ok(await admin.$("[data-insight-chart='account-health'] [role='img']"), "active/disabled account chart is rendered");
+  const roleChart = await admin.$eval("[data-insight-chart='account-mix']", (el) => el.textContent ?? "");
+  assert.match(roleChart, /Students/);
+  assert.match(roleChart, /Teachers/);
+  assert.match(roleChart, /Admins/);
+  assert.ok(await admin.$("[data-insight-chart='universities']"), "university ranking chart is rendered");
+  assert.equal(await admin.$("[data-admin-audit] p.mt-4"), null, "the extra audit-log helper line is removed");
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
-  await admin.click(`[data-user-row="${victim.email}"] button`);
+  await admin.click(`[data-user-row="${victim.email}"] [data-account-select]`);
+  assert.match(await admin.$eval("[data-account-detail]", (el) => el.textContent), new RegExp(victim.email));
+  await admin.type("[data-account-search]", victim.email);
+  await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length === 1);
+  await admin.click("[data-account-status='active']");
+  assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "the Active filter keeps the active account");
+  await admin.click("[data-account-status='disabled']");
+  assert.equal(await admin.$("[data-user-row]"), null, "the Disabled filter excludes active accounts");
+  await admin.click("[data-account-status='all']");
+  await admin.click("[aria-label='Clear account search']");
+  await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length > 1);
+  await admin.click(`[data-user-row="${victim.email}"] button[role="switch"]`);
   // Look at the status cell only: this student's name also contains "Disabled".
-  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] td:nth-child(5)`)?.textContent.startsWith("Disabled"), {}, victim.email);
+  await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] [data-account-status-cell]`)?.textContent.startsWith("Disabled"), {}, victim.email);
 
   await student.goto(origin() + "/editor", { waitUntil: "load" });
   assert.equal(path(student), "/login", "the open session is ended");
@@ -237,7 +256,7 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.equal(await admin.$eval(`[data-user-row="${victim.email}"] [data-user-reference]`, (e) => e.textContent), reference);
 
   // Enabled again: the student can sign in at once, and the code is gone from the list.
-  await admin.click(`[data-user-row="${victim.email}"] button`);
+  await admin.click(`[data-user-row="${victim.email}"] button[role="switch"]`);
   await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"]`)?.textContent.includes("Active"), {}, victim.email);
   assert.equal(await admin.$(`[data-user-row="${victim.email}"] [data-user-reference]`), null);
   await submitLogin(student, victim);
@@ -268,9 +287,9 @@ test("admin creates a teacher with a unique initial password, controls the separ
   assert.match(await admin.$eval("[data-admin-teachers]", (el) => el.textContent), /Disable/);
   assert.ok(await admin.$(`[data-admin-teachers] [data-delete-row="${teacher.email}"]`), "teacher has a delete control");
 
-  await admin.click(`${row} button`);
+  await admin.click(`${row} button[role="switch"]`);
   await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Disabled"), {}, teacher.email);
-  await admin.click(`${row} button`);
+  await admin.click(`${row} button[role="switch"]`);
   await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Active"), {}, teacher.email);
 
   const page = await freshPage();

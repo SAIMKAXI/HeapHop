@@ -137,22 +137,20 @@ export function AuditLog() {
 
   return (
     <>
-      <section className="mt-6 rounded-2xl border border-card-border bg-card p-5 shadow-sm" data-admin-audit>
+      <section className="min-w-0 rounded-xl border border-card-border bg-card p-4 shadow-sm" data-admin-audit>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent">
-              <History size={21} aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+              <History size={18} aria-hidden="true" />
             </span>
             <div>
               <h2 className="font-semibold">Audit logs</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Review administrative and platform activity. Entries are kept for one year.</p>
             </div>
           </div>
-          <button type="button" onClick={openLogs} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-card-border px-4 py-2 text-sm font-semibold transition hover:border-accent hover:text-accent">
+          <button type="button" onClick={openLogs} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-card-border px-3 py-2 text-xs font-semibold transition hover:border-accent hover:text-accent">
             View logs <span aria-hidden="true">→</span>
           </button>
         </div>
-        <p className="mt-4 border-t border-card-border pt-3 text-xs text-muted-foreground">Log records stay in the database and are fetched only when you open this viewer.</p>
       </section>
 
       {open && (

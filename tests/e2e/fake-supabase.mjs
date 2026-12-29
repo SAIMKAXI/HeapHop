@@ -993,7 +993,9 @@ export function startFakeSupabase() {
       const all = [...profiles.values()];
       const by = new Map();
       const review = new Map();
+      const byRole = new Map();
       for (const r of all) {
+        byRole.set(r.role, (byRole.get(r.role) ?? 0) + 1);
         const g = r.university_id != null ? `id:${r.university_id}` : `k:${uniKey(r.university)}`;
         const e = by.get(g) ?? { university: r.university, count: 0, listed: r.university_id != null };
         e.count += 1;
@@ -1008,6 +1010,7 @@ export function startFakeSupabase() {
         users: all.length, disabled: all.filter((r) => r.disabled).length, last_7_days: all.length,
         signups_by_day: [{ day: new Date().toISOString().slice(0, 10), count: all.length }],
         by_university: [...by.values()].sort((a, b) => b.count - a.count || a.university.localeCompare(b.university)),
+        by_role: [...byRole.entries()].map(([role, count]) => ({ role, count })),
         to_review: [...review.values()].sort((a, b) => b.count - a.count || a.spelling.localeCompare(b.spelling)),
       });
     }
