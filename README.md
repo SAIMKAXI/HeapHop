@@ -41,6 +41,8 @@ Active teacher accounts have a private workspace. Teachers land there after logg
 - Files open read-only with a **Full screen** button: PDFs in the browser's own viewer, Word documents as text, and C++ files as code with an **Open in the editor** button that adds them to the reader's programs.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
 
+See [Teacher workspace updates](docs/teacher-cms/CHANGELOG.md) for a summary of classroom and sharing features.
+
 ## Classrooms
 
 - A teacher can have up to **5 classrooms** in total, archived ones included, for example one per section. Deleting a classroom frees its place. Each has its own name, join code, roster and shared items.
