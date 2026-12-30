@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             HeapHop does not store a readable/plaintext password. Students may enable an authenticator app for two-step
             sign-in; teacher and administrator accounts must use one. When you change your password while signed in, HeapHop
             asks you to confirm your current password. If you forget it, you can request a reset link by email. After a
-            successful password change or reset, other devices may need to sign in again after their current sessions expire.
+            successful password change or reset, other devices may need to sign in again after their current sessions expire. HeapHop also processes limited request information to help protect sign-in and other account actions against repeated automated attempts.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
