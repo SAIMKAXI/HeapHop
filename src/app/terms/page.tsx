@@ -59,10 +59,12 @@ export default function TermsPage() {
         </Section>
         <Section title="Your code and lesson drafts">
           <p>
-            Programs you type or paste into the website Editor remain yours and run in your browser; they are not uploaded
-            as part of an Editor run. The VS Code extension runs locally in VS Code. This does not apply to content you
-            deliberately save in the Teacher workspace: teacher lesson drafts and their code, inputs and checkpoints are
-            sent to HeapHop and stored so the workspace can provide editing and preview features.
+            Programs you type or paste into the website Editor remain yours and are executed in your browser; they are
+            not uploaded to be run on our servers. Programs you save are associated with your account, and a local copy
+            stays in this browser. The input you provide to a program is not saved. The VS Code extension runs locally in
+            VS Code. This does not apply to content you deliberately save in the Teacher workspace: teacher lesson drafts
+            and their code, inputs and checkpoints are sent to HeapHop and stored so the workspace can provide editing
+            and preview features.
           </p>
         </Section>
 
@@ -104,7 +106,8 @@ export default function TermsPage() {
         <Section title="What the pictures are for">
           <p>
             HeapHop runs a part of C++ and draws a model of memory to help you learn. It is not a compiler, so do not rely
-            on it to judge code for marks or real work. Programs saved in your browser can be lost if you clear its data.
+            on it to judge code for marks or real work. A local browser copy of your Editor programs may be lost if you
+            clear browser data; programs saved to your account remain available in your account.
           </p>
         </Section>
         <Section title="No guarantee">
