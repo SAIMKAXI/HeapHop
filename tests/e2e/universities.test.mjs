@@ -106,7 +106,7 @@ test("the admin merges or adds the names that matched nothing, and later sign-up
   const admin = await logInAs(ADMIN, "/admin");
   assert.equal(new URL(admin.url()).pathname, "/admin");
   await admin.click("[data-admin-review] > summary");
-  const reviewRows = () => admin.$eval("[data-review-row]", (r) => r.map((x) => x.dataset.reviewRow));
+  const reviewRows = () => admin.$eval("body", () => [...document.querySelectorAll("[data-review-row]")].map((row) => row.dataset.reviewRow));
   const existingReviewNames = new Set(await reviewRows());
   await signUp("Campus Student", "campus@heaphop.test", "Air Univ Islamabad Campus");
   await admin.reload({ waitUntil: "load" });
