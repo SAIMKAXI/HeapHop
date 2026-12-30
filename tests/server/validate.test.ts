@@ -6,13 +6,7 @@ import { contentSecurityPolicy, isSafeSupabaseTarget, newNonce, SESSION_COOKIE }
 
 const form = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
 
-test("sign-up needs a full name, email, university and a strong, confirmed password", () => {
-  const ok = validateSignup(form({ fullName: "  Muhammad   Musa ", email: " Musa@Example.COM ", university: "Air University", password: "Tr1cky-Heap!", confirm: "Tr1cky-Heap!" }));
-  assert.deepEqual(ok.errors, {});
-  assert.deepEqual(ok.input, { fullName: "Muhammad Musa", email: "musa@example.com", university: "Air University", password: "Tr1cky-Heap!" });
-  const bad = validateSignup(form({ fullName: "", email: "nope", university: "x", password: "short", confirm: "other" }));
-  assert.deepEqual(Object.keys(bad.errors).sort(), ["confirm", "email", "fullName", "password", "university"]);
-});
+test("sign-up needs a full name, email, country, university and a strong, confirmed password", () => {\n  const ok = validateSignup(form({ fullName: "  Muhammad   Musa ", email: " Musa@Example.COM ", countryCode: "PK", university: "Air University", password: "Tr1cky-Heap!", confirm: "Tr1cky-Heap!" }));\n  assert.deepEqual(ok.errors, {});\n  assert.deepEqual(ok.input, { fullName: "Muhammad Musa", email: "musa@example.com", countryCode: "PK", university: "Air University", password: "Tr1cky-Heap!" });\n  const bad = validateSignup(form({ fullName: "", email: "nope", university: "x", password: "short", confirm: "other" }));\n  assert.deepEqual(Object.keys(bad.errors).sort(), ["confirm", "countryCode", "email", "fullName", "password", "university"]);\n});
 
 test("names and universities refuse markup and control characters, but keep real names", () => {
   for (const n of ["Ayesha Siddiqa", "O'Brien", "محمد موسیٰ", "José Ñúñez"]) assert.equal(cleanName(n).error, undefined, n);
