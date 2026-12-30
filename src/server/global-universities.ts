@@ -1,5 +1,5 @@
 import { COUNTRIES } from "../shared/countries";
-import { uniKey, type University } from "../ui/auth/university-search";
+import type { University } from "../ui/auth/university-search";
 
 const DIRECTORY_URL = "https://universities.hipolabs.com/search";
 const CACHE_SECONDS = 60 * 60 * 24;
@@ -62,7 +62,7 @@ export async function listInternationalUniversities(
     if (typeof item.alpha_two_code !== "string" || item.alpha_two_code.toUpperCase() !== code) continue;
     const name = safeUniversityName(item.name);
     if (!name) continue;
-    const key = uniKey(name);
+    const key = name.toLocaleLowerCase();
     if (key && !names.has(key)) names.set(key, name);
   }
 
