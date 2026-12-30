@@ -50,11 +50,12 @@ export default function PrivacyPage() {
           <p>
             Account information includes your name, email address and university. Supabase Auth manages your password;
             HeapHop does not store a readable/plaintext password. Students may enable an authenticator app for two-step
-            sign-in; teacher and administrator accounts must use one. When you change your password while signed in, HeapHop
-            asks you to confirm your current password. If you forget it, you can request a reset link by email. After a
-            successful password change or reset, other devices may need to sign in again after their current sessions
-            expire. HeapHop also processes limited request information to help protect sign-in and other account actions
-            against repeated automated attempts.
+            sign-in; teacher and administrator accounts must use one. The authentication service stores the authenticator
+            information needed to verify it. When you change your password while signed in, HeapHop asks you to confirm your
+            current password. If you forget it, you can request a reset link by email. After a successful password change
+            or reset, other devices may need to sign in again after their current sessions expire. For abuse prevention,
+            request information such as network addresses and email addresses is processed to help detect repeated
+            automated attempts.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
