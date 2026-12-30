@@ -7,7 +7,7 @@
 // picking still saves "Air University".
 //
 // A standard ARIA combobox: arrow keys move through the suggestions, Enter picks, Escape closes.
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { exactUniversity, searchUniversities, type University } from "./university-search";
 
