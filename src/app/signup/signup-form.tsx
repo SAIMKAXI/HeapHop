@@ -118,13 +118,14 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
               <UniversityPicker
                 key={countryCode || "no-country"}
                 universities={countryCode === "PK" ? universities : []}
+                countryCode={countryCode}
                 label="University or college"
                 name="university"
                 maxLength={LIMITS.university[1]}
                 defaultValue={v.university}
                 error={state.fields?.university}
                 searchHint={countryCode && countryCode !== "PK"
-                  ? "Enter the full name of your institution. You can continue even when it is not in our catalogue."
+                  ? "Start typing to search the global university directory. You can still enter your institution manually if it is not listed."
                   : undefined}
               />
               <p className="mb-4 -mt-2 text-xs leading-relaxed text-muted-foreground">
