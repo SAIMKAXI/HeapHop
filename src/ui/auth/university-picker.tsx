@@ -108,7 +108,7 @@ export function UniversityPicker({
   const hint = error ? null
     : loadingInternational ? <span>Loading universities for this country… You can still enter the name manually.</span>
     : directoryUnavailable ? <span>University suggestions are temporarily unavailable. Enter the full institution name manually.</span>
-    : exact ? <span className="flex items-center gap-1 text-success"><Check size={12} aria-hidden /> {countryCode === "PK" ? `Saved as ${exact.name}` : "Listed in this country"}</span>
+    : exact ? <span className="flex items-center gap-1 text-success"><Check size={12} aria-hidden /> {countryCode === "PK" || !countryCode ? `Saved as ${exact.name}` : "Listed in this country"}</span>
     : value.trim().length >= 2 && allowUnlisted ? <span>Not in the list yet. Keep the name as you typed it.</span>
     : allowUnlisted ? <span>{searchHint ?? "Start typing to search for your institution."}</span> : null;
 
