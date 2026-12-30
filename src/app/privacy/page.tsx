@@ -30,7 +30,7 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 27 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
+      intro="Last updated 30 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -49,8 +49,10 @@ export default function PrivacyPage() {
         <Section title="What we store">
           <p>
             Account information includes your name, email address and university. Supabase Auth manages your password;
-            HeapHop does not store a readable/plaintext password. If you enable two-step sign-in, the authenticator factor
-            information needed to verify it is stored by the authentication service. For abuse prevention, IP and email identifiers used for rate limiting are transformed into one-way keyed hashes before rate-limit requests are sent to Supabase.
+            HeapHop does not store a readable/plaintext password. Students may enable an authenticator app for two-step
+            sign-in; teacher and administrator accounts must use one. When you change your password while signed in, HeapHop
+            asks you to confirm your current password. If you forget it, you can request a reset link by email. After a
+            successful password change or reset, other devices may need to sign in again after their current sessions expire.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
@@ -102,11 +104,6 @@ export default function PrivacyPage() {
             <a href="https://supabase.com/privacy" className={textLink}>Supabase</a> provides authentication, the database and
             private object storage. <a href="https://vercel.com/legal/privacy-policy" className={textLink}>Vercel</a> hosts
             the website and processes requests made to it, including teacher-material upload requests.
-          </p>
-          <p>
-            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" className={textLink}>GitHub</a> keeps
-            our nightly database backups in a private repository. Each is deleted after 30 days, so information you delete can
-            remain in them for that long.
           </p>
           <p>
             hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
