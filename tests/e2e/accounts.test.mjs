@@ -149,6 +149,7 @@ test("account security verifies the current password and revokes other sessions 
   assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 1, "only the device that changed the password keeps its refresh session");
 
   await logOut(page);
+  await env.supabase().resetLimits();
   await submitLogin(page, who);
   assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
   await submitLogin(page, { ...who, password: "Updated-Heap-92!" });
