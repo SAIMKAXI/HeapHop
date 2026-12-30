@@ -198,6 +198,7 @@ test("MFA: set it up with an authenticator code, then every login asks for a fre
   const page = await freshPage();
   await submitLogin(page, who, "/account");
   assert.equal(new URL(page.url()).pathname, "/account");
+  await page.click("[data-settings-tab='security']");
   await page.click("[data-mfa-start]");
   await page.waitForSelector("[data-mfa-qr]");
   const secret = await page.$eval("[data-account-mfa] code", (c) => c.textContent);
@@ -430,6 +431,7 @@ test("the header: Learn, Editor, the student's Classroom, About, FAQ, then the p
   await openMenu(page);
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-account-link]")]);
   assert.equal(new URL(page.url()).pathname, "/account");
+  await page.click("[data-settings-tab='security']");
   assert.ok(await page.$("[data-account-mfa] [data-mfa-start]"), "MFA is optional: off until you choose to set it up");
   await page.close();
 });
