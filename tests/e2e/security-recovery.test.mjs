@@ -64,7 +64,7 @@ test("forgot-password recovery changes the password and revokes other device ses
   await recovery.type("#f-confirm", "Fresh-Reset-4242!");
   await recovery.click("[data-reset-form] button[type=submit]");
   await recovery.waitForSelector("[data-continue]");
-  assert.match(await textOf(recovery, "[data-banner='ok']"), /other active sessions have been signed out/i);
+  assert.match(await textOf(recovery, "[data-banner='ok']"), /other devices will need to sign in again when their current access tokens expire/i);
   assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === RESET_USER.email).length, 1,
     "the recovery session remains while the previous device session is revoked");
 
