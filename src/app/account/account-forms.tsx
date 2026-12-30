@@ -312,7 +312,7 @@ export function AccountForms({
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><KeyRound size={18} aria-hidden /></span>
                       <div className="min-w-0">
                         <h3 className="font-semibold">Password</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will be signed out.</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will need to sign in again when their current sessions expire.</p>
                       </div>
                     </div>
                     <button type="button" onClick={() => setPasswordDialog(true)} className={secondaryButton + " shrink-0"} data-change-password>
