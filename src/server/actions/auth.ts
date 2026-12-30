@@ -227,12 +227,12 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
     return { error: BROKEN };
   }
 
-  let message = "Your password has been changed. Other active sessions have been signed out.";
+  let message = "Your password has been changed. Other devices will need to sign in again when their current access tokens expire.";
   try {
     const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
     if (revokeError) {
       logCode("new-password-session-revocation", revokeError);
-      message = "Your password has been changed, but we couldn't sign out other devices. Please sign out of any other devices manually.";
+      message = "Your password has been changed, but we couldn't revoke other devices. Please sign out of any other devices manually.";
     }
   } catch (e) {
     console.warn(`[auth] new-password-session-revocation: ${(e as Error).name}`);
