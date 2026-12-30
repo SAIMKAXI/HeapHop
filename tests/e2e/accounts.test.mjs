@@ -66,7 +66,7 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   await page.type("#f-confirm", "different");
   await page.click("[data-signup-next]");
   await page.waitForSelector("[data-field-error='password']");
-  const errors = await page.$eval("[data-field-error]", (els) => els.map((e) => e.dataset.fieldError).sort());
+  const errors = await page.$eval("body", () => [...document.querySelectorAll("[data-field-error]")].map((el) => el.dataset.fieldError).sort());
   assert.deepEqual(errors, ["confirm", "email", "fullName", "password"]);
   assert.equal(await page.$("[data-signup-step='2'][aria-hidden='false']"), null, "invalid first-step data cannot advance");
   assert.equal(await page.$eval("#f-fullName", (i) => i.value), "<script>x</script>", "what you typed is kept, as text");
