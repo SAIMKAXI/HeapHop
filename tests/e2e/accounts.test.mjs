@@ -91,8 +91,7 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
   await page.select("#f-countryCode", who.countryCode);
   await page.type("#f-university", who.university);
-  // Dismiss the autocomplete list before submitting; its options intentionally sit above the form controls.
-  await page.keyboard.press("Escape");
+  // The open suggestions must not cover the submit button.
   await page.click("[data-signup-form] button[type=submit]");
   await page.waitForSelector("[data-banner='ok']");
   assert.match(await page.$eval("[data-banner='ok']", (e) => e.textContent), /sent a link/);
