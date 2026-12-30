@@ -265,13 +265,14 @@ export function AccountForms({
                       <CountryPicker value={draftCountry} onChange={setDraftCountry} error={profile.fields?.countryCode} />
                       <UniversityPicker
                         universities={draftCountry === "PK" ? universities : []}
+                        countryCode={draftCountry}
                         label="University or college"
                         name="university"
                         maxLength={LIMITS.university[1]}
                         defaultValue={savedUniversity}
                         error={profile.fields?.university}
                         searchHint={draftCountry && draftCountry !== "PK"
-                          ? "Enter your institution's full name. It can be added to the catalogue later."
+                          ? "Search the global university directory, or enter your institution manually if it is not listed."
                           : undefined}
                       />
                       {profile.error && <Banner kind="error">{profile.error}</Banner>}
