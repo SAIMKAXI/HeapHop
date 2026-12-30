@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { allow } from "../rate-limit";
 import { requireViewer } from "../session";
-import { serverSupabase } from "../supabase";
+import { bareSupabase, serverSupabase } from "../supabase";
 import { cleanCountryCode, cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import type { FormState } from "./auth";
@@ -46,6 +46,24 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   if (current === password) return { fields: { password: "Choose a password you haven't used here." } };
   if (!(await allow("passwordUser", viewer.id))) return { error: "Too many attempts. Wait a few minutes and try again." };
   if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
+
+  // The Auth-side current_password guard is configurable and may be off for hosted projects.
+  // Independently verify it so this form never relies on that dashboard toggle being enabled.
+  const verifier = bareSupabase();
+  const { data: verification, error: verificationError } = await verifier.auth.signInWithPassword({
+    email: viewer.email,
+    password: current,
+  });
+  if (verificationError || !verification.session) {
+    return { fields: { current: "Your current password is wrong." } };
+  }
+  // This throwaway client has its own in-memory session; revoke it before changing the real one.
+  const { error: verifierSignOutError } = await verifier.auth.signOut({ scope: "local" });
+  if (verifierSignOutError) {
+    console.warn("[account] password-verifier-cleanup: " + (verifierSignOutError.code ?? "error") + " (" + (verifierSignOutError.status ?? "-") + ")");
+    return { error: BROKEN };
+  }
+
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.updateUser({
     password: password as string,
@@ -68,7 +86,7 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
     }
   } catch (e) {
     console.warn(`[account] other-session-revocation: ${(e as Error).name}`);
-    message = "Password changed, but we couldn't sign out other devices. Please sign out of any other devices manually.";
+    message = "Password changed, but we couldn't revoke other devices. Please sign out of any other devices manually.";
   }
   return { ok: true, message };
 }
