@@ -28,7 +28,7 @@ export default function TermsPage() {
     <PageFrame
       current="terms"
       title="Terms of service"
-      intro="Last updated 10 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
+      intro="Last updated 30 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
       scene={<PageScene name="terms" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -41,9 +41,11 @@ export default function TermsPage() {
         <Section title="Your account">
           <p>
             Students create their own accounts. Teacher accounts are provisioned by the HeapHop team, which sets an
-            initial password that the teacher must change at first login. Use your own name and an email address that is
-            yours, and make one account per person. Keep your password to yourself: you are responsible for what is done
-            with your account. You can request account deletion as the <a href="/privacy" className={textLink}>privacy policy</a>{" "}
+            initial password that the teacher must change at first login. Students may enable an authenticator app for
+            two-step sign-in; teachers and administrators must use one. You can change your password in Account → Security
+            after confirming your current password, or request a password-reset link from the sign-in page if you forget it.
+            Use your own name and an email address that is yours, and make one account per person. Keep your password to
+            yourself: you are responsible for what is done with your account. You can request account deletion as the <a href="/privacy" className={textLink}>privacy policy</a>{" "}
             explains.
           </p>
         </Section>
