@@ -3,40 +3,15 @@
 import { useActionState, useEffect, useState } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
-import { COUNTRIES } from "@/server/countries";
 import { PasswordField } from "@/ui/auth/password-field";
 import { AuthCard, Banner, Field, Submit } from "@/ui/auth/form-bits";
 import { Captcha } from "@/ui/auth/captcha";
 import { SignupAside } from "@/ui/auth/signup-aside";
 import { UniversityPicker } from "@/ui/auth/university-picker";
+import { CountryPicker } from "@/ui/auth/country-picker";
 import type { University } from "@/ui/auth/university-search";
 
 type StepErrors = Partial<Record<"fullName" | "email" | "password" | "confirm", string>>;
-
-function CountryPicker({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string }) {
-  return (
-    <div className="mb-4">
-      <label htmlFor="f-countryCode" className="mb-1.5 block text-sm font-semibold">Country or territory</label>
-      <select
-        id="f-countryCode"
-        name="countryCode"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "f-countryCode-err" : "f-countryCode-hint"}
-        className="w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-base outline-none transition-colors focus:border-accent aria-invalid:border-danger sm:text-sm lg:py-2"
-        data-country-picker
-      >
-        <option value="">Select your country</option>
-        {COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
-      </select>
-      {error
-        ? <p id="f-countryCode-err" className="mt-1 text-xs text-danger" data-field-error="countryCode">{error}</p>
-        : <p id="f-countryCode-hint" className="mt-1 text-xs text-muted-foreground">Choose where your institution is located.</p>}
-    </div>
-  );
-}
 
 export function SignupForm({ universities, captchaSiteKey }: { universities: University[]; captchaSiteKey?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
