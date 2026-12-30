@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, useRef, type ReactNode } from "react";
+import { useActionState, useCallback, useEffect, useState, useTransition, useRef, type ReactNode } from "react";
 import {
   CheckCircle2,
   ChevronRight,
@@ -126,24 +126,50 @@ export function AccountForms({
   const [tab, setTab] = useState<SettingsTab>(mfaPrompt ? "security" : "profile");
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftCountry, setDraftCountry] = useState(countryCode ?? "");
-  const [profile, setProfile] = useState<FormState>({});
-  const [pw, setPw] = useState<FormState>({});
-  const [mfa, setMfa] = useState<RecoveryCodesState>({});
-  const [savingProfile, startProfileSave] = useTransition();
-  const [savingPw, startPasswordSave] = useTransition();
-  const [confirming, startMfaConfirm] = useTransition();
-  const [freshCodes, setFreshCodes] = useState<RecoveryCodesState | null>(null);
-  const [creatingCodes, createCodesTransition] = useTransition();
-  const [removal, setRemoval] = useState<FormState>({});
-  const [removingMfa, startMfaRemoval] = useTransition();
   const [activeFactorId, setActiveFactorId] = useState<string | null>(mfaFactorId);
   const [setup, setSetup] = useState<MfaSetup | null>(null);
+  const [freshCodes, setFreshCodes] = useState<RecoveryCodesState | null>(null);
+  const [creatingCodes, createCodesTransition] = useTransition();
   const [startingMfa, startMfaTransition] = useTransition();
   const [passwordDialog, setPasswordDialog] = useState(false);
   const [disableMfaDialog, setDisableMfaDialog] = useState(false);
   const [recoveryDialog, setRecoveryDialog] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
 
+  const saveProfileAction = useCallback(async (previous: FormState, form: FormData) => {
+    const result = await updateProfile(previous, form);
+    if (result.ok) setEditingProfile(false);
+    return result;
+  }, []);
+  const savePasswordAction = useCallback(async (previous: FormState, form: FormData) => {
+    const result = await changePassword(previous, form);
+    if (result.ok) {
+      setPasswordDialog(false);
+      setPasswordChanged(true);
+    }
+    return result;
+  }, []);
+  const confirmMfaAction = useCallback(async (previous: RecoveryCodesState, form: FormData) => {
+    const result = await confirmMfa(previous, form);
+    if (result.ok && setup?.factorId) {
+      setActiveFactorId(setup.factorId);
+      setSetup(null);
+    }
+    return result;
+  }, [setup]);
+  const disableMfaAction = useCallback(async (previous: FormState, form: FormData) => {
+    const result = await removeMfa(previous, form);
+    if (result.ok) {
+      setDisableMfaDialog(false);
+      setActiveFactorId(null);
+    }
+    return result;
+  }, []);
+
+  const [profile, saveProfile, savingProfile] = useActionState<FormState, FormData>(saveProfileAction, {});
+  const [pw, savePw, savingPw] = useActionState<FormState, FormData>(savePasswordAction, {});
+  const [mfa, confirmCode, confirming] = useActionState<RecoveryCodesState, FormData>(confirmMfaAction, {});
+  const [removal, removeMfaAction, removingMfa] = useActionState<FormState, FormData>(disableMfaAction, {});
   const savedName = profile.values?.fullName ?? fullName;
   const savedUniversity = profile.values?.university ?? university;
   const savedCountry = profile.values?.countryCode ?? countryCode ?? "";
@@ -151,43 +177,6 @@ export function AccountForms({
   const mfaOn = Boolean(activeFactorId);
   const shownCodes = freshCodes?.codes ?? mfa.codes;
 
-  const saveProfile = (form: FormData) => {
-    startProfileSave(async () => {
-      const result = await updateProfile(profile, form);
-      setProfile(result);
-      if (result.ok) setEditingProfile(false);
-    });
-  };
-  const savePw = (form: FormData) => {
-    startPasswordSave(async () => {
-      const result = await changePassword(pw, form);
-      setPw(result);
-      if (result.ok) {
-        setPasswordDialog(false);
-        setPasswordChanged(true);
-      }
-    });
-  };
-  const verifyMfa = (form: FormData) => {
-    startMfaConfirm(async () => {
-      const result = await confirmMfa(mfa, form);
-      setMfa(result);
-      if (result.ok && setup?.factorId) {
-        setActiveFactorId(setup.factorId);
-        setSetup(null);
-      }
-    });
-  };
-  const turnOffMfa = (form: FormData) => {
-    startMfaRemoval(async () => {
-      const result = await removeMfa(removal, form);
-      setRemoval(result);
-      if (result.ok) {
-        setDisableMfaDialog(false);
-        setActiveFactorId(null);
-      }
-    });
-  };
 
   const beginProfileEdit = () => {
     setDraftCountry(savedCountry);
@@ -408,7 +397,7 @@ export function AccountForms({
                       {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns a data: SVG. */}
                       <img src={setup.qr} alt="QR code for your authenticator app" width={184} height={184} className="my-4 rounded-xl bg-white p-2" data-mfa-qr />
                       <p className="mb-4 text-xs text-muted-foreground">Can&apos;t scan? Enter this key: <code className="break-all font-mono text-foreground">{setup.secret}</code></p>
-                      <form action={verifyMfa} noValidate>
+                      <form action={confirmCode} noValidate>
                         {mfa.error && <Banner kind="error">{mfa.error}</Banner>}
                         <input type="hidden" name="factorId" value={setup.factorId} />
                         <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={mfa.fields?.code} />
@@ -455,7 +444,7 @@ export function AccountForms({
       {disableMfaDialog && activeFactorId && (
         <Dialog title="Turn off two-factor authentication?" description="This removes the authenticator requirement from your account and makes sign-in less secure." onClose={() => setDisableMfaDialog(false)} testId="disable-mfa-dialog">
           {removal.error && <Banner kind="error">{removal.error}</Banner>}
-          <form action={turnOffMfa} data-mfa-remove-confirm>
+          <form action={removeMfaAction} data-mfa-remove-confirm>
             <input type="hidden" name="factorId" value={activeFactorId} />
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setDisableMfaDialog(false)} className={secondaryButton}>Keep it on</button>

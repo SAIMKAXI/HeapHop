@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
 import { PasswordField } from "@/ui/auth/password-field";
@@ -14,22 +14,19 @@ import type { University } from "@/ui/auth/university-search";
 type StepErrors = Partial<Record<"fullName" | "email" | "password" | "confirm", string>>;
 
 export function SignupForm({ universities, captchaSiteKey }: { universities: University[]; captchaSiteKey?: string }) {
-  const [state, setState] = useState<FormState>({});
-  const [pending, startSignup] = useTransition();
   const [step, setStep] = useState<1 | 2>(1);
+  const signupAction = useCallback(async (previous: FormState, form: FormData) => {
+    const result = await signUp(previous, form);
+    if (result.fields?.fullName || result.fields?.email || result.fields?.password || result.fields?.confirm) {
+      setStep(1);
+    } else if (result.fields?.countryCode || result.fields?.university) {
+      setStep(2);
+    }
+    return result;
+  }, []);
+  const [state, action, pending] = useActionState<FormState, FormData>(signupAction, {});
   const [countryCode, setCountryCode] = useState(state.values?.countryCode ?? "");
   const [localErrors, setLocalErrors] = useState<StepErrors>({});
-  const submitSignup = (form: FormData) => {
-    startSignup(async () => {
-      const result = await signUp(state, form);
-      setState(result);
-      if (result.fields?.fullName || result.fields?.email || result.fields?.password || result.fields?.confirm) {
-        setStep(1);
-      } else if (result.fields?.countryCode || result.fields?.university) {
-        setStep(2);
-      }
-    });
-  };
 
   if (state.ok) {
     return (
@@ -64,7 +61,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
       intro={<>Already have one? <a href="/login" className="font-semibold text-accent hover:underline">Log in</a></>}
     >
       <form
-        action={submitSignup}
+        action={action}
         noValidate
         data-signup-form
         onSubmit={(event) => {
