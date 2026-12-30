@@ -64,12 +64,6 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
         action={action}
         noValidate
         data-signup-form
-        onSubmit={(event) => {
-          if (step === 1) {
-            event.preventDefault();
-            goToStepTwo(event.currentTarget);
-          }
-        }}
       >
         {state.error && <Banner kind="error">{state.error}</Banner>}
 
