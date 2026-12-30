@@ -24,7 +24,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Do I need to install anything or make an account?",
-    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account, which keeps only your name, email and university. See the <a href="/privacy" className={link}>privacy policy</a>.</>,
+    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account. Your account stores your name, email, university, saved Editor programs and lesson progress. See the <a href="/privacy" className={link}>privacy policy</a> for details.</>,
   },
   {
     q: "Does my code leave my device?",
@@ -36,7 +36,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Can I use HeapHop in VS Code?",
-    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and besides everything the website runs it also runs vector, list, map, set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
+    a: <>Yes. Install <a href={EXTENSION_HREF} className={link}>HeapHop for VS Code</a> from the Marketplace, open a .cpp file and press Ctrl+Alt+H. The picture opens in a panel beside your code and highlights each line as you step. It needs no account, and it supports a broader range of C++ features, including vector, list, map, set, unordered_map, unordered_set, stack, queue, priority_queue, templates, inheritance, exceptions and array pointer arithmetic such as <code>p++</code> and <code>p + n</code>. Pointer arithmetic is supported for pointers into arrays, not as unrestricted arithmetic on arbitrary addresses. It has the visualizer only: the lessons stay on this website.</>,
   },
   {
     q: "How do teachers get a HeapHop account?",
@@ -49,6 +49,14 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: "Where do teacher uploads appear in Learn?",
     a: "During upload, a teacher can choose one of the nine Learn modules or leave the file in the private library only. The teacher can see their own uploads in the Learn teaching library and in the selected module. Students see a file only after the teacher explicitly shares it with a classroom the student has been approved into. Student-facing files are marked Teacher-uploaded so they are distinct from official HeapHop lessons.",
+  },
+  {
+    q: "How do I change or reset my password?",
+    a: <>To change your password while signed in, open <strong>Account → Security</strong> and choose the password-change option. You&apos;ll need to enter your current password. If you&apos;ve forgotten it, choose <strong>Forgot your password?</strong> on the sign-in page and request a reset link to your account email. Other devices may need to sign in again after their current sessions expire.</>,
+  },
+  {
+    q: "Can I use two-step sign-in?",
+    a: "Yes. Students can enable an authenticator app in Account → Security. Teachers and administrators use an authenticator app for every sign-in. Contact HeapHop support if a teacher loses access to their authenticator.",
   },
   {
     q: "My program stopped with “is not supported yet”. What now?",
