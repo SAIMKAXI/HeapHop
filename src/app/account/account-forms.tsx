@@ -339,7 +339,7 @@ export function AccountForms({
 
                   {mfaOn ? (
                     <div className="mt-4 border-t border-card-border pt-4">
-                      <p className="text-sm text-success">{mfa.ok ? mfa.message : "Your account asks for an authenticator code when you sign in."}</p>
+                      {mfa.ok ? <Banner kind="ok">{mfa.message}</Banner> : <p className="text-sm text-success">Your account asks for an authenticator code when you sign in.</p>}
                       {mfaRequired && <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-mfa-locked>Two-factor authentication is required for staff accounts and can&apos;t be turned off.</p>}
                       {mfa.ok && mfaRequired && continueTo && (
                         <a href={continueTo} className={primaryButton + " mt-4 gap-2"} data-mfa-continue>
@@ -415,7 +415,7 @@ export function AccountForms({
                         className={primaryButton + " gap-2"} data-mfa-start>
                         <ShieldCheck size={15} aria-hidden /> {startingMfa ? "Preparing…" : "Set up authenticator"}
                       </button>
-                      {mfaRequired && <p className="mt-3 text-xs text-muted-foreground">Required before your teacher or admin workspace can open.</p>}
+                      {mfaRequired && <p className="mt-3 text-xs text-muted-foreground">Required before your staff workspace can open.</p>}
                     </div>
                   )}
                 </section>

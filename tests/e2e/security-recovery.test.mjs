@@ -75,7 +75,7 @@ test("the admin saves recovery codes, then uses one after losing the authenticat
   await submitAndWait(p, "[data-mfa-form] button[type=submit]");
   await go(p, "/account");
   await p.click("[data-settings-tab='security']");
-  assert.match(await textOf(p, "[data-recovery-codes-left]"), /no recovery codes/);
+  assert.match(await textOf(p, "[data-recovery-codes-left]"), /no recovery codes/i);
   await p.click("[data-create-recovery-codes]");
   await p.waitForSelector("[data-recovery-code-list] li");
   const codes = await p.$$eval("[data-recovery-code-list] li", (items) => items.map((li) => li.textContent));

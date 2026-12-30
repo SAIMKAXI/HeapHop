@@ -37,8 +37,16 @@ async function signUp(fullName, email, university, countryCode = "PK") {
   await advanceToEducationStep(page, { fullName, email });
   await page.select("#f-countryCode", countryCode);
   await page.type("#f-university", university);
+  // Close the suggestions before submitting so the keyboard and pointer paths behave alike.
+  await page.keyboard.press("Escape");
   await page.click("[data-signup-form] button[type=submit]");
-  await page.waitForSelector("[data-banner='ok']");
+  await page.waitForSelector("[data-banner='ok'], [data-banner='error'], [data-field-error]");
+  const outcome = await page.$eval("[data-banner], [data-field-error]", (el) => ({
+    kind: el.dataset.banner ? "banner" : "field",
+    text: el.textContent ?? "",
+    ok: el.dataset.banner === "ok",
+  }));
+  assert.equal(outcome.ok, true, `sign-up was rejected: ${outcome.kind} ${outcome.text}`);
   await page.close();
   return (await env.supabase().state()).profiles.find((p) => p.email === email);
 }
@@ -61,7 +69,7 @@ test("sign-up: the university field searches the HEC list by name or short form,
   await page.type("#f-university", "lahore univ");
   await page.waitForSelector("[data-university-option]");
   await page.keyboard.press("ArrowDown");
-  assert.equal(await page.$eval("#f-university", (i) => i.getAttribute("aria-activedescendant")?.endsWith("-opt-0")), true);
+  await page.waitForFunction(() => document.querySelector("#f-university")?.getAttribute("aria-activedescendant")?.endsWith("-opt-0"));
   const first = (await options(page))[0];
   await page.keyboard.press("Enter");
   assert.equal(await page.$eval("#f-university", (i) => i.value), first);
