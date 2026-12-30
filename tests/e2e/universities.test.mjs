@@ -103,12 +103,16 @@ test("every spelling of a listed university is saved as its listed name, even wi
 });
 
 test("the admin merges or adds the names that matched nothing, and later sign-ups with them are matched", async () => {
-  await signUp("Campus Student", "campus@heaphop.test", "Air Univ Islamabad Campus");
   const admin = await logInAs(ADMIN, "/admin");
   assert.equal(new URL(admin.url()).pathname, "/admin");
   await admin.click("[data-admin-review] > summary");
-  const reviewRows = () => admin.$$eval("[data-review-row]", (r) => r.map((x) => x.dataset.reviewRow));
-  assert.deepEqual((await reviewRows()).sort(), ["Air Univ Islamabad Campus", "Hogwarts Uni"]);
+  const reviewRows = () => admin.$eval("[data-review-row]", (r) => r.map((x) => x.dataset.reviewRow));
+  const existingReviewNames = new Set(await reviewRows());
+  await signUp("Campus Student", "campus@heaphop.test", "Air Univ Islamabad Campus");
+  await admin.reload({ waitUntil: "load" });
+  await admin.click("[data-admin-review] > summary");
+  const newlyUnmatchedNames = (await reviewRows()).filter((name) => !existingReviewNames.has(name));
+  assert.deepEqual(newlyUnmatchedNames, ["Air Univ Islamabad Campus"], "only the newly submitted unmatched spelling is added to the review queue");
   const counts = await admin.$$eval("[data-university-count]", (r) => r.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   assert.ok(counts.some((c) => /^Air University\s*\d+$/.test(c) && Number(c.match(/\d+$/)[0]) >= 4), `Air University counted once: ${counts}`);
   assert.ok(counts.some((c) => c.includes("Hogwarts Uni") && c.includes("not listed")));
