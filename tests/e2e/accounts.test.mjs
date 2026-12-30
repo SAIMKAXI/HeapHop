@@ -138,8 +138,7 @@ test("account security verifies the current password and revokes other sessions 
   assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 2, "a rejected change does not revoke sessions");
 
   for (const [id, value] of [["current", who.password], ["password", "Updated-Heap-92!"], ["confirm", "Updated-Heap-92!"]]) {
-    await page.click(`#f-${id}`);
-    await page.keyboard.press("Control+A");
+    await page.$eval(`#f-${id}`, (input) => input.select());
     await page.type(`#f-${id}`, value);
   }
   await page.click("[data-password-change-form] button[type=submit]");
