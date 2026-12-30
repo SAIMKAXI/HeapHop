@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState, useTransition } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
 import { PasswordField } from "@/ui/auth/password-field";
@@ -14,14 +14,22 @@ import type { University } from "@/ui/auth/university-search";
 type StepErrors = Partial<Record<"fullName" | "email" | "password" | "confirm", string>>;
 
 export function SignupForm({ universities, captchaSiteKey }: { universities: University[]; captchaSiteKey?: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
-  const [requestedStep, setRequestedStep] = useState<1 | 2>(1);
+  const [state, setState] = useState<FormState>({});
+  const [pending, startSignup] = useTransition();
+  const [step, setStep] = useState<1 | 2>(1);
   const [countryCode, setCountryCode] = useState(state.values?.countryCode ?? "");
   const [localErrors, setLocalErrors] = useState<StepErrors>({});
-  // Keep the visitor on the panel containing any server-returned validation errors.
-  const firstStepError = Boolean(state.fields?.fullName || state.fields?.email || state.fields?.password || state.fields?.confirm);
-  const secondStepError = Boolean(state.fields?.countryCode || state.fields?.university);
-  const step: 1 | 2 = firstStepError ? 1 : secondStepError ? 2 : requestedStep;
+  const submitSignup = (form: FormData) => {
+    startSignup(async () => {
+      const result = await signUp(state, form);
+      setState(result);
+      if (result.fields?.fullName || result.fields?.email || result.fields?.password || result.fields?.confirm) {
+        setStep(1);
+      } else if (result.fields?.countryCode || result.fields?.university) {
+        setStep(2);
+      }
+    });
+  };
 
   if (state.ok) {
     return (
@@ -46,7 +54,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
     if (passwordError) errors.password = passwordError;
     if (confirm !== password) errors.confirm = "The two passwords don't match.";
     setLocalErrors(errors);
-    if (Object.keys(errors).length === 0) setRequestedStep(2);
+    if (Object.keys(errors).length === 0) setStep(2);
   };
 
   return (
@@ -56,7 +64,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
       intro={<>Already have one? <a href="/login" className="font-semibold text-accent hover:underline">Log in</a></>}
     >
       <form
-        action={action}
+        action={submitSignup}
         noValidate
         data-signup-form
         onSubmit={(event) => {
@@ -135,7 +143,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
               <div className="mt-6 flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setRequestedStep(1)}
+                  onClick={() => setStep(1)}
                   disabled={pending}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border-2 border-card-border px-5 py-2 text-sm font-semibold transition-colors hover:border-accent disabled:opacity-50"
                   data-signup-back
