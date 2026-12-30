@@ -206,7 +206,7 @@ export function AccountForms({
 
         {mfaPrompt && !mfaOn && tab === "security" && (
           <div className="mb-5" data-mfa-required>
-            <Banner kind="error">Before opening your staff workspace, set up an authenticator app for this account.</Banner>
+            <Banner kind="error">Your account must use two-factor authentication. Set up an authenticator app before opening your staff workspace.</Banner>
           </div>
         )}
 
@@ -239,7 +239,7 @@ export function AccountForms({
                   </div>
 
                   {profile.error && !editingProfile && <div className="mt-4"><Banner kind="error">{profile.error}</Banner></div>}
-                  {profile.ok && <div className="mt-4"><Banner kind="ok">Your profile has been updated.</Banner></div>}
+                  {profile.ok && !editingProfile && <div className="mt-4"><Banner kind="ok">Your profile has been updated.</Banner></div>}
 
                   {!editingProfile ? (
                     <div className="mt-5">

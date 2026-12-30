@@ -101,7 +101,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
               <PasswordField label="Password" name="password" autoComplete="new-password" maxLength={72}
                 error={localErrors.password ?? state.fields?.password}
                 hint="At least 10 characters, mixing three of: lowercase, uppercase, numbers, symbols." />
-              <PasswordField label="Retype password" name="confirm" autoComplete="new-password" maxLength={72}
+              <PasswordField label="Confirm password" name="confirm" autoComplete="new-password" maxLength={72}
                 error={localErrors.confirm ?? state.fields?.confirm} />
               <button
                 type="button"

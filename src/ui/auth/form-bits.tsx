@@ -5,7 +5,7 @@ import { AppHeader } from "@/ui/site/app-header";
 /** The account pages' frame. With `aside`, wide screens show it beside the form (Byte, a 3D scene). */
 export function AuthCard({ title, intro, children, wide = false, aside, showSessionControls = true, showNavigation = true }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; aside?: ReactNode; showSessionControls?: boolean; showNavigation?: boolean }) {
   const card = (
-    <div className={`w-full ${wide ? "max-w-3xl" : "max-w-md"} rounded-2xl border-2 border-card-border bg-card p-6 sm:p-8`}>
+    <div className={`w-full min-w-0 ${wide ? "max-w-3xl" : "max-w-md"} rounded-2xl border-2 border-card-border bg-card p-6 sm:p-8`}>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       {intro && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{intro}</p>}
       <div className="mt-6">{children}</div>
@@ -14,11 +14,11 @@ export function AuthCard({ title, intro, children, wide = false, aside, showSess
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <AppHeader showSessionControls={showSessionControls} showNavigation={showNavigation} />
-      <main className="flex flex-1 items-start justify-center px-5 py-10 sm:py-16">
+      <main className="flex min-w-0 flex-1 items-start justify-center px-5 py-10 sm:py-16">
         {aside ? (
-          <div className="grid w-full max-w-6xl items-center gap-8 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+          <div className="grid w-full min-w-0 max-w-6xl items-center gap-8 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
             <div className="hidden min-w-0 md:block" data-auth-aside>{aside}</div>
-            <div className="flex justify-center md:justify-end">{card}</div>
+            <div className="flex min-w-0 justify-center md:justify-end">{card}</div>
           </div>
         ) : card}
       </main>
