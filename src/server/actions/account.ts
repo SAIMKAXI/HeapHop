@@ -52,7 +52,9 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
     current_password: current,
   });
   if (error) {
-    if (error.code === "invalid_credentials") return { fields: { current: "Your current password is wrong." } };
+    if (error.code === "current_password_invalid" || error.code === "invalid_credentials") {
+      return { fields: { current: "Your current password is wrong." } };
+    }
     if (error.code === "same_password") return { fields: { password: "Choose a password you haven't used here." } };
     return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
   }
