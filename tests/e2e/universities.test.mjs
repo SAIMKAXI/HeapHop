@@ -140,17 +140,22 @@ test("the admin merges or adds the names that matched nothing, and later sign-up
   await picker.close();
 });
 
-test("Account settings use the same picker, and save the listed name", async () => {
+test("Account settings are read-first, then save profile details and their selected country together", async () => {
   const page = await logInAs(STUDENT, "/account");
   assert.equal(new URL(page.url()).pathname, "/account");
+  assert.ok(await page.$("[data-settings-tab='profile']"));
+  assert.ok(await page.$("[data-profile-value='university-or-college']"));
+  assert.equal(await page.$("#f-university"), null, "profile fields aren't permanently in edit mode");
+  await page.click("[data-edit-profile]");
+  await page.select("#f-countryCode", "PK");
   await page.$eval("#f-university", (i) => i.select());
   await page.type("#f-university", "nust");
-  await page.keyboard.press("Escape"); // the suggestion list sits over the button
-  await page.click("[data-account-profile] button[type=submit]");
+  await page.keyboard.press("Escape");
+  await page.click("[data-profile-edit-form] button[type=submit]");
   await page.waitForSelector("[data-account-profile] [data-banner='ok']");
-  await sleep(100);
-  assert.equal(await page.$eval("#f-university", (i) => i.value), "National University of Sciences & Technology");
+  await page.waitForSelector("[data-edit-profile]");
   const p = (await env.supabase().state()).profiles.find((x) => x.email === STUDENT.email);
+  assert.equal(p.country_code, "PK");
   assert.equal(p.university, "National University of Sciences & Technology");
   assert.deepEqual(page.errors, []);
   await page.close();

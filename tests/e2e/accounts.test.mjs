@@ -110,6 +110,32 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   await page.close();
 });
 
+test("account security keeps password fields hidden until requested and verifies the current password", async () => {
+  const who = { email: "settings.security@heaphop.test", password: "Current-Heap-91!", fullName: "Settings Security", university: "Air University" };
+  await env.supabase().addUser(who);
+  const page = await freshPage();
+  await submitLogin(page, who, "/account");
+  assert.equal(new URL(page.url()).pathname, "/account");
+  assert.equal(await page.$("#f-current"), null, "password inputs aren't permanently exposed on the account screen");
+  await page.click("[data-settings-tab='security']");
+  assert.equal(await page.$("#f-current"), null, "security overview stays read-first");
+  await page.click("[data-change-password]");
+  await page.waitForSelector("[data-dialog='password-dialog']");
+  await page.type("#f-current", who.password);
+  await page.type("#f-password", "Updated-Heap-92!");
+  await page.type("#f-confirm", "Updated-Heap-92!");
+  await page.click("[data-password-change-form] button[type=submit]");
+  await page.waitForSelector("[data-password-changed]");
+  assert.equal(await page.$("[data-dialog='password-dialog']"), null, "the dialog closes after a successful update");
+  await logOut(page);
+  await submitLogin(page, who);
+  assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
+  await submitLogin(page, { ...who, password: "Updated-Heap-92!" });
+  assert.equal(new URL(page.url()).pathname, "/learn", "the new password works");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("the session lives only in httpOnly, Secure, SameSite cookies: page scripts can't read a token anywhere", async () => {
   const page = await freshPage();
   await submitLogin(page, STUDENT);

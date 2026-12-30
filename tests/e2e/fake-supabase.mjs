@@ -436,10 +436,10 @@ export function startFakeSupabase() {
       if (req.method === "PATCH") {
         const row = profiles.get(idEq);
         if (row && idEq === me.id && !row.disabled) {
-          const bad = Object.keys(json).filter((k) => !["full_name", "university"].includes(k));
+          const bad = Object.keys(json).filter((k) => !["full_name", "university", "country_code"].includes(k));
           if (bad.length) return send(401, { code: "42501", message: "permission denied for table profiles" });
           Object.assign(row, json);
-          if ("university" in json) resolve(row);
+          if ("university" in json || "country_code" in json) resolve(row);
           if ((req.headers.prefer ?? "").includes("return=representation")) {
             const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
             const out = cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]));
