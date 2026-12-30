@@ -25,11 +25,12 @@ async function fillSignup(page, v) {
     if (v[id] !== undefined) await page.type(`#f-${id}`, v[id]);
   }
   await page.click("[data-signup-next]");
-  if (await page.$("[data-signup-step='2'][aria-hidden='false']")) {
-    await page.select("#f-countryCode", v.countryCode ?? "PK");
-    if (v.university !== undefined) await page.type("#f-university", v.university);
-    await page.click("[data-signup-form] button[type=submit]");
-  }
+  // React must finish moving the same form to its education slide before querying its controls.
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.select("#f-countryCode", v.countryCode ?? "PK");
+  if (v.university !== undefined) await page.type("#f-university", v.university);
+  // Keep autocomplete open: it must not intercept or block form submission.
+  await page.click("[data-signup-form] button[type=submit]");
 }
 
 const SQL_NAME = "Robert'); DROP TABLE profiles;--";
