@@ -144,7 +144,7 @@ test("account security verifies the current password and revokes other sessions 
   }
   await page.click("[data-password-change-form] button[type=submit]");
   await page.waitForSelector("[data-password-changed]");
-  assert.match(await page.$eval("[data-password-changed]", (e) => e.textContent), /other active sessions have been signed out/i);
+  assert.match(await page.$eval("[data-password-changed]", (e) => e.textContent), /other devices will need to sign in again when their current access tokens expire/i);
   assert.equal(await page.$("[data-dialog='password-dialog']"), null, "the dialog closes after a successful update");
   assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 1, "only the device that changed the password keeps its refresh session");
 
