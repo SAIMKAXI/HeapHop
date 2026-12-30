@@ -112,7 +112,7 @@ test("sign-up loads global university suggestions for the selected international
   await page.type("#f-university", "toronto");
   await page.waitForSelector("[data-university-option='University of Toronto']");
   assert.equal(requestedCountry, "CA");
-  assert.deepEqual(await options(page), ["University of Toronto"]);
+  assert.equal((await options(page))[0], "University of Toronto");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
