@@ -1,6 +1,6 @@
 "use client";
 
-import { COUNTRIES } from "@/server/countries";
+import { COUNTRIES } from "@/shared/countries";
 
 export function CountryPicker({ value, onChange, error, disabled = false }: {
   value: string;

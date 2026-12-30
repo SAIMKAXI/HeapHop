@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COUNTRIES, COUNTRY_CODES } from "../../src/server/countries";
+import { COUNTRIES, COUNTRY_CODES } from "../../src/shared/countries";
 import { cleanCountryCode } from "../../src/server/validate";
 
 test("country picker exposes a broad ISO country and territory list", () => {

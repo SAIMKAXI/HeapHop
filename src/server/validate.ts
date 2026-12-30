@@ -1,4 +1,4 @@
-import { COUNTRY_CODES } from "./countries";
+import { COUNTRY_CODES } from "../shared/countries";
 
 // Checks for everything a visitor types into the account forms. Pure functions, used by the
 // server actions (the real gate) and by the forms (for early, friendly messages). The same

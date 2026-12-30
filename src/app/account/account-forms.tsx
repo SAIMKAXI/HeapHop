@@ -30,7 +30,7 @@ import { Banner, Field, Submit } from "@/ui/auth/form-bits";
 import { PasswordField } from "@/ui/auth/password-field";
 import { CountryPicker } from "@/ui/auth/country-picker";
 import { LIMITS } from "@/server/validate";
-import { COUNTRIES } from "@/server/countries";
+import { COUNTRIES } from "@/shared/countries";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
 import { primaryButton, secondaryButton } from "@/ui/styles";
