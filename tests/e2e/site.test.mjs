@@ -56,7 +56,8 @@ test("About lists the five team members, FAQ answers open, Privacy says where pr
   assert.match(privacy, /Website Editor programs run in your browser, not on our servers\. HeapHop saves them to your account/);
   for (const must of [
     /What we store/,
-    /one-way keyed hashes/i,
+    /network addresses and email addresses/i,
+    /repeated automated attempts/i,
     /Who can see your information/,
     /Cookies/,
     /Supabase/,

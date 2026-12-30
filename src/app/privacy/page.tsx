@@ -30,7 +30,7 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 27 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
+      intro="Last updated 30 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -49,8 +49,13 @@ export default function PrivacyPage() {
         <Section title="What we store">
           <p>
             Account information includes your name, email address and university. Supabase Auth manages your password;
-            HeapHop does not store a readable/plaintext password. If you enable two-step sign-in, the authenticator factor
-            information needed to verify it is stored by the authentication service. For abuse prevention, IP and email identifiers used for rate limiting are transformed into one-way keyed hashes before rate-limit requests are sent to Supabase.
+            HeapHop does not store a readable/plaintext password. Students may enable an authenticator app for two-step
+            sign-in; teacher and administrator accounts must use one. The authentication service stores the authenticator
+            information needed to verify it. When you change your password while signed in, HeapHop asks you to confirm your
+            current password. If you forget it, you can request a reset link by email. After a successful password change
+            or reset, other devices may need to sign in again after their current sessions expire. For abuse prevention,
+            request information such as network addresses and email addresses is processed to help detect repeated
+            automated attempts.
           </p>
           <p>
             Teacher workspace information includes lesson drafts (such as their title, topic, code, input and checkpoints),
@@ -69,26 +74,19 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Who can see your information">
           <p>
-            You can access your own account and, as a teacher, your own drafts and uploaded materials. The HeapHop team
-            can see account details needed to manage accounts, such as name, email, university and account status. HeapHop&apos;s account tools do not provide a browser view of private teacher lesson drafts or uploaded file
-            contents.
+            You can access your own account, programs and lesson progress. Teachers can see their own drafts and uploads.
+            The HeapHop team can manage account details needed to provide support, but private teacher drafts and unshared
+            files are not visible to students or other teachers.
           </p>
           <p>
-            A teacher can see the names and universities of students who have requested to join or are enrolled in that
-            teacher&apos;s classrooms, and which of the lessons shared with that classroom each enrolled student has opened and
-            finished. A teacher stops seeing this when the student leaves the classroom. A student can access a teacher&apos;s lesson or file only when that teacher explicitly shares it
-            with a classroom the student is enrolled in. Students do not see unshared files, and other teachers cannot browse
-            another teacher&apos;s private workspace. Shared files are marked as teacher-uploaded in Learn.
+            Teachers can see the names and universities of students who request to join or enrol in their classrooms, plus
+            progress on lessons shared with those classrooms. Students can open only the lessons and files shared with a
+            classroom they have joined. Shared files are labelled as teacher-uploaded in Learn.
           </p>
           <p>
-            HeapHop keeps an audit log of account and classroom actions, such as creating, disabling or deleting accounts,
-            approving join requests, and sharing lessons and files. Each entry records who acted, when, what was done and the
-            account, classroom, lesson or file it applied to, including an account email where relevant. Only HeapHop
-            administrators can read the audit log, and entries are deleted after one year.
-          </p>
-          <p>
-            We do not sell personal information or use it for advertising. We use service providers to operate the website,
-            authentication, database, private file storage and bot checks, as described below.
+            HeapHop keeps records of important account and classroom actions for service security and administration.
+            These records are available only to HeapHop administrators and are deleted after one year. We do not sell
+            personal information or use it for advertising.
           </p>
         </Section>
         <Section title="Cookies">
@@ -104,11 +102,6 @@ export default function PrivacyPage() {
             the website and processes requests made to it, including teacher-material upload requests.
           </p>
           <p>
-            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" className={textLink}>GitHub</a> keeps
-            our nightly database backups in a private repository. Each is deleted after 30 days, so information you delete can
-            remain in them for that long.
-          </p>
-          <p>
             hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
             runs, it receives your IP address and basic information about your browser and device. It is run by
             Intuition Machines, Inc.; see their <a href="https://www.hcaptcha.com/privacy" className={textLink}>privacy policy</a>.
@@ -116,25 +109,19 @@ export default function PrivacyPage() {
         </Section>
         <Section title="Deleting your files and account">
           <p>
-            Teachers can delete their own uploaded materials from the Teacher workspace. HeapHop removes the material
-            record and requests removal of the stored file; if the storage service reports a cleanup error, the file may
-            need administrator follow-up. Teachers can also stop sharing a material; that removes future access through
-            HeapHop for classroom students, but it cannot remove a copy someone already downloaded.
+            Teachers can delete uploaded materials or stop sharing them. Stopping a share removes future access through
+            HeapHop, but cannot remove copies students have already downloaded.
           </p>
           <p>
-            To request account deletion, email us from the email address associated with the account so we can verify the
-            request. When a teacher account is deleted, the deletion process first disables access and transfers the
-            teacher&apos;s classrooms (with their enrolled students), lessons and uploaded files to another teacher chosen by an
-            administrator, so students keep access to what was shared with them. If no other active teacher exists, the
-            teacher&apos;s classrooms, lessons and files are deleted together with the account instead. It then removes any
-            remaining storage objects and deletes the account and workspace. If the transfer or cleanup cannot be completed,
-            the account remains disabled and nothing is deleted until the issue is resolved. Audit log entries that mention
-            the account are kept until they expire after one year, as described above.
+            To request account deletion, email us from the address on the account. When a teacher account is deleted,
+            its classrooms, lessons and files may be transferred to another teacher so enrolled students keep access.
+            If no suitable teacher is available, that content is deleted instead. If a transfer or cleanup cannot be
+            completed, access stays disabled until the issue is resolved.
           </p>
           <p>
-            Deleting a program in the Editor removes it from your account. Deleting an account also deletes its programs and
-            lesson progress, but not the copies in browsers on your devices; clear those in the browser&apos;s site data. Service-provider security records or backups may be retained
-            under the provider&apos;s own retention terms.
+            Deleting your account removes your saved programs and lesson progress. It does not remove browser copies on
+            your devices; clear those in your browser&apos;s site data. Service providers may retain security records or
+            backups under their own retention terms.
           </p>
           <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
         </Section>

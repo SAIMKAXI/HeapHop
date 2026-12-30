@@ -60,7 +60,7 @@ the standard containers (`vector`, `list`, `stack`, `queue`, `priority_queue`, `
 and use the sorted map/set visualization rather than a hash-table visualization. Code it cannot run stops with a message that names the line, and
 that line is underlined in the editor.
 
-**[See the full list of supported C++ →](https://heaphop.vercel.app/supported)**
+**[See the full list of supported C++ →](https://heaphop.dev/supported)**
 
 ![An AVL tree whose Node struct is declared inside the AVLTREE class](media/readme/avl.png)
 
@@ -88,7 +88,7 @@ network access and no account.
 HeapHop is also a website: 51 guided lessons across nine modules (sorting, linked lists, stacks,
 queues, binary search trees, AVL trees, heaps and graphs), an editor, and classrooms where
 teachers share lessons and files with their students:
-[heaphop.vercel.app](https://heaphop.vercel.app). A C++ file a teacher shares there opens
+[heaphop.dev](https://heaphop.dev). A C++ file a teacher shares there opens
 straight in the website's editor.
 
 ## Help and feedback

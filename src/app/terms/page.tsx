@@ -28,7 +28,7 @@ export default function TermsPage() {
     <PageFrame
       current="terms"
       title="Terms of service"
-      intro="Last updated 10 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
+      intro="Last updated 30 December 2026. HeapHop is a free learning tool made by students. Use it fairly, keep your account safe, and respect the rights in anything you upload."
       scene={<PageScene name="terms" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -41,9 +41,11 @@ export default function TermsPage() {
         <Section title="Your account">
           <p>
             Students create their own accounts. Teacher accounts are provisioned by the HeapHop team, which sets an
-            initial password that the teacher must change at first login. Use your own name and an email address that is
-            yours, and make one account per person. Keep your password to yourself: you are responsible for what is done
-            with your account. You can request account deletion as the <a href="/privacy" className={textLink}>privacy policy</a>{" "}
+            initial password that the teacher must change at first login. Students may enable an authenticator app for
+            two-step sign-in; teachers and administrators must use one. You can change your password in Account → Security
+            after confirming your current password, or request a password-reset link from the sign-in page if you forget it.
+            Use your own name and an email address that is yours, and make one account per person. Keep your password to
+            yourself: you are responsible for what is done with your account. You can request account deletion as the <a href="/privacy" className={textLink}>privacy policy</a>{" "}
             explains.
           </p>
         </Section>
@@ -57,10 +59,12 @@ export default function TermsPage() {
         </Section>
         <Section title="Your code and lesson drafts">
           <p>
-            Programs you type or paste into the website Editor remain yours and run in your browser; they are not uploaded
-            as part of an Editor run. The VS Code extension runs locally in VS Code. This does not apply to content you
-            deliberately save in the Teacher workspace: teacher lesson drafts and their code, inputs and checkpoints are
-            sent to HeapHop and stored so the workspace can provide editing and preview features.
+            Programs you type or paste into the website Editor remain yours and are executed in your browser; they are
+            not uploaded to be run on our servers. Programs you save are associated with your account, and a local copy
+            stays in this browser. The input you provide to a program is not saved. The VS Code extension runs locally in
+            VS Code. This does not apply to content you deliberately save in the Teacher workspace: teacher lesson drafts
+            and their code, inputs and checkpoints are sent to HeapHop and stored so the workspace can provide editing
+            and preview features.
           </p>
         </Section>
 
@@ -102,7 +106,8 @@ export default function TermsPage() {
         <Section title="What the pictures are for">
           <p>
             HeapHop runs a part of C++ and draws a model of memory to help you learn. It is not a compiler, so do not rely
-            on it to judge code for marks or real work. Programs saved in your browser can be lost if you clear its data.
+            on it to judge code for marks or real work. A local browser copy of your Editor programs may be lost if you
+            clear browser data; programs saved to your account remain available in your account.
           </p>
         </Section>
         <Section title="No guarantee">

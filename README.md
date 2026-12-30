@@ -19,11 +19,11 @@ HeapHop runs supported C++ programs one statement at a time and visualizes the s
 
 ## Accounts
 
-HeapHop accounts are free. Students sign up themselves. Teacher accounts are created by the HeapHop team with a one-time initial password, which the teacher must change at first login before opening the teacher workspace.
+HeapHop accounts are free. Students sign up themselves. Teacher accounts are created by the HeapHop team with an initial password, which the teacher must change before opening the Teacher workspace. Your account can save your Editor programs and lesson progress; see the [Privacy Policy](https://heaphop.dev/privacy) for details.
 
-- **Two-factor sign-in:** staff accounts must use an authenticator app. It is set up on the Account page at first sign-in, can't be turned off, and its code is needed at every sign-in. The database also refuses staff data without a two-factor session.
-- **Lost authenticator:** the HeapHop team can reset a teacher's two-factor sign-in, the teacher is signed out everywhere and sets up a new authenticator. The team's own account uses ten one-time **recovery codes**.
-- **Leaked passwords are refused:** every new password is checked against the Have I Been Pwned list of breached passwords. Only the first five characters of the password's hash leave the server.
+- **Password changes:** while signed in, open **Account → Security** and confirm your current password before choosing a new one. When you have forgotten your password, use **Forgot your password?** on the sign-in page to request a reset link by email. Other devices may need to sign in again after their current sessions expire.
+- **Two-step sign-in:** teachers and administrators use an authenticator app. Students can enable it from **Account → Security** too. Contact HeapHop support if a teacher loses access to their authenticator.
+- **Compromised-password checks:** when the screening service is available, new passwords are checked against a list of known compromised passwords and matching passwords are refused.
 
 Learn and the Editor require a signed-in account. Public information pages such as About, FAQ, Privacy, Terms and Supported C++ are available without signing in.
 
@@ -40,6 +40,8 @@ Active teacher accounts have a private workspace. Teachers land there after logg
 - Uploads remain private by default. Teachers explicitly share each lesson or file with the classrooms they choose, from the workspace or from the classroom, and the workspace names the classrooms each one is shared with. A lesson is run before it is shared, and the teacher is warned if students would have trouble with it.
 - Files open read-only with a **Full screen** button: PDFs in the browser's own viewer, Word documents as text, and C++ files as code with an **Open in the editor** button that adds them to the reader's programs.
 - A teacher can optionally assign an uploaded lecture to one of HeapHop's nine Learn modules. Once shared, it appears in that module's **Teacher-contributed lectures** section for eligible enrolled students, with a clear **Teacher-uploaded** indicator. It does not become an official HeapHop lesson.
+
+See [Teacher workspace updates](docs/teacher-cms/CHANGELOG.md) for a summary of classroom and sharing features.
 
 ## Classrooms
 
