@@ -292,7 +292,7 @@ export function startFakeSupabase() {
       if (!me) return fail(401, "bad_jwt", "invalid JWT");
       if (me.factors.some((f) => f.status === "verified") && bearer.aal !== "aal2") return fail(401, "insufficient_aal", "AAL2 required");
       if (json.password && json.current_password !== undefined && json.current_password !== me.password) {
-        return fail(400, "invalid_credentials", "Current password is incorrect");
+        return fail(400, "current_password_invalid", "Current password is incorrect");
       }
       if (json.password) me.password = json.password;
       return send(200, userJson(me));
