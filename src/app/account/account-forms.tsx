@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition, useRef, type ReactNode } from "react";
+import { useEffect, useState, useTransition, useRef, type ReactNode } from "react";
 import {
   CheckCircle2,
   ChevronRight,
@@ -126,12 +126,16 @@ export function AccountForms({
   const [tab, setTab] = useState<SettingsTab>(mfaPrompt ? "security" : "profile");
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftCountry, setDraftCountry] = useState(countryCode ?? "");
-  const [profile, saveProfile, savingProfile] = useActionState<FormState, FormData>(updateProfile, {});
-  const [pw, savePw, savingPw] = useActionState<FormState, FormData>(changePassword, {});
-  const [mfa, confirmCode, confirming] = useActionState<RecoveryCodesState, FormData>(confirmMfa, {});
+  const [profile, setProfile] = useState<FormState>({});
+  const [pw, setPw] = useState<FormState>({});
+  const [mfa, setMfa] = useState<RecoveryCodesState>({});
+  const [savingProfile, startProfileSave] = useTransition();
+  const [savingPw, startPasswordSave] = useTransition();
+  const [confirming, startMfaConfirm] = useTransition();
   const [freshCodes, setFreshCodes] = useState<RecoveryCodesState | null>(null);
   const [creatingCodes, createCodesTransition] = useTransition();
-  const [removal, removeMfaAction, removingMfa] = useActionState<FormState, FormData>(removeMfa, {});
+  const [removal, setRemoval] = useState<FormState>({});
+  const [removingMfa, startMfaRemoval] = useTransition();
   const [activeFactorId, setActiveFactorId] = useState<string | null>(mfaFactorId);
   const [setup, setSetup] = useState<MfaSetup | null>(null);
   const [startingMfa, startMfaTransition] = useTransition();
@@ -147,27 +151,43 @@ export function AccountForms({
   const mfaOn = Boolean(activeFactorId);
   const shownCodes = freshCodes?.codes ?? mfa.codes;
 
-  useEffect(() => {
-    if (profile.ok) setEditingProfile(false);
-  }, [profile]);
-  useEffect(() => {
-    if (pw.ok) {
-      setPasswordDialog(false);
-      setPasswordChanged(true);
-    }
-  }, [pw]);
-  useEffect(() => {
-    if (removal.ok) {
-      setDisableMfaDialog(false);
-      setActiveFactorId(null);
-    }
-  }, [removal]); 
-  useEffect(() => {
-    if (mfa.ok && setup?.factorId) {
-      setActiveFactorId(setup.factorId);
-      setSetup(null);
-    }
-  }, [mfa, setup]);
+  const saveProfile = (form: FormData) => {
+    startProfileSave(async () => {
+      const result = await updateProfile(profile, form);
+      setProfile(result);
+      if (result.ok) setEditingProfile(false);
+    });
+  };
+  const savePw = (form: FormData) => {
+    startPasswordSave(async () => {
+      const result = await changePassword(pw, form);
+      setPw(result);
+      if (result.ok) {
+        setPasswordDialog(false);
+        setPasswordChanged(true);
+      }
+    });
+  };
+  const verifyMfa = (form: FormData) => {
+    startMfaConfirm(async () => {
+      const result = await confirmMfa(mfa, form);
+      setMfa(result);
+      if (result.ok && setup?.factorId) {
+        setActiveFactorId(setup.factorId);
+        setSetup(null);
+      }
+    });
+  };
+  const turnOffMfa = (form: FormData) => {
+    startMfaRemoval(async () => {
+      const result = await removeMfa(removal, form);
+      setRemoval(result);
+      if (result.ok) {
+        setDisableMfaDialog(false);
+        setActiveFactorId(null);
+      }
+    });
+  };
 
   const beginProfileEdit = () => {
     setDraftCountry(savedCountry);
@@ -300,7 +320,7 @@ export function AccountForms({
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><KeyRound size={18} aria-hidden /></span>
                       <div className="min-w-0">
                         <h3 className="font-semibold">Password</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change the password you use to sign in. You'll need to confirm your current password.</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change the password you use to sign in. You&apos;ll need to confirm your current password.</p>
                       </div>
                     </div>
                     <button type="button" onClick={() => setPasswordDialog(true)} className={secondaryButton + " shrink-0"} data-change-password>
@@ -331,7 +351,7 @@ export function AccountForms({
                   {mfaOn ? (
                     <div className="mt-4 border-t border-card-border pt-4">
                       <p className="text-sm text-success">{mfa.ok ? mfa.message : "Your account asks for an authenticator code when you sign in."}</p>
-                      {mfaRequired && <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-mfa-locked>Two-factor authentication is required for staff accounts and can't be turned off.</p>}
+                      {mfaRequired && <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-mfa-locked>Two-factor authentication is required for staff accounts and can&apos;t be turned off.</p>}
                       {mfa.ok && mfaRequired && continueTo && (
                         <a href={continueTo} className={primaryButton + " mt-4 gap-2"} data-mfa-continue>
                           Continue to workspace <ChevronRight size={15} aria-hidden />
@@ -344,7 +364,7 @@ export function AccountForms({
                             <div className="min-w-0">
                               <h4 className="text-sm font-semibold">Recovery codes</h4>
                               {shownCodes ? (
-                                <p className="mt-1 text-xs text-muted-foreground">Save these somewhere safe. Each code works once and won't be shown again.</p>
+                                <p className="mt-1 text-xs text-muted-foreground">Save these somewhere safe. Each code works once and won&apos;t be shown again.</p>
                               ) : (
                                 <p className="mt-1 text-xs text-muted-foreground" data-recovery-codes-left>
                                   {recoveryCodesLeft ? "You have " + recoveryCodesLeft + " unused recovery codes." : "No recovery codes are available."}
@@ -387,8 +407,8 @@ export function AccountForms({
                       <p className="text-sm leading-relaxed text-muted-foreground">Scan this code with an authenticator app, then enter the six-digit code it generates.</p>
                       {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns a data: SVG. */}
                       <img src={setup.qr} alt="QR code for your authenticator app" width={184} height={184} className="my-4 rounded-xl bg-white p-2" data-mfa-qr />
-                      <p className="mb-4 text-xs text-muted-foreground">Can't scan? Enter this key: <code className="break-all font-mono text-foreground">{setup.secret}</code></p>
-                      <form action={confirmCode} noValidate>
+                      <p className="mb-4 text-xs text-muted-foreground">Can&apos;t scan? Enter this key: <code className="break-all font-mono text-foreground">{setup.secret}</code></p>
+                      <form action={verifyMfa} noValidate>
                         {mfa.error && <Banner kind="error">{mfa.error}</Banner>}
                         <input type="hidden" name="factorId" value={setup.factorId} />
                         <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={mfa.fields?.code} />
@@ -435,7 +455,7 @@ export function AccountForms({
       {disableMfaDialog && activeFactorId && (
         <Dialog title="Turn off two-factor authentication?" description="This removes the authenticator requirement from your account and makes sign-in less secure." onClose={() => setDisableMfaDialog(false)} testId="disable-mfa-dialog">
           {removal.error && <Banner kind="error">{removal.error}</Banner>}
-          <form action={removeMfaAction} data-mfa-remove-confirm>
+          <form action={turnOffMfa} data-mfa-remove-confirm>
             <input type="hidden" name="factorId" value={activeFactorId} />
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setDisableMfaDialog(false)} className={secondaryButton}>Keep it on</button>

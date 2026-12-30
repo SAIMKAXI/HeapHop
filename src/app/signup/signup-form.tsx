@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
 import { PasswordField } from "@/ui/auth/password-field";
@@ -15,19 +15,13 @@ type StepErrors = Partial<Record<"fullName" | "email" | "password" | "confirm", 
 
 export function SignupForm({ universities, captchaSiteKey }: { universities: University[]; captchaSiteKey?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
-  const [step, setStep] = useState<1 | 2>(1);
+  const [requestedStep, setRequestedStep] = useState<1 | 2>(1);
   const [countryCode, setCountryCode] = useState(state.values?.countryCode ?? "");
   const [localErrors, setLocalErrors] = useState<StepErrors>({});
-
-  // Server-side checks (for example, a breached password) can still reject step 1
-  // after the visitor has moved to step 2. Return them to the panel with the error.
-  useEffect(() => {
-    if (state.fields?.fullName || state.fields?.email || state.fields?.password || state.fields?.confirm) {
-      setStep(1);
-    } else if (state.fields?.countryCode || state.fields?.university) {
-      setStep(2);
-    }
-  }, [state.fields]);
+  // Keep the visitor on the panel containing any server-returned validation errors.
+  const firstStepError = Boolean(state.fields?.fullName || state.fields?.email || state.fields?.password || state.fields?.confirm);
+  const secondStepError = Boolean(state.fields?.countryCode || state.fields?.university);
+  const step: 1 | 2 = firstStepError ? 1 : secondStepError ? 2 : requestedStep;
 
   if (state.ok) {
     return (
@@ -52,7 +46,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
     if (passwordError) errors.password = passwordError;
     if (confirm !== password) errors.confirm = "The two passwords don't match.";
     setLocalErrors(errors);
-    if (Object.keys(errors).length === 0) setStep(2);
+    if (Object.keys(errors).length === 0) setRequestedStep(2);
   };
 
   return (
@@ -141,7 +135,7 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
               <div className="mt-6 flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setRequestedStep(1)}
                   disabled={pending}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border-2 border-card-border px-5 py-2 text-sm font-semibold transition-colors hover:border-accent disabled:opacity-50"
                   data-signup-back

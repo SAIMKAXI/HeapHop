@@ -7,7 +7,6 @@ import { ADMIN, STUDENT, setupBrowser } from "./harness.mjs";
 
 const env = setupBrowser({ loggedIn: false });
 const origin = () => env.origin();
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function freshPage(path = "/") {
   const context = await env.browser().createBrowserContext();
