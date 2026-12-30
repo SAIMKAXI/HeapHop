@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { allow } from "../rate-limit";
 import { requireViewer } from "../session";
-import { bareSupabase, serverSupabase } from "../supabase";
+import { serverSupabase } from "../supabase";
 import { cleanCountryCode, cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import type { FormState } from "./auth";
@@ -45,14 +45,30 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
   if (current === password) return { fields: { password: "Choose a password you haven't used here." } };
   if (!(await allow("passwordUser", viewer.id))) return { error: "Too many attempts. Wait a few minutes and try again." };
-  // Check the current password with a separate client, so the visitor's session is not replaced.
-  const { error: wrong } = await bareSupabase().auth.signInWithPassword({ email: viewer.email, password: current });
-  if (wrong) return { fields: { current: "Your current password is wrong." } };
   if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
   const supabase = await serverSupabase();
-  const { error } = await supabase.auth.updateUser({ password: password as string });
-  if (error) return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
-  return { ok: true, message: "Password changed." };
+  const { error } = await supabase.auth.updateUser({
+    password: password as string,
+    current_password: current,
+  });
+  if (error) {
+    if (error.code === "invalid_credentials") return { fields: { current: "Your current password is wrong." } };
+    if (error.code === "same_password") return { fields: { password: "Choose a password you haven't used here." } };
+    return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
+  }
+
+  let message = "Password changed. Other active sessions have been signed out.";
+  try {
+    const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
+    if (revokeError) {
+      console.warn(`[account] other-session-revocation: ${revokeError.code ?? "error"} (${revokeError.status ?? "-"})`);
+      message = "Password changed, but we couldn't sign out other devices. Please sign out of any other devices manually.";
+    }
+  } catch (e) {
+    console.warn(`[account] other-session-revocation: ${(e as Error).name}`);
+    message = "Password changed, but we couldn't sign out other devices. Please sign out of any other devices manually.";
+  }
+  return { ok: true, message };
 }
 
 export interface MfaSetup extends FormState {
