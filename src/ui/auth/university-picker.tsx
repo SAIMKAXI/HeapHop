@@ -80,7 +80,7 @@ export function UniversityPicker({
       {idName && <input type="hidden" name={idName} value={exact ? String(exact.id) : ""} />}
       {expanded && (
         <ul id={`${base}-list`} role="listbox" aria-label={label}
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-lg border-2 border-card-border bg-card p-1 shadow-xl">
+          className={(compact ? "absolute inset-x-0 top-full z-30 mt-1 " : "relative mt-1 mb-2 ") + "max-h-72 overflow-y-auto rounded-lg border-2 border-card-border bg-card p-1 shadow-xl"}>
           {options.map((o, i) => (
             <li
               key={o.kind === "uni" ? o.u.id : "unlisted"} id={`${base}-opt-${i}`} role="option" aria-selected={i === active}
