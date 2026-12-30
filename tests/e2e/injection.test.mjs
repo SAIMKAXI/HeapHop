@@ -83,7 +83,7 @@ test("text that looks like markup or code is refused before it reaches the datab
     password: "Fresh-Heap-91", confirm: "Fresh-Heap-91",
   });
   await page.waitForSelector("[data-field-error='university']");
-  const errors = await page.$eval("[data-field-error]", (elements) => elements.map((element) => element.dataset.fieldError).sort());
+  const errors = await page.$eval("body", () => [...document.querySelectorAll("[data-field-error]")].map((element) => element.dataset.fieldError).sort());
   assert.deepEqual(errors, ["university"]);
   assert.equal(await page.$("script:not([nonce])"), null, "the typed markup never becomes an element");
   assert.equal(await page.$eval("#f-university", (i) => i.value), "<script>alert(1)</script>", "kept in the field as text");
