@@ -137,6 +137,12 @@ export function startFakeSupabase() {
   };
   rebuildKeys();
   const resolve = (row) => {
+    // The seeded list is Pakistani. Never match its names to an explicitly
+    // non-Pakistani account; the same institution name can exist in other countries.
+    if (row.country_code && row.country_code !== "PK") {
+      row.university_id = null;
+      return row;
+    }
     const id = keys.get(uniKey(row.university)) ?? keys.get(uniShortKey(row.university));
     const u = id && universities.find((x) => x.id === id);
     row.university_id = u ? u.id : null;
@@ -165,14 +171,14 @@ export function startFakeSupabase() {
   // mfa: "session" gives a staff fixture a verified authenticator and signs it in straight to an
   // aal2 session, as if the code step had been completed. The real code step is covered by the
   // account MFA tests and by classroom-governance.test.mjs.
-  const addUser = ({ email, password, fullName, university, role = "student", confirmed = true, mustChangePassword = false, mfa }) => {
+  const addUser = ({ email, password, fullName, university, countryCode = null, role = "student", confirmed = true, mustChangePassword = false, mfa }) => {
     const id = randomUUID();
     // mfa: "factor" gives a verified authenticator without the shortcut, so password sign-in
     // stops at the two-factor step like a real staff login.
     const factors = mfa === "session" || mfa === "factor" ? [{ id: randomUUID(), status: "verified", name: "fixture", secret: "JBSWY3DPEHPK3PXP" }] : [];
-    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors, sessionAal: mfa === "session" ? "aal2" : undefined, created_at: new Date().toISOString() };
+    const u = { id, email: email.toLowerCase(), password, meta: { full_name: fullName, university, country_code: countryCode }, app_metadata: mustChangePassword ? { must_change_password: true } : {}, confirmed, factors, sessionAal: mfa === "session" ? "aal2" : undefined, created_at: new Date().toISOString() };
     users.set(id, u);
-    profiles.set(id, resolve({ id, full_name: fullName, university, email: u.email, role, disabled: false, created_at: u.created_at }));
+    profiles.set(id, resolve({ id, full_name: fullName, university, country_code: countryCode, email: u.email, role, disabled: false, created_at: u.created_at }));
     if (role === "teacher") {
       workspaces.set(id, { id: randomUUID(), teacher_id: id, created_at: u.created_at });
       newClassroom(id);
@@ -258,7 +264,7 @@ export function startFakeSupabase() {
     if (p === "/auth/v1/signup" && req.method === "POST") {
       const existing = [...users.values()].find((x) => x.email === String(json.email).toLowerCase());
       if (existing) return send(200, { ...userJson(existing), identities: [] }); // no enumeration
-      const u = addUser({ email: json.email, password: json.password, fullName: json.data?.full_name, university: json.data?.university, confirmed: false });
+      const u = addUser({ email: json.email, password: json.password, fullName: json.data?.full_name, university: json.data?.university, countryCode: json.data?.country_code ?? null, confirmed: false });
       return send(200, userJson(u));
     }
     if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
@@ -430,10 +436,10 @@ export function startFakeSupabase() {
       if (req.method === "PATCH") {
         const row = profiles.get(idEq);
         if (row && idEq === me.id && !row.disabled) {
-          const bad = Object.keys(json).filter((k) => !["full_name", "university"].includes(k));
+          const bad = Object.keys(json).filter((k) => !["full_name", "university", "country_code"].includes(k));
           if (bad.length) return send(401, { code: "42501", message: "permission denied for table profiles" });
           Object.assign(row, json);
-          if ("university" in json) resolve(row);
+          if ("university" in json || "country_code" in json) resolve(row);
           if ((req.headers.prefer ?? "").includes("return=representation")) {
             const cols = (url.searchParams.get("select") ?? "*").split(",").map((c) => c.trim());
             const out = cols[0] === "*" ? row : Object.fromEntries(cols.map((c) => [c, row[c]]));

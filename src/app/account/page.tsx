@@ -9,11 +9,15 @@ export const metadata: Metadata = { title: "Your account" };
 export default async function AccountPage() {
   const viewer = await requireViewer("/account");
   const staff = viewer.role === "teacher" || viewer.role === "admin";
-  const [{ factorId, recoveryCodesLeft }, universities] = await Promise.all([twoFactorStatus(viewer), listUniversities()]);
+  const [{ factorId, recoveryCodesLeft, countryCode }, universities] = await Promise.all([
+    twoFactorStatus(viewer),
+    listUniversities(),
+  ]);
   return (
     <AccountForms
       email={viewer.email}
       fullName={viewer.fullName}
+      countryCode={countryCode}
       university={viewer.university}
       universities={universities}
       admin={viewer.role === "admin"}

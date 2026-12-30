@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { allow } from "../rate-limit";
 import { requireViewer } from "../session";
 import { bareSupabase, serverSupabase } from "../supabase";
-import { cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
+import { cleanCountryCode, cleanName, cleanUniversity, isTotpCode, isUuid, passwordProblem } from "../validate";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
 import type { FormState } from "./auth";
 
@@ -16,16 +16,23 @@ const BROKEN = "Something went wrong on our side. Please try again.";
 export async function updateProfile(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer("/account");
   const name = cleanName(form.get("fullName"));
+  const country = cleanCountryCode(form.get("countryCode"));
   const uni = cleanUniversity(form.get("university"));
-  const values = { fullName: name.value, university: uni.value };
-  if (name.error || uni.error) return { fields: { fullName: name.error, university: uni.error }, values };
+  const values = { fullName: name.value, countryCode: country.value, university: uni.value };
+  if (name.error || country.error || uni.error) {
+    return { fields: { fullName: name.error, countryCode: country.error, university: uni.error }, values };
+  }
   const supabase = await serverSupabase();
-  // The database replaces a recognised university with its listed name; show that name.
-  const { data, error } = await supabase.from("profiles").update({ full_name: name.value, university: uni.value }).eq("id", viewer.id).select("university").single();
+  // The database resolves Pakistani catalogue names and keeps international names as typed.
+  const { data, error } = await supabase.from("profiles")
+    .update({ full_name: name.value, country_code: country.value, university: uni.value })
+    .eq("id", viewer.id).select("university, country_code").single();
   if (error) return { error: BROKEN, values };
   const saved = typeof data?.university === "string" ? data.university : uni.value;
+  const savedCountry = typeof data?.country_code === "string" ? data.country_code : country.value;
   revalidatePath("/account");
-  return { ok: true, message: "Saved.", values: { ...values, university: saved } };
+  revalidatePath("/admin");
+  return { ok: true, message: "Profile updated.", values: { ...values, university: saved, countryCode: savedCountry } };
 }
 
 export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {

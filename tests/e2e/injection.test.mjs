@@ -21,7 +21,15 @@ async function freshPage(path) {
   return page;
 }
 async function fillSignup(page, v) {
-  for (const [id, value] of Object.entries(v)) await page.type(`#f-${id}`, value);
+  for (const id of ["fullName", "email", "password", "confirm"]) {
+    if (v[id] !== undefined) await page.type(`#f-${id}`, v[id]);
+  }
+  await page.click("[data-signup-next]");
+  // React must finish moving the same form to its education slide before querying its controls.
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.select("#f-countryCode", v.countryCode ?? "PK");
+  if (v.university !== undefined) await page.type("#f-university", v.university);
+  // Keep autocomplete open: it must not intercept or block form submission.
   await page.click("[data-signup-form] button[type=submit]");
 }
 
@@ -72,14 +80,14 @@ test("text that looks like markup or code is refused before it reaches the datab
   const before = (await env.supabase().state()).users.length;
   const page = await freshPage("/signup");
   await fillSignup(page, {
-    fullName: "<img src=x onerror=alert(1)>", email: '"<b>x</b>"@heaphop.test', university: "<script>alert(1)</script>",
+    fullName: "Markup Person", email: "markup.person@heaphop.test", university: "<script>alert(1)</script>",
     password: "Fresh-Heap-91", confirm: "Fresh-Heap-91",
   });
-  await page.waitForSelector("[data-field-error='email']");
-  const errors = await page.$$eval("[data-field-error]", (e) => e.map((x) => x.dataset.fieldError).sort());
-  assert.deepEqual(errors, ["email", "fullName", "university"]);
-  assert.equal(await page.$("img[src='x']"), null, "the typed markup never becomes an element");
-  assert.equal(await page.$eval("#f-fullName", (i) => i.value), "<img src=x onerror=alert(1)>", "kept in the field as text");
+  await page.waitForSelector("[data-field-error='university']");
+  const errors = await page.$eval("body", () => [...document.querySelectorAll("[data-field-error]")].map((element) => element.dataset.fieldError).sort());
+  assert.deepEqual(errors, ["university"]);
+  assert.equal(await page.$("script:not([nonce])"), null, "the typed markup never becomes an element");
+  assert.equal(await page.$eval("#f-university", (i) => i.value), "<script>alert(1)</script>", "kept in the field as text");
   assert.equal((await env.supabase().state()).users.length, before, "nothing reached Supabase");
   assert.deepEqual([...page.errors, ...page.dialogs], []);
   await page.close();

@@ -42,9 +42,12 @@ test("sign-up refuses a password that appears in a data breach", async () => {
   await go(p, "/signup");
   await p.type("#f-fullName", "Breach Person");
   await p.type("#f-email", "breach.person@heaphop.test");
-  await p.type("#f-university", "Air University");
   await p.type("#f-password", LEAKED_TEST_PASSWORD);
   await p.type("#f-confirm", LEAKED_TEST_PASSWORD);
+  await p.click("[data-signup-next]");
+  await p.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await p.select("#f-countryCode", "PK");
+  await p.type("#f-university", "Air University");
   await p.click("[data-signup-form] button[type=submit]");
   await p.waitForSelector("[data-field-error=password]", { timeout: 15000 });
   assert.match(await textOf(p, "[data-field-error=password]"), /data breach/);
@@ -71,13 +74,15 @@ test("the admin saves recovery codes, then uses one after losing the authenticat
   await p.type("#f-code", totp(SECRET));
   await submitAndWait(p, "[data-mfa-form] button[type=submit]");
   await go(p, "/account");
-  assert.match(await textOf(p, "[data-recovery-codes-left]"), /no recovery codes/);
+  await p.click("[data-settings-tab='security']");
+  assert.match(await textOf(p, "[data-recovery-codes-left]"), /no recovery codes/i);
   await p.click("[data-create-recovery-codes]");
   await p.waitForSelector("[data-recovery-code-list] li");
   const codes = await p.$$eval("[data-recovery-code-list] li", (items) => items.map((li) => li.textContent));
   assert.equal(codes.length, 10);
   assert.ok(codes.every((c) => /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(c)), codes.join(" "));
   await go(p, "/account");
+  await p.click("[data-settings-tab='security']");
   assert.match(await textOf(p, "[data-recovery-codes-left]"), /10 unused recovery codes/);
   await first.close();
 
@@ -92,6 +97,7 @@ test("the admin saves recovery codes, then uses one after losing the authenticat
   await q.type("#f-recoveryCode", codes[3].toLowerCase());
   await submitAndWait(q, "[data-recovery-form] button[type=submit]");
   assert.equal(path(q), "/account", "a new authenticator must be set up first");
+  await q.click("[data-settings-tab='security']");
   assert.ok(await q.$("[data-mfa-start]"), "the old authenticator is gone");
   await go(q, "/admin");
   assert.equal(path(q), "/account", "the dashboard waits for the new authenticator");

@@ -62,22 +62,40 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   const page = await freshPage("/signup");
   await page.type("#f-fullName", "<script>x</script>");
   await page.type("#f-email", "not-an-email");
-  await page.type("#f-university", "A");
   await page.type("#f-password", "short");
   await page.type("#f-confirm", "different");
-  await page.click("[data-signup-form] button[type=submit]");
+  await page.click("[data-signup-next]");
   await page.waitForSelector("[data-field-error='password']");
-  const errors = await page.$$eval("[data-field-error]", (els) => els.map((e) => e.dataset.fieldError).sort());
-  assert.deepEqual(errors, ["confirm", "email", "fullName", "password", "university"]);
+  const errors = await page.$eval("body", () => [...document.querySelectorAll("[data-field-error]")].map((el) => el.dataset.fieldError).sort());
+  assert.deepEqual(errors, ["confirm", "email", "fullName", "password"]);
+  assert.equal(await page.$("[data-signup-step='2'][aria-hidden='false']"), null, "invalid first-step data cannot advance");
   assert.equal(await page.$eval("#f-fullName", (i) => i.value), "<script>x</script>", "what you typed is kept, as text");
   assert.equal((await env.supabase().state()).users.length, 2, "nothing reached Supabase");
 
-  const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", university: "NUST" };
+  // The second step is checked again on the server; country and institution are mandatory.
   await page.goto(origin() + "/signup", { waitUntil: "load" });
-  for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["university", who.university], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
+  for (const [id, value] of [["fullName", "No Country Student"], ["email", "no.country@heaphop.test"], ["password", "Fresh-Heap-91"], ["confirm", "Fresh-Heap-91"]]) {
+    await page.type(`#f-${id}`, value);
+  }
+  await page.click("[data-signup-next]");
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.click("[data-signup-form] button[type=submit]");
+  await page.waitForSelector("[data-field-error='countryCode']");
+  assert.ok(await page.$("[data-field-error='university']"), "the institution is mandatory too");
+  assert.equal((await env.supabase().state()).users.length, 2, "invalid second-step data never creates an account");
+
+  const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", countryCode: "PK", university: "NUST" };
+  await page.goto(origin() + "/signup", { waitUntil: "load" });
+  for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
+  await page.click("[data-signup-next]");
+  await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  await page.select("#f-countryCode", who.countryCode);
+  await page.type("#f-university", who.university);
+  // The open suggestions must not cover the submit button.
   await page.click("[data-signup-form] button[type=submit]");
   await page.waitForSelector("[data-banner='ok']");
   assert.match(await page.$eval("[data-banner='ok']", (e) => e.textContent), /sent a link/);
+  assert.equal((await env.supabase().state()).profiles.find((p) => p.email === who.email).country_code, "PK", "the selected country is saved with the profile");
   const state = await env.supabase().state();
   assert.deepEqual(state.profiles.find((p) => p.email === who.email), { ...state.profiles.find((p) => p.email === who.email), full_name: "Ayesha Siddiqa", university: "National University of Sciences & Technology", role: "student" }, "the short form is saved as the listed name");
 
@@ -89,6 +107,32 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   assert.ok(await page.$("[data-profile-button]"), "signed in: the profile icon shows");
   assert.doesNotMatch(await page.$eval("header", (h) => h.textContent), /Ayesha|Siddiqa|new\.student/, "the header never shows the name or email");
   assert.doesNotMatch(await page.content(), /Ayesha|Siddiqa/, "the name isn't even sent to the page on /editor");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("account security keeps password fields hidden until requested and verifies the current password", async () => {
+  const who = { email: "settings.security@heaphop.test", password: "Current-Heap-91!", fullName: "Settings Security", university: "Air University" };
+  await env.supabase().addUser(who);
+  const page = await freshPage();
+  await submitLogin(page, who, "/account");
+  assert.equal(new URL(page.url()).pathname, "/account");
+  assert.equal(await page.$("#f-current"), null, "password inputs aren't permanently exposed on the account screen");
+  await page.click("[data-settings-tab='security']");
+  assert.equal(await page.$("#f-current"), null, "security overview stays read-first");
+  await page.click("[data-change-password]");
+  await page.waitForSelector("[data-dialog='password-dialog']");
+  await page.type("#f-current", who.password);
+  await page.type("#f-password", "Updated-Heap-92!");
+  await page.type("#f-confirm", "Updated-Heap-92!");
+  await page.click("[data-password-change-form] button[type=submit]");
+  await page.waitForSelector("[data-password-changed]");
+  assert.equal(await page.$("[data-dialog='password-dialog']"), null, "the dialog closes after a successful update");
+  await logOut(page);
+  await submitLogin(page, who);
+  assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
+  await submitLogin(page, { ...who, password: "Updated-Heap-92!" });
+  assert.equal(new URL(page.url()).pathname, "/learn", "the new password works");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -155,6 +199,7 @@ test("MFA: set it up with an authenticator code, then every login asks for a fre
   const page = await freshPage();
   await submitLogin(page, who, "/account");
   assert.equal(new URL(page.url()).pathname, "/account");
+  await page.click("[data-settings-tab='security']");
   await page.click("[data-mfa-start]");
   await page.waitForSelector("[data-mfa-qr]");
   const secret = await page.$eval("[data-account-mfa] code", (c) => c.textContent);
@@ -387,6 +432,7 @@ test("the header: Learn, Editor, the student's Classroom, About, FAQ, then the p
   await openMenu(page);
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-account-link]")]);
   assert.equal(new URL(page.url()).pathname, "/account");
+  await page.click("[data-settings-tab='security']");
   assert.ok(await page.$("[data-account-mfa] [data-mfa-start]"), "MFA is optional: off until you choose to set it up");
   await page.close();
 });

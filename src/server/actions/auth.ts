@@ -51,7 +51,7 @@ function logCode(where: string, error: { code?: string; status?: number } | null
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
   const { input, errors } = validateSignup(form);
-  const values = { fullName: input.fullName, email: input.email, university: input.university };
+  const values = { fullName: input.fullName, email: input.email, countryCode: input.countryCode, university: input.university };
   if (Object.keys(errors).length) return { fields: errors, values };
   try {
     if (!(await allow("signupIp", await clientIp())) || !(await allow("signupEmail", input.email))) return { error: TOO_MANY, values };
@@ -61,7 +61,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       email: input.email,
       password: input.password,
       options: {
-        data: { full_name: input.fullName, university: input.university },
+        data: { full_name: input.fullName, country_code: input.countryCode, university: input.university },
         emailRedirectTo: `${await siteOrigin()}/auth/callback`,
         captchaToken: captchaToken(form),
       },
