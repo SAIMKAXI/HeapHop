@@ -85,6 +85,7 @@ test("forgot-password recovery changes the password and revokes other device ses
   await submitAndWait(newAttempt, "[data-login-form] button[type=submit]");
   assert.equal(path(newAttempt), "/learn", "the newly chosen password works");
   assert.deepEqual([...other.errors, ...recovery.errors, ...oldAttempt.errors, ...newAttempt.errors], []);
+  await env.supabase().resetLimits();
 
   await otherContext.close();
   await recoveryContext.close();
