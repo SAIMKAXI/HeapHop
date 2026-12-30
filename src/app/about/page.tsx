@@ -44,7 +44,7 @@ export default function AboutPage() {
             <h2 className="text-xl font-bold">The project</h2>
             <p className={p}>
               HeapHop is our Data Structures semester project. Your programs run entirely in your browser and are never
-              uploaded. A free account keeps only your name, email and university; the{" "}
+              uploaded. A free account stores your name, email and university, along with the programs you save and your lesson progress. The{" "}
               <a href="/privacy" className={textLink}>privacy policy</a> has the details.
             </p>
           </section>
