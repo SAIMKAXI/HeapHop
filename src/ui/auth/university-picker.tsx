@@ -73,7 +73,12 @@ export function UniversityPicker({
         placeholder={compact ? "Search the list…" : undefined}
         onChange={(e) => { setValue(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          // Keep the in-flow suggestion list mounted through the current pointer event.
+          // Collapsing it on blur shifts the submit button between pointer-down and click,
+          // which can cancel the click before the form action is dispatched.
+          window.setTimeout(() => setOpen(false), 0);
+        }}
         onKeyDown={onKeyDown}
         className="w-full rounded-lg border-2 border-card-border bg-background px-3 py-2.5 text-base outline-none transition-colors focus:border-accent aria-invalid:border-danger sm:text-sm lg:py-2"
       />
