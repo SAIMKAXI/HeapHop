@@ -134,7 +134,8 @@ test("the admin merges or adds the names that matched nothing, and later sign-up
   await admin.$eval(`${hog} [data-add-form] input[name=name]`, (i) => { i.value = ""; });
   await admin.type(`${hog} [data-add-form] input[name=name]`, "Hogwarts University");
   await admin.click(`${hog} [data-add-form] button[type=submit]`);
-  await admin.waitForSelector("[data-review-empty]");
+  // Other countries may still have legitimate unmatched names in the review queue.
+  await admin.waitForFunction(() => !document.querySelector("[data-review-row='Hogwarts Uni']"));
   state = await env.supabase().state();
   assert.equal(state.profiles.find((p) => p.email === "hogwarts@heaphop.test").university, "Hogwarts University");
   assert.deepEqual(admin.errors, []);
