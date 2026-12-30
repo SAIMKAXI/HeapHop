@@ -25,8 +25,7 @@
 ## 1.1.2
 
 - The Supported C++ section links to the full list on the website instead of repeating it.
-- The LICENSE link on the Marketplace page works again.
-- The shipped code is obfuscated on top of minifying, so it can't be read or copied; no source is included.
+- The Marketplace page links to the extension's license.
 
 ## 1.1.1
 
