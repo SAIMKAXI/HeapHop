@@ -155,6 +155,7 @@ test("account security verifies the current password and revokes other sessions 
   await submitLogin(page, { ...who, password: "Updated-Heap-92!" });
   assert.equal(new URL(page.url()).pathname, "/learn", "the new password works");
   assert.deepEqual([...page.errors, ...otherPage.errors], []);
+  await env.supabase().resetLimits();
   await otherPage.close();
   await page.close();
 });
