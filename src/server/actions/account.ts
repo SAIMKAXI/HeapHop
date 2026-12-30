@@ -59,12 +59,12 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
     return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
   }
 
-  let message = "Password changed. Other active sessions have been signed out.";
+  let message = "Password changed. Other devices will need to sign in again when their current access tokens expire.";
   try {
     const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
     if (revokeError) {
       console.warn(`[account] other-session-revocation: ${revokeError.code ?? "error"} (${revokeError.status ?? "-"})`);
-      message = "Password changed, but we couldn't sign out other devices. Please sign out of any other devices manually.";
+      message = "Password changed, but we couldn't revoke other devices. Please sign out of any other devices manually.";
     }
   } catch (e) {
     console.warn(`[account] other-session-revocation: ${(e as Error).name}`);
