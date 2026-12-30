@@ -85,6 +85,38 @@ test("sign-up: the university field searches the HEC list by name or short form,
   await page.close();
 });
 
+test("sign-up loads global university suggestions for the selected international country", async () => {
+  const page = await freshPage("/signup");
+  let requestedCountry = "";
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/universities") {
+      requestedCountry = new URL(request.url()).searchParams.get("country") ?? "";
+      void request.respond({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          universities: [
+            { id: 1, name: "University of Toronto", aliases: [] },
+            { id: 2, name: "McGill University", aliases: [] },
+          ],
+        }),
+      });
+    } else {
+      void request.continue();
+    }
+  });
+
+  await advanceToEducationStep(page, { fullName: "International Student", email: "international.catalogue@heaphop.test" });
+  await page.select("#f-countryCode", "CA");
+  await page.type("#f-university", "toronto");
+  await page.waitForSelector("[data-university-option='University of Toronto']");
+  assert.equal(requestedCountry, "CA");
+  assert.deepEqual(await options(page), ["University of Toronto"]);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("every spelling of a listed university is saved as its listed name, even without picking", async () => {
   for (const [i, typed] of ["air university", "Air", "AirUni", "AU"].entries()) {
     const p = await signUp("Air Student", `air${i}@heaphop.test`, typed);
