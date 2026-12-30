@@ -31,23 +31,16 @@ export function UniversityPicker({
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [internationalUniversities, setInternationalUniversities] = useState<University[]>([]);
-  const [loadingInternational, setLoadingInternational] = useState(false);
-  const [directoryUnavailable, setDirectoryUnavailable] = useState(false);
+  const [directoryResult, setDirectoryResult] = useState<{
+    countryCode: string;
+    universities: University[];
+    unavailable: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    if (!countryCode || countryCode === "PK") {
-      setInternationalUniversities([]);
-      setLoadingInternational(false);
-      setDirectoryUnavailable(false);
-      return;
-    }
+    if (!countryCode || countryCode === "PK") return;
 
     const controller = new AbortController();
-    setInternationalUniversities([]);
-    setLoadingInternational(true);
-    setDirectoryUnavailable(false);
-
     fetch(`/api/universities?country=${encodeURIComponent(countryCode)}`, { signal: controller.signal })
       .then(async (response) => {
         const result = await response.json() as { universities?: unknown };
@@ -60,18 +53,21 @@ export function UniversityPicker({
           typeof (item as University).name === "string" &&
           Array.isArray((item as University).aliases)
         );
-        setInternationalUniversities(list);
+        setDirectoryResult({ countryCode, universities: list, unavailable: false });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDirectoryUnavailable(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadingInternational(false);
+        if (!controller.signal.aborted) {
+          setDirectoryResult({ countryCode, universities: [], unavailable: true });
+        }
       });
 
     return () => controller.abort();
   }, [countryCode]);
 
+  const currentDirectory = directoryResult?.countryCode === countryCode ? directoryResult : null;
+  const loadingInternational = Boolean(countryCode && countryCode !== "PK" && !currentDirectory);
+  const directoryUnavailable = Boolean(currentDirectory?.unavailable);
+  const internationalUniversities = currentDirectory?.universities ?? [];
   const catalogue = countryCode && countryCode !== "PK" ? internationalUniversities : universities;
   const matches = useMemo(() => searchUniversities(catalogue, value), [catalogue, value]);
   const exact = useMemo(() => exactUniversity(catalogue, value), [catalogue, value]);
