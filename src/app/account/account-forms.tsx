@@ -132,6 +132,7 @@ export function AccountForms({
   const [freshCodes, setFreshCodes] = useState<RecoveryCodesState | null>(null);
   const [creatingCodes, createCodesTransition] = useTransition();
   const [removal, removeMfaAction, removingMfa] = useActionState<FormState, FormData>(removeMfa, {});
+  const [activeFactorId, setActiveFactorId] = useState<string | null>(mfaFactorId);
   const [setup, setSetup] = useState<MfaSetup | null>(null);
   const [startingMfa, startMfaTransition] = useTransition();
   const [passwordDialog, setPasswordDialog] = useState(false);
@@ -143,21 +144,30 @@ export function AccountForms({
   const savedUniversity = profile.values?.university ?? university;
   const savedCountry = profile.values?.countryCode ?? countryCode ?? "";
   const countryName = COUNTRIES.find((item) => item.code === savedCountry)?.name ?? "Not set";
-  const mfaOn = Boolean((mfaFactorId && !removal.ok) || mfa.ok);
+  const mfaOn = Boolean(activeFactorId);
   const shownCodes = freshCodes?.codes ?? mfa.codes;
 
   useEffect(() => {
     if (profile.ok) setEditingProfile(false);
-  }, [profile.ok]);
+  }, [profile]);
   useEffect(() => {
     if (pw.ok) {
       setPasswordDialog(false);
       setPasswordChanged(true);
     }
-  }, [pw.ok]);
+  }, [pw]);
   useEffect(() => {
-    if (removal.ok) setDisableMfaDialog(false);
-  }, [removal.ok]);
+    if (removal.ok) {
+      setDisableMfaDialog(false);
+      setActiveFactorId(null);
+    }
+  }, [removal]); 
+  useEffect(() => {
+    if (mfa.ok && setup?.factorId) {
+      setActiveFactorId(setup.factorId);
+      setSetup(null);
+    }
+  }, [mfa, setup]);
 
   const beginProfileEdit = () => {
     setDraftCountry(savedCountry);
@@ -192,7 +202,7 @@ export function AccountForms({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Account settings" className="h-fit rounded-2xl border border-card-border bg-card p-2">
+          <nav aria-label="Account settings" className="grid h-fit grid-cols-2 gap-1 rounded-2xl border border-card-border bg-card p-2 lg:block">
             <button type="button" onClick={() => setTab("profile")} className={navClass(tab === "profile")}
               aria-current={tab === "profile" ? "page" : undefined} data-settings-tab="profile">
               <UserRound size={17} aria-hidden /> Profile
@@ -364,7 +374,7 @@ export function AccountForms({
                         </div>
                       )}
 
-                      {!mfaRequired && mfaFactorId && (
+                      {!mfaRequired && activeFactorId && (
                         <button type="button" onClick={() => setDisableMfaDialog(true)}
                           className="mt-4 min-h-10 rounded-full border border-danger/40 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger"
                           data-mfa-disable>
@@ -422,11 +432,11 @@ export function AccountForms({
         </Dialog>
       )}
 
-      {disableMfaDialog && mfaFactorId && (
+      {disableMfaDialog && activeFactorId && (
         <Dialog title="Turn off two-factor authentication?" description="This removes the authenticator requirement from your account and makes sign-in less secure." onClose={() => setDisableMfaDialog(false)} testId="disable-mfa-dialog">
           {removal.error && <Banner kind="error">{removal.error}</Banner>}
           <form action={removeMfaAction} data-mfa-remove-confirm>
-            <input type="hidden" name="factorId" value={mfaFactorId} />
+            <input type="hidden" name="factorId" value={activeFactorId} />
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setDisableMfaDialog(false)} className={secondaryButton}>Keep it on</button>
               <button type="submit" disabled={removingMfa}

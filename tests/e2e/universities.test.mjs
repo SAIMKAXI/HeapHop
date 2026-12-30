@@ -157,6 +157,20 @@ test("Account settings are read-first, then save profile details and their selec
   const p = (await env.supabase().state()).profiles.find((x) => x.email === STUDENT.email);
   assert.equal(p.country_code, "PK");
   assert.equal(p.university, "National University of Sciences & Technology");
+
+  // Updating the country also re-evaluates the institution; a matching Pakistani name
+  // must not stay linked to the HEC row when the account is moved abroad.
+  await page.click("[data-edit-profile]");
+  await page.select("#f-countryCode", "CA");
+  await page.$eval("#f-university", (i) => i.select());
+  await page.type("#f-university", "University of Toronto");
+  await page.keyboard.press("Escape");
+  await page.click("[data-profile-edit-form] button[type=submit]");
+  await page.waitForSelector("[data-account-profile] [data-banner='ok']");
+  const overseas = (await env.supabase().state()).profiles.find((x) => x.email === STUDENT.email);
+  assert.equal(overseas.country_code, "CA");
+  assert.equal(overseas.university, "University of Toronto");
+  assert.equal(overseas.university_id, null, "the Pakistan-only catalogue isn't allowed to match international accounts");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
