@@ -45,14 +45,50 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   if (form.get("confirm") !== password) return { fields: { confirm: "The two passwords don't match." } };
   if (current === password) return { fields: { password: "Choose a password you haven't used here." } };
   if (!(await allow("passwordUser", viewer.id))) return { error: "Too many attempts. Wait a few minutes and try again." };
-  // Check the current password with a separate client, so the visitor's session is not replaced.
-  const { error: wrong } = await bareSupabase().auth.signInWithPassword({ email: viewer.email, password: current });
-  if (wrong) return { fields: { current: "Your current password is wrong." } };
   if (await isLeakedPassword(password as string)) return { fields: { password: LEAKED_PASSWORD } };
+
+  // The Auth-side current_password guard is configurable and may be off for hosted projects.
+  // Independently verify it so this form never relies on that dashboard toggle being enabled.
+  const verifier = bareSupabase();
+  const { data: verification, error: verificationError } = await verifier.auth.signInWithPassword({
+    email: viewer.email,
+    password: current,
+  });
+  if (verificationError || !verification.session) {
+    return { fields: { current: "Your current password is wrong." } };
+  }
+  // This throwaway client has its own in-memory session; revoke it before changing the real one.
+  const { error: verifierSignOutError } = await verifier.auth.signOut({ scope: "local" });
+  if (verifierSignOutError) {
+    console.warn("[account] password-verifier-cleanup: " + (verifierSignOutError.code ?? "error") + " (" + (verifierSignOutError.status ?? "-") + ")");
+    return { error: BROKEN };
+  }
+
   const supabase = await serverSupabase();
-  const { error } = await supabase.auth.updateUser({ password: password as string });
-  if (error) return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
-  return { ok: true, message: "Password changed." };
+  const { error } = await supabase.auth.updateUser({
+    password: password as string,
+    current_password: current,
+  });
+  if (error) {
+    if (error.code === "current_password_invalid" || error.code === "invalid_credentials") {
+      return { fields: { current: "Your current password is wrong." } };
+    }
+    if (error.code === "same_password") return { fields: { password: "Choose a password you haven't used here." } };
+    return { error: error.code === "insufficient_aal" ? "Enter an MFA code first (log out and in again)." : BROKEN };
+  }
+
+  let message = "Password changed. Other devices will need to sign in again when their current access tokens expire.";
+  try {
+    const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
+    if (revokeError) {
+      console.warn(`[account] other-session-revocation: ${revokeError.code ?? "error"} (${revokeError.status ?? "-"})`);
+      message = "Password changed, but we couldn't revoke other devices. Please sign out of any other devices manually.";
+    }
+  } catch (e) {
+    console.warn(`[account] other-session-revocation: ${(e as Error).name}`);
+    message = "Password changed, but we couldn't revoke other devices. Please sign out of any other devices manually.";
+  }
+  return { ok: true, message };
 }
 
 export interface MfaSetup extends FormState {

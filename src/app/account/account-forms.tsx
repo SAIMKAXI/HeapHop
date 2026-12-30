@@ -135,6 +135,7 @@ export function AccountForms({
   const [disableMfaDialog, setDisableMfaDialog] = useState(false);
   const [recoveryDialog, setRecoveryDialog] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [passwordChangeMessage, setPasswordChangeMessage] = useState("Your password has been updated.");
 
   const saveProfileAction = useCallback(async (previous: FormState, form: FormData) => {
     const result = await updateProfile(previous, form);
@@ -145,6 +146,7 @@ export function AccountForms({
     const result = await changePassword(previous, form);
     if (result.ok) {
       setPasswordDialog(false);
+      setPasswordChangeMessage(result.message ?? "Your password has been updated.");
       setPasswordChanged(true);
     }
     return result;
@@ -310,14 +312,14 @@ export function AccountForms({
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><KeyRound size={18} aria-hidden /></span>
                       <div className="min-w-0">
                         <h3 className="font-semibold">Password</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change the password you use to sign in. You&apos;ll need to confirm your current password.</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will need to sign in again when their current sessions expire.</p>
                       </div>
                     </div>
                     <button type="button" onClick={() => setPasswordDialog(true)} className={secondaryButton + " shrink-0"} data-change-password>
                       Change password
                     </button>
                   </div>
-                  {passwordChanged && <div className="mt-4" data-password-changed><Banner kind="ok">Your password has been updated.</Banner></div>}
+                  {passwordChanged && <div className="mt-4" data-password-changed><Banner kind="ok">{passwordChangeMessage}</Banner></div>}
                 </section>
 
                 <section data-account-mfa className="rounded-2xl border border-card-border bg-card p-5 sm:p-6">

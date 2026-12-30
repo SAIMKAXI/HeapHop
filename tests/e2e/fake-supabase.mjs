@@ -163,9 +163,10 @@ export function startFakeSupabase() {
   const session = (u, aal = "aal1", amr) => {
     const now = Math.floor(Date.now() / 1000);
     amr ??= [{ method: aal === "aal2" ? "totp" : "password", timestamp: now }];
-    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", app_metadata: u.app_metadata, aal, amr, session_id: randomUUID(), iat: now, exp: now + 3600 });
+    const sessionId = randomUUID();
+    const access = sign({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", app_metadata: u.app_metadata, aal, amr, session_id: sessionId, iat: now, exp: now + 3600 });
     const rt = randomBytes(16).toString("hex");
-    refresh.set(rt, { id: u.id, aal, amr });
+    refresh.set(rt, { id: u.id, aal, amr, sessionId });
     return { access_token: access, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: rt, user: userJson(u) };
   };
   // mfa: "session" gives a staff fixture a verified authenticator and signs it in straight to an
@@ -227,7 +228,12 @@ export function startFakeSupabase() {
       teacherLessons.set(row.id, row);
       return send(200, row);
     }
-    if (p === "/__test/state") return send(200, { users: [...users.values()].map((u) => ({ email: u.email, confirmed: u.confirmed, factors: u.factors })), profiles: [...profiles.values()], log });
+    if (p === "/__test/state") return send(200, {
+      users: [...users.values()].map((u) => ({ email: u.email, confirmed: u.confirmed, factors: u.factors })),
+      profiles: [...profiles.values()],
+      sessions: [...refresh.values()].map((r) => ({ email: users.get(r.id)?.email, sessionId: r.sessionId })),
+      log,
+    });
     if (p === "/__test/confirm" && req.method === "POST") {
       const u = [...users.values()].find((x) => x.email === json.email);
       if (u) u.confirmed = true;
@@ -285,10 +291,24 @@ export function startFakeSupabase() {
     if (p === "/auth/v1/user" && req.method === "PUT") {
       if (!me) return fail(401, "bad_jwt", "invalid JWT");
       if (me.factors.some((f) => f.status === "verified") && bearer.aal !== "aal2") return fail(401, "insufficient_aal", "AAL2 required");
+      if (json.password && json.current_password !== undefined && json.current_password !== me.password) {
+        return fail(400, "current_password_invalid", "Current password is incorrect");
+      }
       if (json.password) me.password = json.password;
       return send(200, userJson(me));
     }
-    if (p === "/auth/v1/logout") return send(204);
+    if (p === "/auth/v1/logout" && req.method === "POST") {
+      const scope = url.searchParams.get("scope") ?? "global";
+      if (me) {
+        for (const [token, active] of refresh) {
+          if (active.id !== me.id) continue;
+          if (scope === "others" && active.sessionId === bearer.session_id) continue;
+          if (scope === "local" && active.sessionId !== bearer.session_id) continue;
+          refresh.delete(token);
+        }
+      }
+      return send(204);
+    }
     if (p === "/auth/v1/factors" && req.method === "POST") {
       if (!me) return fail(401, "bad_jwt", "invalid JWT");
       const secret = Array.from(randomBytes(20), (b) => BASE32[b % 32]).join("");

@@ -11,7 +11,8 @@ const SECRET = "JBSWY3DPEHPK3PXP"; // the fixtures' authenticator secret
 const CODE_ADMIN = { email: "code.admin@heaphop.test", password: "Code-Admin-4242", fullName: "Code Admin", university: "Air University", role: "admin", mfa: "factor" };
 const LOST_TEACHER = { email: "lost.teacher@heaphop.test", password: "Lost-Teacher-4242", fullName: "Lost Teacher", university: "Air University", role: "teacher", mfa: "factor" };
 const NEW_TEACHER = { email: "new.teacher@heaphop.test", password: "New-Teacher-4242", fullName: "New Teacher", university: "Air University", role: "teacher" };
-const env = setupBrowser({ loggedIn: false, additionalUsers: [TEACHER, CODE_ADMIN, LOST_TEACHER, NEW_TEACHER] });
+const RESET_USER = { email: "reset.user@heaphop.test", password: "Reset-User-4242!", fullName: "Reset User", university: "Air University" };
+const env = setupBrowser({ loggedIn: false, additionalUsers: [TEACHER, CODE_ADMIN, LOST_TEACHER, NEW_TEACHER, RESET_USER] });
 
 async function page(context) {
   const p = await context.newPage();
@@ -35,6 +36,62 @@ async function passwordOnly(context, who) {
   assert.equal(new URL(p.url()).pathname, "/login/mfa");
   return p;
 }
+
+test("forgot-password recovery changes the password and revokes other device sessions", async () => {
+  // A second device remains signed in while the recovery link is used elsewhere.
+  const otherContext = await env.browser().createBrowserContext();
+  const other = await page(otherContext);
+  await go(other, "/login");
+  await other.type("#f-email", RESET_USER.email);
+  await other.type("#f-password", RESET_USER.password);
+  await submitAndWait(other, "[data-login-form] button[type=submit]");
+  assert.equal(path(other), "/learn");
+  assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === RESET_USER.email).length, 1);
+
+  const recoveryContext = await env.browser().createBrowserContext();
+  const recovery = await page(recoveryContext);
+  await go(recovery, "/forgot-password");
+  await recovery.type("#f-email", RESET_USER.email);
+  await recovery.click("[data-forgot-form] button[type=submit]");
+  await recovery.waitForSelector("[data-banner='ok']");
+  assert.match(await textOf(recovery, "[data-banner='ok']"), /If reset\.user@heaphop\.test has a HeapHop account/);
+
+  const code = await env.supabase().linkCode(RESET_USER.email);
+  assert.ok(code, "the fake email provider captured a one-time recovery code");
+  await go(recovery, `/auth/callback?code=${encodeURIComponent(code)}`);
+  await recovery.waitForSelector("[data-reset-form]");
+  await recovery.type("#f-password", "Fresh-Reset-4242!");
+  await recovery.type("#f-confirm", "Fresh-Reset-4242!");
+  await recovery.click("[data-reset-form] button[type=submit]");
+  await recovery.waitForSelector("[data-continue]");
+  assert.match(await textOf(recovery, "[data-banner='ok']"), /other devices will need to sign in again when their current access tokens expire/i);
+  assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === RESET_USER.email).length, 1,
+    "the recovery session remains while the previous device session is revoked");
+
+  const oldContext = await env.browser().createBrowserContext();
+  const oldAttempt = await page(oldContext);
+  await go(oldAttempt, "/login");
+  await oldAttempt.type("#f-email", RESET_USER.email);
+  await oldAttempt.type("#f-password", RESET_USER.password);
+  await oldAttempt.click("[data-login-form] button[type=submit]");
+  await oldAttempt.waitForSelector("[data-banner='error']");
+  assert.match(await textOf(oldAttempt, "[data-banner='error']"), /Email or password is wrong/);
+
+  const newContext = await env.browser().createBrowserContext();
+  const newAttempt = await page(newContext);
+  await go(newAttempt, "/login");
+  await newAttempt.type("#f-email", RESET_USER.email);
+  await newAttempt.type("#f-password", "Fresh-Reset-4242!");
+  await submitAndWait(newAttempt, "[data-login-form] button[type=submit]");
+  assert.equal(path(newAttempt), "/learn", "the newly chosen password works");
+  assert.deepEqual([...other.errors, ...recovery.errors, ...oldAttempt.errors, ...newAttempt.errors], []);
+  await env.supabase().resetLimits();
+
+  await otherContext.close();
+  await recoveryContext.close();
+  await oldContext.close();
+  await newContext.close();
+});
 
 test("sign-up refuses a password that appears in a data breach", async () => {
   const context = await env.browser().createBrowserContext();

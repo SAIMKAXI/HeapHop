@@ -111,29 +111,51 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   await page.close();
 });
 
-test("account security keeps password fields hidden until requested and verifies the current password", async () => {
+test("account security verifies the current password and revokes other sessions after a change", async () => {
   const who = { email: "settings.security@heaphop.test", password: "Current-Heap-91!", fullName: "Settings Security", university: "Air University" };
   await env.supabase().addUser(who);
+
   const page = await freshPage();
   await submitLogin(page, who, "/account");
   assert.equal(new URL(page.url()).pathname, "/account");
   assert.equal(await page.$("#f-current"), null, "password inputs aren't permanently exposed on the account screen");
   await page.click("[data-settings-tab='security']");
   assert.equal(await page.$("#f-current"), null, "security overview stays read-first");
+
+  // Keep a second device signed in so the password change has another session to revoke.
+  const otherPage = await freshPage();
+  await submitLogin(otherPage, who, "/learn");
+  assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 2);
+
   await page.click("[data-change-password]");
   await page.waitForSelector("[data-dialog='password-dialog']");
-  await page.type("#f-current", who.password);
+  await page.type("#f-current", "Wrong-Current-Password");
   await page.type("#f-password", "Updated-Heap-92!");
   await page.type("#f-confirm", "Updated-Heap-92!");
   await page.click("[data-password-change-form] button[type=submit]");
+  await page.waitForSelector("[data-field-error='current']");
+  assert.match(await page.$eval("[data-field-error='current']", (e) => e.textContent), /current password is wrong/i);
+  assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 2, "a rejected change does not revoke sessions");
+
+  for (const [id, value] of [["current", who.password], ["password", "Updated-Heap-92!"], ["confirm", "Updated-Heap-92!"]]) {
+    await page.$eval(`#f-${id}`, (input) => input.select());
+    await page.type(`#f-${id}`, value);
+  }
+  await page.click("[data-password-change-form] button[type=submit]");
   await page.waitForSelector("[data-password-changed]");
+  assert.match(await page.$eval("[data-password-changed]", (e) => e.textContent), /other devices will need to sign in again when their current access tokens expire/i);
   assert.equal(await page.$("[data-dialog='password-dialog']"), null, "the dialog closes after a successful update");
+  assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 1, "only the device that changed the password keeps its refresh session");
+
   await logOut(page);
+  await env.supabase().resetLimits();
   await submitLogin(page, who);
   assert.match(await page.$eval("[data-banner='error']", (e) => e.textContent), /Email or password is wrong/);
   await submitLogin(page, { ...who, password: "Updated-Heap-92!" });
   assert.equal(new URL(page.url()).pathname, "/learn", "the new password works");
-  assert.deepEqual(page.errors, []);
+  assert.deepEqual([...page.errors, ...otherPage.errors], []);
+  await env.supabase().resetLimits();
+  await otherPage.close();
   await page.close();
 });
 
