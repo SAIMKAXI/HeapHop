@@ -124,9 +124,6 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
                 maxLength={LIMITS.university[1]}
                 defaultValue={v.university}
                 error={state.fields?.university}
-                searchHint={countryCode && countryCode !== "PK"
-                  ? "Start typing to search the global university directory. You can still enter your institution manually if it is not listed."
-                  : undefined}
               />
               <p className="mb-4 -mt-2 text-xs leading-relaxed text-muted-foreground">
                 Can&apos;t find your institution? Type its full name and keep it. You can still create your account.
