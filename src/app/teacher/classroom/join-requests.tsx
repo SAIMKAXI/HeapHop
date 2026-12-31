@@ -7,7 +7,7 @@ import { approveJoinRequests } from "@/server/actions/teacher-classroom";
 import { LocalDate } from "@/ui/site/local-time";
 import { SubmitButton } from "@/ui/site/submit-button";
 import { card, primaryButton } from "@/ui/styles";
-import { Initials } from "../initials";
+import { Initials } from "@/ui/site/initials";
 import { DecideRequest } from "./decide-request";
 
 const tick = "size-5 shrink-0 accent-[var(--accent)]";

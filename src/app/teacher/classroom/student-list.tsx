@@ -10,7 +10,7 @@ import { LocalDate } from "@/ui/site/local-time";
 import { Popover } from "@/ui/site/popover";
 import { SubmitButton } from "@/ui/site/submit-button";
 import { card, confirmDangerButton, field, floatingBox, iconButton } from "@/ui/styles";
-import { Initials } from "../initials";
+import { Initials } from "@/ui/site/initials";
 
 /** Shorter lists are quicker to read than to search. */
 const SEARCH_FROM = 8;

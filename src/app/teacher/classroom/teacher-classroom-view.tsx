@@ -20,7 +20,7 @@ import { ClassroomTabs } from "./classroom-tabs";
 import { JoinRequests } from "./join-requests";
 import { LessonStandings } from "./lesson-standings";
 import { StudentList } from "./student-list";
-import { card, confirmDangerButton, dangerButton, field, lift, panel, primaryButton, secondaryButton } from "@/ui/styles";
+import { card, confirmDangerButton, dangerButton, field, lift, pageTitle, panel, primaryButton, secondaryButton } from "@/ui/styles";
 
 type Lesson = { id: string; title: string; shared: boolean };
 type Material = { id: string; title: string; file_name: string; size_bytes: number; shared: boolean };
@@ -41,7 +41,7 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
   const full = classrooms.length >= MAX_CLASSROOMS;
   return <TeacherShell current="classrooms" data-teacher-classroom>
     <header className="mb-6">
-      <h1 className="text-3xl font-bold tracking-tight">Classrooms</h1>
+      <h1 className={pageTitle}>Classrooms</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         One for each section, with its own join code, students and shared items: up to {MAX_CLASSROOMS} classrooms of {MAX_CLASSROOM_STUDENTS} students.
         Students who enter a code wait until you approve them.
@@ -163,7 +163,7 @@ export function TeacherClassroomDetailView({ classroom: c, members, requests, le
   return <TeacherShell current="classrooms" classroomId={c.classroom_id} data-teacher-classroom><InPlaceNotices>
     <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="break-words text-3xl font-bold tracking-tight" data-classroom-name>{c.name}</h1>
+        <h1 className={`${pageTitle} break-words`} data-classroom-name>{c.name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{archived && <span className="font-semibold text-foreground">Archived, read-only · </span>}{c.member_count} student{c.member_count === 1 ? "" : "s"} · Created <LocalDate iso={c.created_at} /></p>
       </div>
       {!archived && <section className={`${panel} w-full px-4 py-3 sm:w-auto`} aria-label="Join code" data-classroom-code-card>

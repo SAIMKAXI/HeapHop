@@ -292,8 +292,6 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.equal(await admin.$("[data-admin-audit] p.mt-4"), null, "the extra audit-log helper line is removed");
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
-  await admin.click(`[data-user-row="${victim.email}"] [data-account-select]`);
-  assert.match(await admin.$eval("[data-account-detail]", (el) => el.textContent), new RegExp(victim.email));
   await admin.type("[data-account-search]", victim.email);
   await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length === 1);
   await admin.click("[data-account-status='active']");
@@ -301,9 +299,17 @@ test("the admin sees users and counts and can disable an account; the disabled u
   await admin.click("[data-account-status='disabled']");
   assert.equal(await admin.$("[data-user-row]"), null, "the Disabled filter excludes active accounts");
   await admin.click("[data-account-status='all']");
-  await admin.click("[aria-label='Clear account search']");
+  await admin.click("[data-account-search]", { count: 3 });
+  await admin.keyboard.press("Backspace");
   await admin.waitForFunction(() => document.querySelectorAll("[data-admin-users] [data-user-row]").length > 1);
+  // Disabling asks first, and Cancel changes nothing.
   await admin.click(`[data-user-row="${victim.email}"] button[role="switch"]`);
+  await admin.waitForSelector("[data-dialog='disable-account']");
+  await admin.keyboard.press("Escape");
+  await admin.waitForFunction(() => !document.querySelector("[data-dialog]"));
+  assert.equal(await admin.$eval(`[data-user-row="${victim.email}"] button[role="switch"]`, (b) => b.getAttribute("aria-checked")), "true");
+  await admin.click(`[data-user-row="${victim.email}"] button[role="switch"]`);
+  await admin.click("[data-confirm-disable]");
   // Look at the status cell only: this student's name also contains "Disabled".
   await admin.waitForFunction((email) => document.querySelector(`[data-user-row="${email}"] [data-account-status-cell]`)?.textContent.startsWith("Disabled"), {}, victim.email);
 
@@ -368,10 +374,11 @@ test("admin creates a teacher with a unique initial password, controls the separ
   const row = `[data-admin-teachers] [data-teacher-row="${teacher.email}"]`;
   assert.ok(await admin.$(row), "teacher appears in its own account section");
   assert.equal(await admin.$(`[data-admin-users] [data-user-row="${teacher.email}"]`), null, "teacher is not mixed into Users Accounts");
-  assert.match(await admin.$eval("[data-admin-teachers]", (el) => el.textContent), /Disable/);
+  assert.ok(await admin.$(`${row} button[role="switch"][aria-label^="Disable"]`), "teacher can be disabled");
   assert.ok(await admin.$(`[data-admin-teachers] [data-delete-row="${teacher.email}"]`), "teacher has a delete control");
 
   await admin.click(`${row} button[role="switch"]`);
+  await admin.click("[data-confirm-disable]");
   await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Disabled"), {}, teacher.email);
   await admin.click(`${row} button[role="switch"]`);
   await admin.waitForFunction((email) => document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`)?.textContent.includes("Active"), {}, teacher.email);

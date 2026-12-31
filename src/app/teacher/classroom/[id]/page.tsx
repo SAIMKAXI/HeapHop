@@ -8,6 +8,7 @@ import { isUuid } from "@/server/validate";
 import { TeacherClassroomDetailView } from "../teacher-classroom-view";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Classroom" };
 
 export default async function TeacherClassroomPage({ params, searchParams }: {
   params: Promise<{ id: string }>;

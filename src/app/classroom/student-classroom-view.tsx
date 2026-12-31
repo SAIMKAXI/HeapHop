@@ -5,7 +5,7 @@ import { LocalDate, LocalDateTime } from "@/ui/site/local-time";
 import { SubmitButton } from "@/ui/site/submit-button";
 import { MAX_JOIN_REQUESTS, type PendingRequest, type RejectedRequest, type StudentClassroom, type StudentLesson, type StudentMaterial } from "@/core/classrooms";
 import { cancelJoinRequest, joinTeacherClassroom, leaveClassroom } from "@/server/actions/teacher-classroom";
-import { card, confirmDangerButton, dangerButton, field, primaryButton, smallButton } from "@/ui/styles";
+import { card, confirmDangerButton, dangerButton, field, pageTitle, primaryButton, smallButton } from "@/ui/styles";
 
 const codeField = `${field} font-mono uppercase tracking-widest`;
 
@@ -18,8 +18,8 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
   return <div className="flex min-h-dvh flex-col bg-background" data-student-classroom>
     <AppHeader current="classroom" />
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
-      <header className="mb-7"><p className="text-sm font-semibold tracking-wide text-accent">YOUR CLASSROOMS</p>
-        <h1 className="mt-2 text-3xl font-bold">Classroom</h1>
+      <header className="mb-6">
+        <h1 className={pageTitle}>Classroom</h1>
         <p className="mt-2 text-sm text-muted-foreground">Enter a join code from your teacher to request a place. Your teacher approves each request, and only lessons and files they share with your classroom appear here.</p></header>
       {notice && <Banner kind={notice.kind}>{notice.text}</Banner>}
 
@@ -30,7 +30,7 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
           <label className="sr-only" htmlFor="classroom-join-code">Teacher join code</label>
           {/* A pasted code often brings spaces along: they are accepted here and removed on the server. */}
           <input id="classroom-join-code" className={codeField} name="joinCode" required maxLength={60} pattern="\s*([A-Fa-f0-9]\s*){10}" title="The 10 letters and numbers your teacher gave you" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="10-character join code" defaultValue={joinCode} />
-          <SubmitButton className={primaryButton} pendingLabel="Sending…">Request to join</SubmitButton>
+          <SubmitButton className={`${primaryButton} shrink-0 whitespace-nowrap`} pendingLabel="Sending…">Request to join</SubmitButton>
         </form>
       </section>
 

@@ -8,7 +8,7 @@ import { noticeParts, readNotice } from "@/server/notice";
 import { teacherFileLibrary } from "@/server/queries/workspace";
 import { requireViewer } from "@/server/session";
 import { Banner } from "@/ui/auth/form-bits";
-import { card, primaryButton } from "@/ui/styles";
+import { card, pageTitle, primaryButton } from "@/ui/styles";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { FileLibrary } from "./file-library";
 
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Files" };
 
 const DONE: Record<string, string> = {
-  uploaded: "Material added to your private library.", updatedMaterial: "File details saved.", deletedMaterial: "Material deleted.",
+  uploaded: "File added to your private library.", updatedMaterial: "File details saved.", deletedMaterial: "File deleted.",
 };
 const PROBLEMS: Record<string, string> = {
   deleteRate: "You can delete at most 10 files an hour, and that limit is reached. The file was not deleted. Try again later.",
@@ -35,7 +35,7 @@ export default async function TeacherFilesPage({ searchParams }: { searchParams:
   return <TeacherShell current="files" data-teacher-files><LiveRefresh /><ForgetNotice /><InPlaceNotices>
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Files</h1>
+        <h1 className={pageTitle}>Files</h1>
         <p className="mt-1 text-sm text-muted-foreground" data-storage-total>{formatBytes(used)} of {formatBytes(TEACHER_STORAGE_QUOTA_BYTES)} used</p>
       </div>
       <a href="/teacher/materials/new" className={`${primaryButton} gap-2`} data-upload-material><Upload size={16} aria-hidden /> Upload file</a>

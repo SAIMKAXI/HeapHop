@@ -5,7 +5,7 @@ import type { MaterialEditState } from "@/core/teacher-materials";
 import { updateTeacherMaterial } from "@/server/actions/teacher-materials";
 import { Banner } from "@/ui/auth/form-bits";
 import { useUnsavedWarning } from "@/ui/site/use-unsaved-warning";
-import { card, primaryButton } from "@/ui/styles";
+import { card, pageTitle, primaryButton } from "@/ui/styles";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { MaterialDetailsFields } from "./material-details-fields";
 
@@ -18,7 +18,7 @@ export function MaterialEditForm({ materialId, fileName, values, sharedWith }: {
   return <TeacherShell current="files" width="max-w-2xl">
       <a href="/teacher/materials" className="text-sm text-muted-foreground hover:text-accent">← Files</a>
       <header className="mb-7 mt-5">
-        <h1 className="text-3xl font-bold tracking-tight">Edit file details</h1>
+        <h1 className={pageTitle}>Edit file details</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground"><span className="break-all font-semibold text-foreground">{fileName}</span> itself stays the same. To replace it, upload the new version and delete this one.</p>
         {sharedWith.length > 0 && <p className="mt-2 text-sm leading-6 text-muted-foreground" data-material-audience>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> see your changes as soon as you save.</p>}
       </header>

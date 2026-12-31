@@ -1,7 +1,6 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { ChevronDown, GraduationCap, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
+import { useActionState, useState } from "react";
+import { ChevronDown, GraduationCap, Plus, Search, Trash2, Users } from "lucide-react";
 import type { FormState } from "@/server/actions/auth";
 import {
   addUniversity, createTeacher, deleteTeacher, deleteUser, mergeUniversity,
@@ -13,10 +12,15 @@ import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
 import type { AdminStats, AdminUser } from "@/server/queries/admin";
 import { AuditLog } from "./audit-log";
-import { validatedField } from "@/ui/styles";
+import { Dialog } from "@/ui/site/dialog";
+import { Initials } from "@/ui/site/initials";
+import { LocalDate } from "@/ui/site/local-time";
+import { Pill } from "@/ui/site/pill";
+import { card, field, iconButton, innerBox, pageTitle, panel, primaryButton, secondaryButton, smallButton, tab as tabStyle, tabOff, tabOn, tabRow, validatedField } from "@/ui/styles";
+import { cn } from "@/ui/utils";
 
-const card = "min-w-0 rounded-xl border border-card-border bg-card p-4 shadow-sm";
-const button = "inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-3 py-1 text-xs font-semibold hover:border-accent disabled:opacity-50";
+const rowButton = `${smallButton} min-h-10 disabled:opacity-50 lg:min-h-9`;
+const dangerAction = "inline-flex min-h-10 items-center justify-center rounded-full bg-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50";
 
 function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; universities: University[] }) {
   const [merged, merge, merging] = useActionState<FormState, FormData>(mergeUniversity, {});
@@ -25,10 +29,8 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
   return (
     <details className={card} data-admin-review>
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">University names to review</h2>
-        </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-card-border px-3 py-2 text-xs font-semibold">
+        <h2 className="text-lg font-bold">University names to review</h2>
+        <span className={secondaryButton + " gap-2"}>
           {items.length} to review <ChevronDown size={15} aria-hidden="true" />
         </span>
       </summary>
@@ -38,18 +40,18 @@ function ReviewNames({ items, universities }: { items: AdminStats["to_review"]; 
         {items.length === 0 ? <p className="mt-3 text-sm text-muted-foreground" data-review-empty>Nothing to review. Every account is matched to a listed university.</p> : (
           <ul className="mt-3 divide-y divide-card-border">
             {items.map((r) => (
-              <li key={r.spelling} className="grid gap-3 py-3 md:grid-cols-[1fr_1.4fr_1.2fr]" data-review-row={r.spelling}>
+              <li key={r.spelling} className="grid gap-3 py-3 lg:grid-cols-[1fr_1.4fr_1.4fr]" data-review-row={r.spelling}>
                 <p className="pt-2 text-sm"><span className="font-semibold">{r.spelling}</span> <span className="text-muted-foreground">· {r.count} {r.count === 1 ? "account" : "accounts"}</span></p>
-                <form action={merge} className="flex items-start gap-2" data-merge-form>
+                <form action={merge} className="flex items-center gap-2" data-merge-form>
                   <input type="hidden" name="spelling" value={r.spelling} />
                   <div className="flex-1"><UniversityPicker universities={universities} label={"Merge “" + r.spelling + "” into"} name="targetName" idName="target" allowUnlisted={false} compact /></div>
-                  <button type="submit" disabled={merging} className={button + " mt-2"}>Merge</button>
+                  <button type="submit" disabled={merging} className={rowButton}>Merge</button>
                 </form>
-                <form action={add} className="flex items-start gap-2" data-add-form>
+                <form action={add} className="flex items-center gap-2" data-add-form>
                   <input type="hidden" name="spelling" value={r.spelling} />
                   <label className="sr-only" htmlFor={"add-" + r.spelling}>Name to add for “{r.spelling}”</label>
-                  <input id={"add-" + r.spelling} name="name" defaultValue={r.spelling} maxLength={120} required className="w-full flex-1 rounded-lg border border-card-border bg-background px-3 py-2 text-sm outline-none focus:border-accent" />
-                  <button type="submit" disabled={adding} className={button + " mt-2 whitespace-nowrap"}>Add as new</button>
+                  <input id={"add-" + r.spelling} name="name" defaultValue={r.spelling} maxLength={120} required className={field + " min-w-0 flex-1"} />
+                  <button type="submit" disabled={adding} className={rowButton + " whitespace-nowrap"}>Add as new</button>
                 </form>
               </li>
             ))}
@@ -65,16 +67,12 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
   return (
     <details className={card} data-admin-create-teacher>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Teacher access</p>
-          <h2 className="mt-1 font-semibold">Create teacher account</h2>
-        </div>
-        <span className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent">
+        <h2 className="text-lg font-bold">Create teacher account</h2>
+        <span className={primaryButton + " gap-2"}>
           <Plus size={16} aria-hidden="true" /> Create teacher
         </span>
       </summary>
       <div className="mt-4 border-t border-card-border pt-4">
-        <span className="inline-flex rounded-full border border-card-border px-3 py-1 text-xs font-semibold">Admin only</span>
         {state.error && <div className="mt-3"><Banner kind="error">{state.error}</Banner></div>}
         {state.ok && <div className="mt-3"><Banner kind="ok">{state.message}</Banner></div>}
         <form action={action} className="mt-4 grid gap-3 md:grid-cols-2" data-create-teacher-form>
@@ -110,7 +108,7 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
             {state.fields?.confirm && <p className="mt-1 text-xs text-danger">{state.fields.confirm}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-            <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-wait disabled:opacity-50">
+            <button type="submit" disabled={pending} className={primaryButton + " disabled:cursor-wait disabled:opacity-50"}>
               {pending ? "Creating account…" : "Create teacher account"}
             </button>
             <p className="text-xs text-muted-foreground">Share the initial password separately. At first login the teacher must set a new password and turn on two-factor authentication before using HeapHop. Verify the email against your official staff records first.</p>
@@ -121,99 +119,120 @@ function CreateTeacherSection({ universities }: { universities: University[] }) 
   );
 }
 
-function DeleteAccountControl({ user, teachers, receivers, action, pending }: {
+/** The bin in a row, and the box that asks for the email before anything is deleted. */
+function DeleteAccountControl({ user, teachers, receivers, action, pending, error }: {
   user: AdminUser;
   teachers: boolean;
   receivers: AdminUser[];
   action: (formData: FormData) => void;
   pending: boolean;
+  /** Why the last deletion on this page was refused. */
+  error?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
+  const [sent, setSent] = useState(false);
+  const email = <span className="break-all font-semibold text-foreground">{user.email}</span>;
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        data-delete-row={user.email}
-        title={"Delete " + user.email}
-        aria-label={"Delete account " + user.email}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? "delete-account-" + user.id : undefined}
-        onClick={() => setOpen(true)}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger/40 text-danger transition hover:border-danger hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-      >
-        <Trash2 size={17} strokeWidth={1.9} aria-hidden="true" />
-        <span className="sr-only">Delete account</span>
+      <button type="button" data-delete-row={user.email} title={"Delete " + user.email} aria-label={"Delete account " + user.email}
+        aria-haspopup="dialog" onClick={() => { setSent(false); setOpen(true); }} className={cn(iconButton, "border-danger/40 text-danger hover:border-danger hover:text-danger")}>
+        <Trash2 size={16} aria-hidden />
       </button>
-
-      {open && typeof document !== "undefined" && createPortal(
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) close();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") close();
-          }}
-        >
-          <div
-            id={"delete-account-" + user.id}
-            role="dialog"
-            aria-modal="true"
-            aria-label={"Confirm deletion of " + user.email}
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-72 overflow-y-auto rounded-xl border border-danger/40 bg-card p-3 shadow-2xl"
-          >
-            <form action={action} data-delete-confirmation={user.email} className="space-y-2">
-              <input type="hidden" name="userId" value={user.id} />
-              <h2 className="text-sm font-semibold">Confirm account deletion</h2>
-              {teachers ? (
-                <>
-                  <p className="text-xs text-muted-foreground">
-                    First, <span className="break-all font-semibold">{user.email}</span>&apos;s classrooms (with their enrolled students), lessons and files move to the teacher you choose. Then this account is permanently deleted. It cannot be undone.
-                  </p>
-                  {receivers.length ? (
-                    <label className="block text-xs font-semibold">Give everything to
-                      <select name="receiverId" required defaultValue="" className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" data-receiver-select>
-                        <option value="" disabled>Choose a teacher…</option>
-                        {receivers.map((receiver) => <option key={receiver.id} value={receiver.id}>{receiver.full_name} ({receiver.email})</option>)}
-                      </select>
-                    </label>
-                  ) : (
-                    <div className="space-y-2" data-no-receiver>
-                      <p className="rounded-lg bg-danger/10 p-2 text-xs font-semibold text-danger">
-                        There is no other active teacher to receive this content. Deleting now permanently deletes ALL of this teacher&apos;s classrooms (their students lose access), lessons and uploaded files, together with the account.
-                      </p>
-                      <label className="flex items-start gap-2 text-xs font-semibold">
-                        <input type="checkbox" name="deleteEverything" value="yes" required className="mt-0.5" data-delete-everything />
-                        I understand: delete this teacher and everything they created. To keep their content, create or enable another teacher first.
-                      </label>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-xs text-muted-foreground">This permanently deletes <span className="break-all font-semibold">{user.email}</span> and everything stored with it. It cannot be undone.</p>
-              )}
-              <label className="block text-xs font-semibold">Retype this email to confirm
-                <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={user.email} autoFocus className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" />
+      {open && (
+        <Dialog title="Delete this account?" onClose={() => setOpen(false)} testId="delete-account" description={teachers
+          ? <>First, the classrooms (with their enrolled students), lessons and files of {email} move to the teacher you choose. Then the account is permanently deleted. It cannot be undone.</>
+          : <>This permanently deletes {email} and everything stored with it. It cannot be undone.</>}>
+          <form action={action} onSubmit={() => setSent(true)} data-delete-confirmation={user.email} className="space-y-4">
+            {sent && !pending && error && <Banner kind="error">{error}</Banner>}
+            <input type="hidden" name="userId" value={user.id} />
+            {teachers && (receivers.length ? (
+              <label className="block text-sm font-semibold">Give everything to
+                <select name="receiverId" required defaultValue="" className={field + " mt-1.5"} data-receiver-select>
+                  <option value="" disabled>Choose a teacher…</option>
+                  {receivers.map((receiver) => <option key={receiver.id} value={receiver.id}>{receiver.full_name} ({receiver.email})</option>)}
+                </select>
               </label>
-              <button type="submit" disabled={pending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+            ) : (
+              <div className="space-y-3" data-no-receiver>
+                <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">
+                  There is no other active teacher to receive this content. Deleting now permanently deletes ALL of this teacher&apos;s classrooms (their students lose access), lessons and uploaded files, together with the account.
+                </p>
+                <label className="flex items-start gap-2 text-sm font-semibold">
+                  <input type="checkbox" name="deleteEverything" value="yes" required className="mt-1" data-delete-everything />
+                  I understand: delete this teacher and everything they created. To keep their content, create or enable another teacher first.
+                </label>
+              </div>
+            ))}
+            <label className="block text-sm font-semibold">Retype this email to confirm
+              <input name="confirmEmail" type="email" autoComplete="off" spellCheck={false} placeholder={user.email} autoFocus className={field + " mt-1.5"} />
+            </label>
+            <div className="flex flex-col-reverse gap-2">
+              <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>Cancel</button>
+              <button type="submit" disabled={pending} className={dangerAction}>
                 {teachers ? (receivers.length ? "Transfer and delete" : "Delete everything") : "Delete account"}
               </button>
-              <button type="button" onClick={close} className={button + " w-full"}>
-                Cancel
-              </button>
-            </form>
-          </div>
-        </div>,
-        document.body
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** Turns an account on at once, and off only after a second look: its owner is signed out immediately. */
+function AccountSwitch({ user, action, pending }: { user: AdminUser; action: (formData: FormData) => void; pending: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const fields = <>
+    <input type="hidden" name="userId" value={user.id} />
+    <input type="hidden" name="disable" value={String(!user.disabled)} />
+  </>;
+  return (
+    <>
+      <form action={action} className="inline-flex">
+        {fields}
+        <button type={user.disabled ? "submit" : "button"} onClick={user.disabled ? undefined : () => setAsking(true)}
+          role="switch" disabled={pending} aria-checked={!user.disabled} aria-label={(user.disabled ? "Enable " : "Disable ") + user.email}
+          title={user.disabled ? "Enable account" : "Disable account"}
+          className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50">
+          <span aria-hidden="true" className={"relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors " + (user.disabled ? "bg-card-border" : "bg-accent")}>
+            <span className={"block h-5 w-5 rounded-full bg-white shadow transition-transform " + (user.disabled ? "translate-x-0" : "translate-x-5")} />
+          </span>
+        </button>
+      </form>
+      {asking && (
+        <Dialog title="Disable this account?" onClose={() => setAsking(false)} testId="disable-account"
+          description={<><span className="break-all font-semibold text-foreground">{user.email}</span> is signed out at once and can&apos;t sign in until you enable the account again. Nothing is deleted.</>}>
+          <form action={action} onSubmit={() => setAsking(false)} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {fields}
+            <button type="button" onClick={() => setAsking(false)} className={secondaryButton}>Cancel</button>
+            <button type="submit" className={dangerAction} data-confirm-disable>Disable account</button>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function ResetTwoFactor({ user, action, pending }: { user: AdminUser; action: (formData: FormData) => void; pending: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} disabled={pending} aria-haspopup="dialog" className={rowButton} data-mfa-reset-row={user.email}>Reset 2FA</button>
+      {open && (
+        <Dialog title="Reset two-factor sign-in?" onClose={() => setOpen(false)} testId="reset-mfa"
+          description={<><span className="break-all font-semibold text-foreground">{user.email}</span> will set up a new authenticator app. Check who is asking first.</>}>
+          {/* It closes when sent: the answer shows above the list. */}
+          <form action={action} onSubmit={() => setOpen(false)} className="space-y-4">
+            <input type="hidden" name="userId" value={user.id} />
+            <label className="block text-sm font-semibold">Your own 6-digit code
+              <input name="adminCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus className={field + " mt-1.5"} />
+            </label>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setOpen(false)} className={secondaryButton}>Cancel</button>
+              <button type="submit" className={primaryButton}>Reset 2FA</button>
+            </div>
+          </form>
+        </Dialog>
       )}
     </>
   );
@@ -228,7 +247,6 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
   const [mfaState, mfaAction, mfaPending] = useActionState<FormState, FormData>(resetTeacherMfa, {});
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
-  const [selectedId, setSelectedId] = useState(rows[0]?.id ?? "");
   const normalizedSearch = search.trim().toLowerCase();
   const filteredRows = rows.filter((row) => {
     const matchesSearch = !normalizedSearch || [row.full_name, row.email, row.university, row.role]
@@ -236,7 +254,6 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
     const matchesStatus = statusFilter === "all" || (statusFilter === "disabled" ? row.disabled : !row.disabled);
     return matchesSearch && matchesStatus;
   });
-  const selected = filteredRows.find((row) => row.id === selectedId) ?? filteredRows[0] ?? null;
 
   return (
     <section className="mt-4" data-admin-teachers={teachers ? "" : undefined} data-admin-users={!teachers ? "" : undefined}>
@@ -247,8 +264,8 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
       {mfaState.error && <div className="mb-3" data-mfa-reset-banner><Banner kind="error">{mfaState.error}</Banner></div>}
       {mfaState.ok && <div className="mb-3" data-mfa-reset-banner><Banner kind="ok">{mfaState.message}</Banner></div>}
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3" data-account-filters>
-        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="search" data-account-filters>
+        <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-56">
           <label htmlFor="admin-account-search" className="sr-only">{teachers ? "Search teachers" : "Search accounts"}</label>
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -258,50 +275,31 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
             onChange={(event) => setSearch(event.target.value)}
             placeholder={teachers ? "Search teachers…" : "Search accounts…"}
             data-account-search
-            className="min-h-11 w-full rounded-xl border border-card-border bg-card py-2 pl-9 pr-10 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15"
+            className={cn(field, "pl-9")}
           />
-          {search && (
-            <button type="button" onClick={() => setSearch("")} aria-label="Clear account search"
-              className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground">
-              <X size={14} aria-hidden="true" />
-            </button>
-          )}
         </div>
-        <div className="flex min-w-0 items-center gap-1 rounded-xl border border-card-border bg-card p-1" role="group" aria-label="Filter by account status">
+        <div className="flex gap-1.5" role="group" aria-label="Filter by account status">
           {(["all", "active", "disabled"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              data-account-status={value}
-              aria-pressed={statusFilter === value}
-              onClick={() => setStatusFilter(value)}
-              className={"min-h-10 min-w-10 rounded-lg px-3 text-xs font-semibold capitalize transition " +
-                (statusFilter === value ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/25" : "text-muted-foreground hover:bg-background hover:text-foreground")}
-            >
-              {value}
-            </button>
+            <Pill key={value} on={statusFilter === value} onClick={() => setStatusFilter(value)} data-account-status={value} className="capitalize">{value}</Pill>
           ))}
         </div>
-        <span className="w-full text-xs tabular-nums text-muted-foreground sm:w-auto">
+        <span className="text-xs tabular-nums text-muted-foreground">
           {filteredRows.length} of {rows.length}
         </span>
       </div>
 
-      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="min-w-0">
           {filteredRows.length === 0 ? (
-            <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-card-border bg-background/40 px-4 text-center">
-              <Search size={20} className="mb-2 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-semibold">No matching accounts</p>
-              <button type="button" onClick={() => { setSearch(""); setStatusFilter("all"); }} className="mt-2 inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-accent hover:bg-accent/10 hover:underline">
-                Clear filters
+            <div className="rounded-xl border border-dashed border-card-border px-4 py-8 text-center text-sm text-muted-foreground">
+              <p>No accounts match.</p>
+              <button type="button" onClick={() => { setSearch(""); setStatusFilter("all"); }} className={secondaryButton + " mt-3"}>
+                Show all accounts
               </button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-card-border bg-card">
+            <div className={innerBox + " overflow-hidden"}>
               <div className="overflow-x-auto max-md:overflow-visible">
                 <table className="w-full text-left text-sm max-md:block">
-                  <thead className="bg-background/70 text-[11px] uppercase tracking-wide text-muted-foreground max-md:hidden">
+                  <thead className="bg-background/70 text-xs text-muted-foreground max-md:hidden">
                     <tr className="border-b border-card-border">
                       <th className="px-3 py-3 font-semibold">Account</th>
                       <th className="px-3 py-3 font-semibold">University</th>
@@ -313,78 +311,43 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
                   <tbody className="max-md:block">
                     {filteredRows.map((u) => (
                       <tr key={u.id}
-                        className={"border-b border-card-border last:border-0 transition-colors max-md:mb-2 max-md:flex max-md:flex-col max-md:gap-2 max-md:border max-md:p-3 " +
-                          (selected?.id === u.id ? "bg-accent/[.06] max-md:rounded-xl max-md:border-accent/30" : "hover:bg-background/55 max-md:rounded-xl")}
+                        className="border-b border-card-border last:border-0 max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3"
                         data-user-row={u.email}
                         data-teacher-row={teachers ? u.email : undefined}
                       >
                         <td className="min-w-0 px-3 py-3 max-md:block max-md:p-0">
-                          <button
-                            type="button"
-                            data-account-select={u.id}
-                            aria-pressed={selected?.id === u.id}
-                            onClick={() => setSelectedId(u.id)}
-                            className="group flex min-h-10 min-w-0 items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent max-md:w-full"
-                          >
-                            <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-semibold " +
-                              (selected?.id === u.id ? "bg-accent text-on-accent" : "bg-accent/10 text-accent")}>
-                              {u.full_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
-                            </span>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Initials name={u.full_name} />
                             <span className="min-w-0">
-                              <span data-account-full-name className="block truncate font-semibold text-foreground group-hover:text-accent">{u.full_name}</span>
+                              <span data-account-full-name className="block truncate font-semibold">{u.full_name}{u.role === "admin" && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">Admin</span>}</span>
                               <span data-account-email className="block break-all text-xs text-muted-foreground">{u.email}</span>
                             </span>
-                          </button>
+                          </div>
                         </td>
-                        <td data-label="University" className="max-w-44 px-3 py-3 text-xs text-muted-foreground max-md:block max-md:max-w-none max-md:p-0 before:mr-1 before:font-semibold before:uppercase before:tracking-wide before:content-[attr(data-label)] md:before:content-none">
+                        <td data-label="University" className="max-w-44 px-3 py-3 text-xs text-muted-foreground max-md:block max-md:max-w-none max-md:p-0 before:mr-1 before:font-semibold before:content-[attr(data-label)] md:before:content-none">
                           <span data-account-university className="block truncate" title={u.university}>{u.university || "—"}</span>
                         </td>
-                        <td data-label="Joined" className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground max-md:block max-md:p-0 before:mr-1 before:font-semibold before:uppercase before:tracking-wide before:content-[attr(data-label)] md:before:content-none">
-                          {new Date(u.created_at).toLocaleDateString()}
+                        <td data-label="Joined" className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground max-md:block max-md:p-0 before:mr-1 before:font-semibold before:content-[attr(data-label)] md:before:content-none">
+                          <LocalDate iso={u.created_at} />
                         </td>
                         <td className="px-3 py-3 max-md:block max-md:p-0" data-account-status-cell>
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className={"inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold " +
-                              (u.disabled ? "bg-danger/10 text-danger" : "bg-success/10 text-success")}>
-                              <span className={"h-1.5 w-1.5 rounded-full " + (u.disabled ? "bg-danger" : "bg-success")} aria-hidden="true" />
+                            <span className={"w-14 text-xs font-semibold " + (u.disabled ? "text-danger" : "text-success")}>
                               {u.disabled ? "Disabled" : "Active"}
                             </span>
                             {u.id !== me ? (
-                              <form action={action} className="inline-flex">
-                                <input type="hidden" name="userId" value={u.id} />
-                                <input type="hidden" name="disable" value={String(!u.disabled)} />
-                                <button type="submit" role="switch" disabled={pending} aria-checked={!u.disabled}
-                                  aria-label={(u.disabled ? "Enable " : "Disable ") + u.email}
-                                  title={u.disabled ? "Enable account" : "Disable account"}
-                                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50">
-                                  <span aria-hidden="true" className={"relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors " + (u.disabled ? "bg-card-border" : "bg-accent")}>
-                                    <span className={"block h-5 w-5 rounded-full bg-white shadow transition-transform " + (u.disabled ? "translate-x-0" : "translate-x-5")} />
-                                  </span>
-                                  <span className="sr-only">{u.disabled ? "Enable account" : "Disable account"}</span>
-                                </button>
-                              </form>
-                            ) : <span className="text-[11px] text-muted-foreground">Current admin</span>}
+                              <AccountSwitch user={u} action={action} pending={pending} />
+                            ) : <span className="text-xs text-muted-foreground">This is you</span>}
                           </div>
                           {u.reference && <p className="mt-1 font-mono text-xs text-muted-foreground" title="The reference code this account sees for review requests" data-user-reference>{u.reference}</p>}
                         </td>
                         <td className="px-3 py-3 max-md:block max-md:p-0">
                           <div className="flex items-center justify-end gap-2 max-md:justify-start">
                             {teachers && u.id !== me && (
-                              <details className="relative" data-mfa-reset-row={u.email}>
-                                <summary className={button + " cursor-pointer list-none"}>Reset 2FA</summary>
-                                <form action={mfaAction} className="absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-3rem)] space-y-2 rounded-xl border border-card-border bg-card p-3 shadow-xl">
-                                  <input type="hidden" name="userId" value={u.id} />
-                                  <p className="text-xs text-muted-foreground">{u.email} · Reset their authenticator after verifying identity.</p>
-                                  <label className="block text-xs font-semibold">Your 6-digit code
-                                    <input name="adminCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                                      className="mt-1 min-h-10 w-full rounded-lg border border-card-border bg-background px-2 py-1.5 text-xs" />
-                                  </label>
-                                  <button type="submit" disabled={mfaPending} className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-50">Reset 2FA</button>
-                                </form>
-                              </details>
+                              <ResetTwoFactor user={u} action={mfaAction} pending={mfaPending} />
                             )}
                             {u.id !== me && (
-                              <DeleteAccountControl user={u} teachers={teachers} receivers={receivers(u.id)} action={delAction} pending={delPending} />
+                              <DeleteAccountControl user={u} teachers={teachers} receivers={receivers(u.id)} action={delAction} pending={delPending} error={delState.error} />
                             )}
                           </div>
                         </td>
@@ -395,53 +358,6 @@ function AccountsSection({ me, rows, teachers }: { me: string; rows: AdminUser[]
               </div>
             </div>
           )}
-        </div>
-
-        <aside className="min-w-0 rounded-xl border border-card-border bg-card p-4" data-account-detail>
-          {selected ? (
-            <>
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-sm font-bold text-accent">
-                  {selected.full_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="break-words text-sm font-semibold">{selected.full_name}</h3>
-                  <p className="mt-1 break-all text-xs text-muted-foreground">{selected.email}</p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-y border-card-border py-3">
-                <span className="text-xs text-muted-foreground">Account status</span>
-                <span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold " +
-                  (selected.disabled ? "bg-danger/10 text-danger" : "bg-success/10 text-success")}>
-                  {selected.disabled ? "Disabled" : "Active"}
-                </span>
-              </div>
-              <dl className="mt-3 space-y-3 text-xs">
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground">Role</dt><dd className="text-right font-medium capitalize">{selected.role}</dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground">University</dt><dd className="max-w-[10rem] text-right font-medium">{selected.university || "—"}</dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground">Joined</dt><dd className="text-right font-medium tabular-nums">{new Date(selected.created_at).toLocaleDateString()}</dd>
-                </div>
-              </dl>
-              {selected.reference && (
-                <div className="mt-4 rounded-lg bg-background px-3 py-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Review reference</p>
-                  <p className="mt-1 break-all font-mono text-xs">{selected.reference}</p>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex min-h-36 flex-col items-center justify-center text-center">
-              <UserRound size={22} className="mb-2 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-semibold">No account selected</p>
-            </div>
-          )}
-        </aside>
-      </div>
     </section>
   );
 }
@@ -450,27 +366,20 @@ function AccountManagement({ me, users, teachers }: { me: string; users: AdminUs
   const [tab, setTab] = useState<"users" | "teachers">("users");
   const showingTeachers = tab === "teachers";
   return (
-    <section className={card + " mt-5"} data-admin-accounts>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Directory</p>
-          <h2 className="mt-0.5 text-lg font-semibold">Accounts</h2>
-        </div>
-        <div className="inline-flex min-w-0 rounded-xl border border-card-border bg-background p-1" role="tablist" aria-label="Account type">
+    <section className={card + " mt-4"} data-admin-accounts>
+      <h2 className="text-lg font-bold">Accounts</h2>
+        <div className={tabRow + " mt-2"} role="tablist" aria-label="Account type">
           <button type="button" role="tab" id="admin-users-tab" aria-selected={!showingTeachers} aria-controls="admin-account-panel"
             onClick={() => setTab("users")}
-            className={"inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition " +
-              (!showingTeachers ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/20" : "text-muted-foreground hover:text-foreground")}>
+            className={cn(tabStyle, showingTeachers ? tabOff : tabOn)}>
             <Users size={15} aria-hidden="true" /> Users <span className="text-xs tabular-nums">{users.length}</span>
           </button>
           <button type="button" role="tab" id="admin-teachers-tab" aria-selected={showingTeachers} aria-controls="admin-account-panel"
             onClick={() => setTab("teachers")}
-            className={"inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition " +
-              (showingTeachers ? "bg-accent/15 text-foreground ring-1 ring-inset ring-accent/20" : "text-muted-foreground hover:text-foreground")}>
+            className={cn(tabStyle, showingTeachers ? tabOn : tabOff)}>
             <GraduationCap size={15} aria-hidden="true" /> Teachers <span className="text-xs tabular-nums">{teachers.length}</span>
           </button>
         </div>
-      </div>
       <div id="admin-account-panel" role="tabpanel" aria-labelledby={showingTeachers ? "admin-teachers-tab" : "admin-users-tab"}>
         <AccountsSection me={me} rows={showingTeachers ? teachers : users} teachers={showingTeachers} />
       </div>
@@ -482,7 +391,7 @@ type SignupDay = { day: string; count: number };
 type RoleCount = { role: string; count: number };
 
 const numberLabel = (value: number) => new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(value);
-const chartCard = card + " min-w-0";
+const chartCard = innerBox + " min-w-0 p-4";
 
 function SignupTrendChart({ data, asOfDate }: { data: SignupDay[]; asOfDate: string }) {
   const counts = new Map(data.map((entry) => [entry.day.slice(0, 10), entry.count]));
@@ -682,25 +591,17 @@ export function AdminView({ me, users, teachers, stats, universities, asOfDate }
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <AppHeader />
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Platform / Admin</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Administration</h1>
-          </div>
-          <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-card-border bg-card px-3 text-xs font-semibold text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" /> Admin access
-          </span>
-        </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-10">
+        <h1 className={pageTitle}>Administration</h1>
 
-        <section className="mt-5 overflow-hidden rounded-xl border border-card-border bg-card" data-admin-stats aria-label="Platform account totals">
+        <section className={panel + " mt-6 overflow-hidden"} data-admin-stats aria-label="Platform account totals">
           <div className="grid grid-cols-3 divide-x divide-card-border">
             <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
               <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">Accounts</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl" data-stat="users">{numberLabel(stats.users)}</p>
             </div>
             <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
-              <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">Sign-ups · 7 days</p>
+              <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">New this week</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">{numberLabel(stats.last_7_days)}</p>
             </div>
             <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
@@ -712,15 +613,15 @@ export function AdminView({ me, users, teachers, stats, universities, asOfDate }
 
         <AccountManagement me={me} users={users} teachers={teachers} />
 
-        <section className="mt-5 grid min-w-0 gap-3 lg:grid-cols-2 xl:grid-cols-3" aria-label="Administration tools">
+        <section className="mt-4 space-y-4" aria-label="Administration tools">
           <CreateTeacherSection universities={universities} />
           <ReviewNames items={stats.to_review} universities={universities} />
           <AuditLog />
         </section>
 
-        <details className="mt-5 overflow-hidden rounded-xl border border-card-border bg-card" data-platform-insights>
+        <details className={panel + " mt-4 overflow-hidden"} data-platform-insights>
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-5">
-            <span className="font-semibold">Platform insights</span>
+            <h2 className="text-lg font-bold">Platform insights</h2>
             <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               4 reports <ChevronDown size={16} aria-hidden="true" />
             </span>

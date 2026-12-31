@@ -8,6 +8,7 @@ import { classroomErrorMessage } from "@/core/classrooms";
 import { TeacherClassroomListView } from "./teacher-classroom-view";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Classrooms" };
 
 export default async function TeacherClassroomsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

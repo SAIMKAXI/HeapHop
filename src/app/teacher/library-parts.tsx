@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { ClassroomSummary } from "@/core/classrooms";
 import { EVERYTHING, filterLibrary, type LibraryFilter, type LibraryItem, type LibrarySharing } from "@/core/library";
+import { Pill } from "@/ui/site/pill";
 import { Popover } from "@/ui/site/popover";
 import { field, floatingBox, iconButton, secondaryButton, smallButton } from "@/ui/styles";
 import { cn } from "@/ui/utils";
@@ -19,11 +20,6 @@ export const libraryRow = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-
 /** The cells between the title and the buttons: one line under the title on a phone. */
 export const libraryCells = "col-start-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground lg:contents";
 export const libraryActions = "relative col-start-2 row-span-2 row-start-1 flex items-center gap-2 lg:col-auto lg:row-auto";
-
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick}
-    className={cn(smallButton, "min-h-10 lg:min-h-9", on ? "border-accent bg-accent/15 text-accent" : "text-muted-foreground")}>{children}</button>;
-}
 
 /** Search and filters above a list, and the rows that match them. */
 export function LibraryList<T extends LibraryItem & { id: string }>({ items, noun, topics, children }: {

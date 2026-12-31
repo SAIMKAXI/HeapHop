@@ -7,7 +7,7 @@ import { Banner } from "@/ui/auth/form-bits";
 import { formatBytes, TEACHER_MATERIAL_MAX_BYTES, TEACHER_MATERIAL_TYPES, TEACHER_STORAGE_QUOTA_BYTES } from "@/core/teacher-materials";
 import { finishMaterialUpload, prepareMaterialUpload, type UploadFinish, type UploadStart } from "@/server/actions/teacher-materials";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
-import { card, field } from "@/ui/styles";
+import { card, field, pageTitle } from "@/ui/styles";
 import { MaterialDetailsFields } from "./material-details-fields";
 
 const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:opacity-60";
@@ -60,7 +60,7 @@ export function TeacherMaterialForm({ usedBytes }: { usedBytes: number }) {
   return <TeacherShell current="files" width="max-w-2xl">
       <a href="/teacher/materials" className="text-sm text-muted-foreground hover:text-accent">← Files</a>
       <header className="mb-7 mt-5">
-        <h1 className="text-3xl font-bold tracking-tight">Upload a file</h1>
+        <h1 className={pageTitle}>Upload a file</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">Add a lab manual, reading or C++ example to your private library. Sharing is a separate step.</p>
       </header>
       {phase.kind === "error" && <div data-upload-error><Banner kind="error">{phase.message}</Banner></div>}

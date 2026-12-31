@@ -7,7 +7,7 @@ import { noticeParts, readNotice } from "@/server/notice";
 import { teacherLessonLibrary } from "@/server/queries/workspace";
 import { requireViewer } from "@/server/session";
 import { Banner } from "@/ui/auth/form-bits";
-import { card, primaryButton, secondaryButton } from "@/ui/styles";
+import { card, pageTitle, primaryButton, secondaryButton } from "@/ui/styles";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { LessonLibrary } from "./lesson-library";
 
@@ -25,7 +25,7 @@ export default async function TeacherLessonsPage({ searchParams }: { searchParam
 
   return <TeacherShell current="lessons" data-teacher-lessons><LiveRefresh /><ForgetNotice /><InPlaceNotices>
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold tracking-tight">Lessons</h1>
+      <h1 className={pageTitle}>Lessons</h1>
       <a href="/teacher/lessons/new" className={`${primaryButton} gap-2`} data-new-lesson><Plus size={16} aria-hidden /> New lesson</a>
     </header>
     {ok && DONE[ok] && <Banner kind="ok">{DONE[ok]}</Banner>}

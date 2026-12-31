@@ -57,19 +57,19 @@ export function TopicPage({
       {(teacherMaterials.length > 0 || isTeacher) && (
         <section className="mt-14" data-teacher-contributions>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold">{isTeacher ? "Your uploads for this module" : "Teacher-contributed lectures"}</h2>
+            <h2 className="text-xl font-bold">{isTeacher ? "Your uploads for this module" : "Files from your teachers"}</h2>
             <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-bold tracking-wide text-accent">
-              {isTeacher ? "YOUR MATERIALS" : "TEACHER UPLOADS"}
+              {isTeacher ? "YOUR FILES" : "TEACHER UPLOADS"}
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isTeacher
               ? "Only you can see your private files. Students see them here only after you share them with a classroom they are enrolled in."
-              : "Additional material shared by teachers in your enrolled classrooms. These are not official HeapHop lessons."}
+              : "Extra files shared by teachers in your enrolled classrooms. These are not official HeapHop lessons."}
           </p>
           {teacherMaterials.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-muted-foreground">
-              {isTeacher ? "You have not added any materials to this module yet." : "No teacher-contributed materials have been shared for this module yet."}
+              {isTeacher ? "You have not added any files to this module yet." : "No teacher files have been shared for this module yet."}
             </p>
           ) : (
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -83,7 +83,7 @@ export function TopicPage({
                   <p className="mt-2 text-xs text-muted-foreground">{material.file_name} · {Math.max(1, Math.ceil(material.size_bytes / 1024))} KB</p>
                   <a href={"/materials/" + material.id + "/preview"} target="_blank" rel="noopener noreferrer"
                     className={`${smallButton} mt-4`}
-                    data-open-material-preview>Open lecture</a>
+                    data-open-material-preview>Open file</a>
                 </article>
               </li>)}
             </ul>

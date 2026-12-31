@@ -1,11 +1,12 @@
 // Pieces shared by the sign-up, login and account forms. Plain UI: no server code here.
 import type { ReactNode } from "react";
 import { AppHeader } from "@/ui/site/app-header";
+import { panel } from "@/ui/styles";
 
 /** The account pages' frame. With `aside`, wide screens show it beside the form (Byte, a 3D scene). */
 export function AuthCard({ title, intro, children, wide = false, aside, showSessionControls = true, showNavigation = true }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; aside?: ReactNode; showSessionControls?: boolean; showNavigation?: boolean }) {
   const card = (
-    <div className={`w-full min-w-0 ${wide ? "max-w-3xl" : "max-w-md"} rounded-2xl border-2 border-card-border bg-card p-6 sm:p-8`}>
+    <div className={`w-full min-w-0 ${wide ? "max-w-3xl" : "max-w-md"} ${panel} p-6 sm:p-8`}>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       {intro && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{intro}</p>}
       <div className="mt-6">{children}</div>

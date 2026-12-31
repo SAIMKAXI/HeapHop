@@ -122,7 +122,7 @@ export function validateTeacherMaterialDetails(input: { title: unknown; descript
   const description = typeof input.description === "string" ? input.description.trim() : "";
   const topicSlug = typeof input.topicSlug === "string" ? input.topicSlug.trim() : "";
   const errors: { title?: string; description?: string; topicSlug?: string } = {};
-  if (title.length < 2) errors.title = "Enter a material title.";
+  if (title.length < 2) errors.title = "Enter a file title.";
   else if (title.length > 120) errors.title = "Keep the title under 120 characters.";
   else if (CONTROL.test(title)) errors.title = "The title contains unsupported characters.";
   if (description.length > 500) errors.description = "Keep the description under 500 characters.";

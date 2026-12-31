@@ -74,20 +74,20 @@ export function LearnHome({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold tracking-wide text-accent">{isTeacher ? "YOUR TEACHING LIBRARY" : "YOUR CLASSROOM"}</p>
-              <h2 className="mt-1 text-xl font-bold">{isTeacher ? "My teaching materials" : "Classroom materials"}</h2>
+              <h2 className="mt-1 text-xl font-bold">{isTeacher ? "My files" : "Classroom files"}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {isTeacher
-                  ? "Your uploaded files, including private materials and files you have shared with your classrooms."
+                  ? "Your uploaded files, both private and shared with your classrooms."
                   : "Files your enrolled teachers have chosen to share with you."}
               </p>
             </div>
             {isTeacher
-              ? <a href="/teacher/materials/new" className="text-sm font-semibold text-accent hover:underline">Upload material →</a>
+              ? <a href="/teacher/materials/new" className="text-sm font-semibold text-accent hover:underline">Upload file →</a>
               : <a href="/classroom" className="text-sm font-semibold text-accent hover:underline">Open classroom →</a>}
           </div>
           {materials.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-muted-foreground">
-              {isTeacher ? "No materials uploaded yet. " : "No shared classroom materials yet."}
+              {isTeacher ? "No files uploaded yet. " : "No shared classroom files yet."}
               {isTeacher && <a href="/teacher/materials/new" className="font-semibold text-accent hover:underline">Upload your first file.</a>}
             </p>
           ) : (

@@ -44,7 +44,7 @@ test("an active teacher can open the private workspace and sees Home with a side
   await page.setViewport({ width: 1280, height: 800 });
   assert.deepEqual(await page.$$eval("header a[href='/teacher']", (all) => all.filter((a) => a.checkVisibility()).map((a) => a.textContent)), ["Workspace"]);
   await page.waitForSelector("[data-teaching-library]");
-  assert.equal(await page.$eval("[data-teaching-library] h2", (el) => el.textContent), "My teaching materials");
+  assert.equal(await page.$eval("[data-teaching-library] h2", (el) => el.textContent), "My files");
   assert.match(await page.$eval("[data-teaching-library]", (el) => el.textContent ?? ""), /Upload your first file/);
   assert.deepEqual(page.errors, []);
   await context.close();
