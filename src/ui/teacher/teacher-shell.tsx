@@ -12,7 +12,7 @@ export type TeacherSection = "home" | "lessons" | "files" | "classrooms";
 const CREATE = { label: "New", links: [
   { href: "/teacher/lessons/new", label: "New lesson" },
   { href: "/teacher/materials/new", label: "Upload file" },
-  { href: "/teacher/classroom#new", label: "New classroom" },
+  { href: "/teacher/classroom/new", label: "New classroom" },
 ] };
 
 export function TeacherShell({ current, classroomId, ...rest }: {

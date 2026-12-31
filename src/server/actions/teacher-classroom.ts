@@ -124,23 +124,23 @@ export async function leaveClassroom(form: FormData): Promise<void> {
 // ---------------------------------------------------------------- teachers: classrooms
 
 export async function createClassroom(form: FormData): Promise<void> {
-  const viewer = await teacher("/teacher/classroom");
+  const viewer = await teacher("/teacher/classroom/new");
   const name = form.get("name");
   const days = parseExpiryDays(form.get("expiryDays"));
-  if (typeof name !== "string" || days === undefined) redirect(withNotice("/teacher/classroom", "error:input"));
+  if (typeof name !== "string" || days === undefined) redirect(withNotice("/teacher/classroom/new", "error:input"));
   let created: string | null = null;
   try {
-    if (!(await allow("teacherCreateClassroom", viewer.id))) redirect(withNotice("/teacher/classroom", "error:rate"));
+    if (!(await allow("teacherCreateClassroom", viewer.id))) redirect(withNotice("/teacher/classroom/new", "error:rate"));
     const { data, error } = await (await serverSupabase()).rpc("create_teacher_classroom", { p_name: name, p_expiry_days: days });
     if (error || !isUuid(data)) {
       if (error) console.warn("[classroom] create: " + (error.code ?? "error"));
-      redirect(withNotice("/teacher/classroom", "error:" + (errorParam(error?.code))));
+      redirect(withNotice("/teacher/classroom/new", "error:" + (errorParam(error?.code))));
     }
     created = data;
   } catch (error) {
     if (isRedirect(error)) throw error;
     console.warn("[classroom] create: " + (error as Error).name);
-    redirect(withNotice("/teacher/classroom", "error:failed"));
+    redirect(withNotice("/teacher/classroom/new", "error:failed"));
   }
   refreshClassroomPages();
   redirect(withNotice(classroomPath(created), "created"));

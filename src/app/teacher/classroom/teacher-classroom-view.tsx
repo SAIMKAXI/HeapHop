@@ -1,3 +1,5 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { InPlaceForm, InPlaceNotices } from "@/app/_parts/in-place";
 import { Banner } from "@/ui/auth/form-bits";
@@ -41,11 +43,15 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
   const full = classrooms.length >= MAX_CLASSROOMS;
   return <TeacherShell current="classrooms" data-teacher-classroom>
     <header className="mb-6">
-      <h1 className={pageTitle}>Classrooms</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className={pageTitle}>Classrooms</h1>
+        {!full && <Link href="/teacher/classroom/new" className={primaryButton} data-new-classroom>New classroom</Link>}
+      </div>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         One for each section, with its own join code, students and shared items: up to {MAX_CLASSROOMS} classrooms of {MAX_CLASSROOM_STUDENTS} students.
         Students who enter a code wait until you approve them.
       </p>
+      {full && <ClassroomLimit />}
     </header>
     {notice && <Banner kind="ok">{notice}</Banner>}
     {error && <Banner kind="error">{error}</Banner>}
@@ -54,29 +60,40 @@ export function TeacherClassroomListView({ classrooms, notice, error }: { classr
       {active.map((c) => <ClassroomCard key={c.classroom_id} classroom={c} />)}
     </section>
 
-    <section id="new" className={card + " mt-4 scroll-mt-4"} data-create-classroom>
-      <h2 className="font-bold">Create a classroom</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{classrooms.length} of {MAX_CLASSROOMS} classrooms used. Archived classrooms count too; deleting one frees its place.</p>
-      {full ? <p className="mt-4 rounded-lg bg-background p-4 text-sm text-muted-foreground" data-classroom-limit>Delete a classroom you no longer need before creating another. Open it and use Delete classroom in its Settings tab.</p> : (
-        <form action={createClassroom} className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-          <div>
-            <label htmlFor="classroom-name" className="mb-1.5 block text-sm font-semibold">Classroom name</label>
-            <input id="classroom-name" name="name" required minLength={2} maxLength={80} placeholder="e.g. DSA Lab, Section B" className={field} />
-          </div>
-          <div>
-            <label htmlFor="classroom-expiry" className="mb-1.5 block text-sm font-semibold">Join code expires after</label>
-            <ExpirySelect id="classroom-expiry" />
-          </div>
-          <SubmitButton className={primaryButton} pendingLabel="Creating…">Create classroom</SubmitButton>
-        </form>
-      )}
-    </section>
-
     {archived.length > 0 && <section className="mt-6" data-archived-classrooms>
       <h2 className="font-bold">Archived classrooms</h2>
       <p className="mt-1 text-sm text-muted-foreground">Read-only. Students keep access to what you shared, but no one can join and nothing can be shared or unshared.</p>
       <div className="mt-3 grid gap-4 md:grid-cols-2">{archived.map((c) => <ClassroomCard key={c.classroom_id} classroom={c} />)}</div>
     </section>}
+  </TeacherShell>;
+}
+
+function ClassroomLimit() {
+  return <p className="mt-4 rounded-lg border border-card-border bg-card p-4 text-sm text-muted-foreground" data-classroom-limit>
+    You have {MAX_CLASSROOMS} classrooms, the most allowed; archived ones count too. To create another, open one you no longer need and use Delete classroom in its Settings tab.
+  </p>;
+}
+
+/** The page behind every "New classroom" button. */
+export function NewClassroomView({ used, error }: { used: number; error?: string }) {
+  return <TeacherShell current="classrooms">
+    <div className="mx-auto max-w-2xl">
+      <Link href="/teacher/classroom" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden /> Classrooms</Link>
+      <h1 className={`${pageTitle} mb-6 mt-2`}>New classroom</h1>
+      {error && <Banner kind="error">{error}</Banner>}
+      {used >= MAX_CLASSROOMS ? <ClassroomLimit /> : <form action={createClassroom} className={`${card} space-y-4`} data-create-classroom>
+        <div>
+          <label htmlFor="classroom-name" className="mb-1.5 block text-sm font-semibold">Classroom name</label>
+          <input id="classroom-name" name="name" required minLength={2} maxLength={80} placeholder="e.g. DSA Lab, Section B" className={field} />
+        </div>
+        <div>
+          <label htmlFor="classroom-expiry" className="mb-1.5 block text-sm font-semibold">Join code expires after</label>
+          <ExpirySelect id="classroom-expiry" />
+        </div>
+        <p className="text-sm text-muted-foreground">{used} of {MAX_CLASSROOMS} classrooms used. Archived classrooms count too.</p>
+        <SubmitButton className={primaryButton} pendingLabel="Creating…">Create classroom</SubmitButton>
+      </form>}
+    </div>
   </TeacherShell>;
 }
 

@@ -87,7 +87,7 @@ export function TeacherHomeView({ fullName, recent, classrooms, shares, waiting 
           <ArrowRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
         </a>;
       })}</div>
-        : <p className="mt-3 text-sm text-muted-foreground">You have no active classrooms. <Link href="/teacher/classroom#new" className={textLink}>Create one</Link> to share lessons and files.</p>}
+        : <p className="mt-3 text-sm text-muted-foreground">You have no active classrooms. <Link href="/teacher/classroom/new" className={textLink}>Create one</Link> to share lessons and files.</p>}
     </section>
   </>;
 }

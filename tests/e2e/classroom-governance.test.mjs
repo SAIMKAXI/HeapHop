@@ -52,6 +52,7 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
   // Create a second classroom with a seven-day code.
   await go(teacher.page, "/teacher/classroom");
   assert.equal(await teacher.page.$$eval("[data-classroom-list] [data-classroom-card]", (cards) => cards.length), 1, "every teacher starts with one classroom");
+  await Promise.all([teacher.page.waitForSelector("#classroom-name"), teacher.page.click("[data-new-classroom]")]);
   await teacher.page.type("#classroom-name", "DSA Lab Section B");
   await teacher.page.select("#classroom-expiry", "7");
   await submit(teacher.page, "[data-create-classroom] button[type=submit]", /Classroom created/);
@@ -64,7 +65,7 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
   // The student's code creates a request, not a membership.
   await go(student.page, "/classroom");
   await student.page.type("#classroom-join-code", code);
-  await submit(student.page, "[data-student-classroom] form button[type=submit]", /Request sent/);
+  await submit(student.page, "[data-join-form] button[type=submit]", /Request sent/);
   assert.match(await text(student.page, "[data-pending-requests]"), /DSA Lab Section B/);
   assert.equal(await student.page.$("[data-enrolled-classroom]"), null, "not enrolled before approval");
 
@@ -96,7 +97,7 @@ test("a teacher runs a classroom: create, approve a join request, share a lesson
   const other = await signedInPage(SECOND_STUDENT);
   await go(other.page, "/classroom");
   await other.page.type("#classroom-join-code", code);
-  await submit(other.page, "[data-student-classroom] form button[type=submit]", /invalid, has expired, or belongs to an archived classroom/);
+  await submit(other.page, "[data-join-form] button[type=submit]", /invalid, has expired, or belongs to an archived classroom/);
 
   for (const p of [teacher.page, student.page, other.page]) assert.deepEqual(p.errors, []);
   for (const c of [teacher.context, student.context, other.context]) await c.close();
@@ -107,13 +108,18 @@ test("a teacher can have at most five classrooms, archived ones included; deleti
   await go(page, "/teacher/classroom");
   const total = () => page.$$eval("[data-classroom-card]", (cards) => cards.length);
   for (let n = await total(); n < 5; n++) {
+    await go(page, "/teacher/classroom/new");
     await page.type("#classroom-name", `Section ${n + 1}`);
     await submit(page, "[data-create-classroom] button[type=submit]", /Classroom created/);
     await go(page, "/teacher/classroom");
   }
   assert.equal(await total(), 5);
   assert.ok(await page.$("[data-archived-classrooms]"), "an archived classroom is among the five");
+  assert.ok(await page.$("[data-classroom-limit]"), "the limit notice replaces the button");
+  assert.equal(await page.$("[data-new-classroom]"), null);
+  await go(page, "/teacher/classroom/new");
   assert.ok(await page.$("[data-classroom-limit]"), "the create form is replaced by the limit notice");
+  await go(page, "/teacher/classroom");
 
   // Delete one: the wrong name is refused, the right name deletes it and frees the place.
   await page.click("[data-classroom-list] [data-classroom-card]");
@@ -131,7 +137,7 @@ test("a teacher can have at most five classrooms, archived ones included; deleti
   await submit(page, "[data-confirm-delete-classroom]", /Classroom deleted/);
   assert.equal(new URL(page.url()).pathname, "/teacher/classroom");
   assert.equal(await total(), 4);
-  assert.ok(await page.$("[data-create-classroom] form"), "a classroom can be created again");
+  assert.ok(await page.$("[data-new-classroom]"), "a classroom can be created again");
   assert.deepEqual(page.errors, []);
   await context.close();
 });
@@ -145,7 +151,7 @@ test("a student's page shows the approval without a reload", async () => {
   const code = (await text(teacher.page, "[data-classroom-code]")).trim();
   await go(student.page, "/classroom");
   await student.page.type("#classroom-join-code", code);
-  await submit(student.page, "[data-student-classroom] form button[type=submit]", /Request sent/);
+  await submit(student.page, "[data-join-form] button[type=submit]", /Request sent/);
   await student.page.$eval("#classroom-join-code", (el) => el.blur());
 
   await go(teacher.page, room);

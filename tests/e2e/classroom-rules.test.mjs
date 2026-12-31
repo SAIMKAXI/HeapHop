@@ -27,15 +27,17 @@ async function submit(page, selector, expect) {
   }, { timeout: 15000 }, expect.source);
 }
 async function newClassroom(page, name) {
-  await go(page, "/teacher/classroom");
+  await go(page, "/teacher/classroom/new");
   await page.type("#classroom-name", name);
   await submit(page, "[data-create-classroom] button[type=submit]", /Classroom created/);
   return { url: new URL(page.url()).pathname, code: (await text(page, "[data-classroom-code]")).trim() };
 }
 async function ask(page, code, expect) {
   await go(page, "/classroom");
+  // Someone already in a classroom opens the form with the button at the top.
+  if (await page.$("[data-join-classroom]")) await page.click("[data-join-classroom] summary");
   await page.type("#classroom-join-code", code);
-  await submit(page, "[data-student-classroom] form button[type=submit]", expect);
+  await submit(page, "[data-join-form] button[type=submit]", expect);
 }
 
 test("after a rejection the student must wait 10 hours; at three classrooms they can't ask for a fourth", async () => {
@@ -109,7 +111,7 @@ test("double-clicking Create makes one classroom; a code pasted with spaces work
   await env.supabase().addUser(OTHER_TEACHER);
   const teacher = await signedInPage(OTHER_TEACHER);
   await teacher.page.emulateTimezone("Asia/Karachi");
-  await go(teacher.page, "/teacher/classroom");
+  await go(teacher.page, "/teacher/classroom/new");
   await teacher.page.type("#classroom-name", "Clicked twice");
   await teacher.page.click("[data-create-classroom] button[type=submit]", { count: 2 });
   await teacher.page.waitForSelector("[data-classroom-code]", { timeout: 15000 });
@@ -125,7 +127,7 @@ test("double-clicking Create makes one classroom; a code pasted with spaces work
   await student.page.focus("#classroom-join-code");
   // Like a paste: the browser inserts the whole text and applies maxlength.
   await student.page.evaluate((value) => document.execCommand("insertText", false, value), `  ${code.slice(0, 5)} ${code.slice(5)} `);
-  await submit(student.page, "[data-student-classroom] form button[type=submit]", /Request sent/);
+  await submit(student.page, "[data-join-form] button[type=submit]", /Request sent/);
   for (const p of [teacher.page, student.page]) assert.deepEqual(p.errors, []);
   await teacher.context.close();
   await student.context.close();
