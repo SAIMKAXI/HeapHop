@@ -3,6 +3,7 @@
 import { useActionState, useCallback, useState } from "react";
 import { signUp, type FormState } from "@/server/actions/auth";
 import { cleanEmail, cleanName, passwordProblem, LIMITS } from "@/server/validate";
+import { submitKeepingFields } from "@/ui/auth/keep-fields";
 import { PasswordField } from "@/ui/auth/password-field";
 import { AuthCard, Banner, Field, Submit } from "@/ui/auth/form-bits";
 import { Captcha } from "@/ui/auth/captcha";
@@ -61,7 +62,13 @@ export function SignupForm({ universities, captchaSiteKey }: { universities: Uni
       intro={<>Already have one? <a href="/login" className="font-semibold text-accent hover:underline">Log in</a></>}
     >
       <form
-        action={action}
+        onSubmit={(event) => {
+          // Enter on the first step means "Next", not "Create account".
+          if (step === 1) {
+            event.preventDefault();
+            goToStepTwo(event.currentTarget);
+          } else submitKeepingFields(action)(event);
+        }}
         noValidate
         data-signup-form
       >

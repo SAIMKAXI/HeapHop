@@ -4,6 +4,7 @@
 // again what may change (only your own name and university).
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { CAPTCHA, captchaToken, isCaptchaError } from "../captcha";
 import { allow } from "../rate-limit";
 import { requireViewer } from "../session";
 import { bareSupabase, serverSupabase } from "../supabase";
@@ -53,7 +54,9 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   const { data: verification, error: verificationError } = await verifier.auth.signInWithPassword({
     email: viewer.email,
     password: current,
+    options: { captchaToken: captchaToken(form) },
   });
+  if (isCaptchaError(verificationError)) return { error: CAPTCHA };
   if (verificationError || !verification.session) {
     return { fields: { current: "Your current password is wrong." } };
   }

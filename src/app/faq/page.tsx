@@ -24,7 +24,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Do I need to install anything or make an account?",
-    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account. Your account stores your name, email, university, saved Editor programs and lesson progress. See the <a href="/privacy" className={link}>privacy policy</a> for details.</>,
+    a: <>Nothing to install: HeapHop runs in the browser, on a computer or a phone. Learn and the Editor need a free account. Your account stores your name, email, country, university, saved Editor programs and lesson progress. See the <a href="/privacy" className={link}>privacy policy</a> for details.</>,
   },
   {
     q: "Does my code leave my device?",

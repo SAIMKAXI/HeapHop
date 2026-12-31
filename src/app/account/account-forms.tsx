@@ -27,6 +27,8 @@ import {
 } from "@/server/actions/account";
 import { AppHeader } from "@/ui/site/app-header";
 import { Banner, Field, Submit } from "@/ui/auth/form-bits";
+import { Captcha } from "@/ui/auth/captcha";
+import { submitKeepingFields } from "@/ui/auth/keep-fields";
 import { PasswordField } from "@/ui/auth/password-field";
 import { CountryPicker } from "@/ui/auth/country-picker";
 import { LIMITS } from "@/server/validate";
@@ -109,6 +111,7 @@ export function AccountForms({
   recoveryCodesLeft = null,
   mfaRequired = false,
   mfaPrompt = false,
+  captchaSiteKey,
   continueTo = null,
 }: {
   email: string;
@@ -121,6 +124,7 @@ export function AccountForms({
   recoveryCodesLeft?: number | null;
   mfaRequired?: boolean;
   mfaPrompt?: boolean;
+  captchaSiteKey?: string;
   continueTo?: string | null;
 }) {
   const [tab, setTab] = useState<SettingsTab>(mfaPrompt ? "security" : "profile");
@@ -261,7 +265,7 @@ export function AccountForms({
                       </div>
                     </div>
                   ) : (
-                    <form action={saveProfile} noValidate className="mt-5 border-t border-card-border pt-5" data-profile-edit-form>
+                    <form onSubmit={submitKeepingFields(saveProfile)} noValidate className="mt-5 border-t border-card-border pt-5" data-profile-edit-form>
                       <Field label="Full name" name="fullName" autoComplete="name" maxLength={LIMITS.name[1]}
                         defaultValue={savedName} error={profile.fields?.fullName} />
                       <CountryPicker value={draftCountry} onChange={setDraftCountry} error={profile.fields?.countryCode} />
@@ -430,7 +434,7 @@ export function AccountForms({
 
       {passwordDialog && (
         <Dialog title="Change password" description="Confirm your current password, then choose a new one." onClose={() => setPasswordDialog(false)} testId="password-dialog">
-          <form action={savePw} noValidate data-password-change-form>
+          <form onSubmit={submitKeepingFields(savePw)} noValidate data-password-change-form>
             {pw.error && <Banner kind="error">{pw.error}</Banner>}
             <PasswordField label="Current password" name="current" autoComplete="current-password" maxLength={200} error={pw.fields?.current} />
             <PasswordField label="New password" name="password" autoComplete="new-password" maxLength={72} error={pw.fields?.password}
@@ -439,6 +443,7 @@ export function AccountForms({
             <div className="mb-4 text-right">
               <a href="/forgot-password" className="text-xs font-semibold text-accent hover:underline">Forgot your current password?</a>
             </div>
+            <Captcha siteKey={captchaSiteKey} resetSignal={pw} />
             <Submit pending={savingPw}>Update password</Submit>
           </form>
         </Dialog>

@@ -85,6 +85,7 @@ export function startFakeSupabase() {
   const materialShares = []; // { classroom_id, material_id, shared_at }
   const savedPrograms = new Map(); // user id -> Map(program id -> row)
   const lessonProgress = []; // { lesson_id, student_id, opened_at, finished_at }
+  let captchaRequired = false; // test control: password sign-in needs a CAPTCHA token, as on the live site
   let programsDown = false; // test control: saving and reading programs answers 503
   const auditLog = [];
   let auditId = 0;
@@ -214,6 +215,7 @@ export function startFakeSupabase() {
     if (profilesDown && p === "/rest/v1/profiles" && req.method === "GET") {
       return typeof profilesDown === "number" ? send(profilesDown, { code: "PGRST301", message: "JWT expired" }) : send(503, { message: "temporarily unavailable" });
     }
+    if (p === "/__test/captcha" && req.method === "POST") { captchaRequired = url.searchParams.get("on") === "1"; return send(200, {}); }
     if (p === "/__test/programs-reset" && req.method === "POST") { savedPrograms.clear(); return send(200, {}); }
     if (p === "/__test/programs-down" && req.method === "POST") { programsDown = json.down; return send(200, {}); }
     if (p === "/__test/programs") {
@@ -274,6 +276,7 @@ export function startFakeSupabase() {
       return send(200, userJson(u));
     }
     if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      if (captchaRequired && !json.gotrue_meta_security?.captcha_token) return fail(400, "captcha_failed", "captcha protection: request disallowed (no captcha_token found)");
       const u = [...users.values()].find((x) => x.email === String(json.email).toLowerCase());
       if (!u || u.password !== json.password) return fail(400, "invalid_credentials", "Invalid login credentials");
       if (!u.confirmed) return fail(400, "email_not_confirmed", "Email not confirmed");
@@ -1053,6 +1056,7 @@ export function startFakeSupabase() {
         state: () => fetch(`${origin}/__test/state`).then((r) => r.json()),
         confirm: (email) => fetch(`${origin}/__test/confirm`, { method: "POST", body: JSON.stringify({ email }) }),
         linkCode: (email) => fetch(`${origin}/__test/link?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((j) => j.code),
+        requireCaptcha: (on) => fetch(`${origin}/__test/captcha?on=${on ? 1 : 0}`, { method: "POST" }),
         resetPrograms: () => fetch(`${origin}/__test/programs-reset`, { method: "POST" }),
         programsDown: (down) => fetch(`${origin}/__test/programs-down`, { method: "POST", body: JSON.stringify({ down }) }),
         programs: (email) => fetch(`${origin}/__test/programs?email=${encodeURIComponent(email)}`).then((r) => r.json()),

@@ -45,7 +45,7 @@ export default function AboutPage() {
             <p className={p}>
               HeapHop is our Data Structures semester project. Programs you run in the website Editor execute in your
               browser and are not uploaded as part of a run. Saved programs and lesson progress are associated with your
-              free account, which stores your name, email and university. The{" "}
+              free account, which stores your name, email, country and university. The{" "}
               <a href="/privacy" className={textLink}>privacy policy</a> has the details.
             </p>
           </section>
