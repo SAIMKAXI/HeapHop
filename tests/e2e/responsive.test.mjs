@@ -68,17 +68,19 @@ test("a program running in the editor fits every screen", async () => {
   await page.close();
 });
 
-test("the admin page fits every screen; on a phone each user is a card", async () => {
+test("the admin pages fit every screen; on a phone each user is a card", async () => {
   const page = await tab("admin");
-  await fitsEverywhere(page, "/admin");
-  await open(page, "/admin", [390, 844]);
+  for (const path of ["/admin", "/admin/accounts", "/admin/accounts/new", "/admin/universities", "/admin/audit"]) await fitsEverywhere(page, path);
+  await open(page, "/admin/accounts", [390, 844]);
   const row = await page.$eval("[data-user-row]", (r) => getComputedStyle(r).display);
   assert.equal(row, "flex", "a card, not a squeezed table row");
 
   // Open the actual confirmation at phone and tablet widths. It must not shrink to its
   // text's intrinsic width: the email field and destructive action must remain tappable.
   for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [667, 375]]) {
-    await open(page, "/admin", [width, height]);
+    await open(page, "/admin/accounts", [width, height]);
+    // Clear of the bar fixed to the bottom, as a thumb would scroll it.
+    await page.$eval("[data-user-row] [data-delete-row]", (b) => b.scrollIntoView({ block: "center" }));
     await page.click("[data-user-row] [data-delete-row]");
     await page.waitForSelector("form[data-delete-confirmation]");
     const geometry = await page.$eval("form[data-delete-confirmation]", (form) => {

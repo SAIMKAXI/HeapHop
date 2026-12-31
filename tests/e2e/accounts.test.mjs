@@ -270,16 +270,15 @@ test("the admin sees users and counts and can disable an account; the disabled u
   const denied = await student.goto(origin() + "/admin", { waitUntil: "load" });
   assert.equal(denied.status(), 404, "students get a plain 404 at /admin");
   assert.doesNotMatch(await student.content(), /data-admin-users|Users per university/);
-  await openMenu(student);
-  assert.equal(await student.$("[data-admin-link]"), null, "no Admin entry in a student's menu");
-  await student.keyboard.press("Escape");
+  assert.equal((await student.goto(origin() + "/admin/accounts", { waitUntil: "load" })).status(), 404, "and at every page under it");
+  await student.goto(origin() + "/learn", { waitUntil: "load" });
+  assert.equal(await student.$("a[href='/admin']"), null, "no link to Admin for a student");
 
   const admin = await freshPage();
+  await admin.setViewport({ width: 1280, height: 800 });
   await submitLogin(admin, ADMIN, "/admin");
   assert.equal(new URL(admin.url()).pathname, "/admin");
-  await openMenu(admin);
-  assert.ok(await admin.$("[data-admin-link]"), "the admin's menu has Admin");
-  await admin.keyboard.press("Escape");
+  assert.deepEqual(await admin.$$eval("[data-nav-item]", (all) => all.map((a) => a.dataset.navItem)), ["overview", "accounts", "universities", "audit"]);
   const stats = await admin.$eval("[data-admin-stats]", (e) => e.textContent);
   assert.match(stats, /Accounts\d+/);
   assert.ok(await admin.$("[data-insight-chart='signups'] svg"), "30-day sign-up trend is rendered");
@@ -289,7 +288,11 @@ test("the admin sees users and counts and can disable an account; the disabled u
   assert.match(roleChart, /Teachers/);
   assert.match(roleChart, /Admins/);
   assert.ok(await admin.$("[data-insight-chart='universities']"), "university ranking chart is rendered");
-  assert.equal(await admin.$("[data-admin-audit] p.mt-4"), null, "the extra audit-log helper line is removed");
+  await admin.goto(origin() + "/learn", { waitUntil: "load" });
+  assert.equal(await admin.$$eval("header nav a[href='/admin']", (all) => all.filter((a) => a.checkVisibility()).length), 1, "the site header links to Admin");
+  await admin.click("header nav a[href='/admin']");
+  await admin.waitForSelector("[data-nav-item='accounts']");
+  await Promise.all([admin.waitForNavigation({ waitUntil: "load" }), admin.click("[data-nav-item='accounts']")]);
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`));
   assert.match(await admin.$eval("[data-admin-users]", (e) => e.textContent), /COMSATS/);
   await admin.type("[data-account-search]", victim.email);
@@ -358,8 +361,9 @@ test("the admin sees users and counts and can disable an account; the disabled u
 
 test("admin creates a teacher with a unique initial password, controls the separate teacher list, and the teacher must rotate it before access", async () => {
   const admin = await freshPage();
+  await admin.setViewport({ width: 1280, height: 800 });
   await submitLogin(admin, ADMIN, "/admin");
-  await admin.click("[data-admin-create-teacher] > summary");
+  await Promise.all([admin.waitForNavigation({ waitUntil: "load" }), admin.click("[data-create-link]")]);
   const teacher = { email: "first.teacher@heaphop.test", password: "Initial-Teacher-91!", fullName: "First Teacher", university: "Air University" };
   await admin.type("#teacher-full-name", teacher.fullName);
   await admin.type("#teacher-email", teacher.email);
@@ -368,6 +372,7 @@ test("admin creates a teacher with a unique initial password, controls the separ
   await admin.type("#teacher-confirm-password", teacher.password);
   await admin.click("[data-create-teacher-form] button[type=submit]");
   await admin.waitForSelector("[data-admin-create-teacher] [data-banner='ok']");
+  await admin.goto(origin() + "/admin/accounts", { waitUntil: "load" });
   await admin.click("#admin-teachers-tab");
   await admin.waitForFunction((email) => document.querySelector("[data-admin-teachers]")?.textContent.includes(email), {}, teacher.email);
 
@@ -429,10 +434,9 @@ test("admin creates a teacher with a unique initial password, controls the separ
   await admin.waitForFunction((email) => !document.querySelector(`[data-admin-teachers] [data-teacher-row="${email}"]`), {}, teacher.email);
   assert.equal(await admin.$(row), null, "teacher account is removed from the teacher roster");
   assert.match(await admin.$eval("[data-admin-teachers] [data-delete-banner]", (e) => e.textContent), /Moved .*receiving\.teacher@heaphop\.test/);
-  await admin.reload({ waitUntil: "load" });
-  await admin.click("[data-admin-audit] button");
-  await admin.waitForSelector("[data-audit-dialog-root] [data-audit-row]");
-  const auditText = await admin.$eval("[data-audit-dialog-root]", (e) => e.textContent);
+  await admin.goto(origin() + "/admin/audit", { waitUntil: "load" });
+  await admin.waitForSelector("[data-admin-audit] [data-audit-row]");
+  const auditText = await admin.$eval("[data-admin-audit]", (e) => e.textContent);
   for (const action of [/Created teacher account/, /Transferred teacher content/, /Deleted teacher account/, /Disabled account/]) assert.match(auditText, action);
 
   assert.deepEqual(admin.errors, []);
@@ -648,8 +652,12 @@ test("an admin deletes an account by retyping its email, never their own, and th
   const victim = { email: "to.delete@heaphop.test", password: "Delete-Me-321", fullName: "Gone Soon", university: "FAST" };
   await env.supabase().addUser(victim);
   const admin = await freshPage();
+  await admin.setViewport({ width: 1280, height: 800 });
   await submitLogin(admin, ADMIN, "/admin");
   assert.equal(new URL(admin.url()).pathname, "/admin");
+  const count = () => admin.$eval("[data-stat='users']", (e) => Number(e.textContent));
+  const usersBefore = await count();
+  await admin.goto(origin() + "/admin/accounts", { waitUntil: "load" });
 
   const row = `[data-delete-row="${victim.email}"]`;
   assert.ok(await admin.$(row), "the victim row has a delete control");
@@ -660,7 +668,6 @@ test("an admin deletes an account by retyping its email, never their own, and th
   assert.equal(await admin.$eval(confirmation, (form) => form.closest("[data-user-row]")), null, "the confirmation is mounted outside the responsive account row");
   assert.equal(await admin.$(`${confirmation} input[type="password"]`), null, "the dialog asks for no password");
 
-  const usersBefore = Number(await admin.$eval("[data-stat='users']", (e) => e.textContent));
   const set = (v) => admin.$eval(`${confirmation} input[name="confirmEmail"]`, (el, x) => { el.value = x; }, v);
   const submitExpect = async (sub) => {
     await admin.waitForSelector(confirmation);
@@ -673,11 +680,12 @@ test("an admin deletes an account by retyping its email, never their own, and th
   await submitExpect("match this account");
   assert.ok(await admin.$(`[data-user-row="${victim.email}"]`), "still there after a mismatched email");
 
-  // The matching email (any letter case): deleted, and the list and the count update without a reload.
+  // The matching email (any letter case): deleted, and the list updates without a reload.
   await set(victim.email.toUpperCase());
   await submitExpect("Deleted");
   await admin.waitForFunction((email) => !document.querySelector(`[data-user-row="${email}"]`), {}, victim.email);
-  assert.equal(Number(await admin.$eval("[data-stat='users']", (e) => e.textContent)), usersBefore - 1, "the user count drops at once");
+  await admin.goto(origin() + "/admin", { waitUntil: "load" });
+  assert.equal(await count(), usersBefore - 1, "the user count drops");
 
   // The deleted user can no longer sign in.
   const gone = await freshPage();

@@ -25,7 +25,7 @@ test("an active teacher can open the private workspace and sees Home with a side
   assert.match(await page.$eval("[data-no-lessons]", (el) => el.textContent ?? ""), /No lessons yet/);
   assert.equal((await page.$$("[data-home-classroom]")).length, 1);
   // The sidebar on a wide screen and the bar at the bottom of a phone reach the same places.
-  for (const [width, item, hidden] of [[1280, "teacher-nav-item", "[data-teacher-bottom-nav]"], [390, "bottom-nav-item", "[data-teacher-sidebar]"]]) {
+  for (const [width, item, hidden] of [[1280, "nav-item", "[data-bottom-nav]"], [390, "bottom-nav-item", "[data-sidebar]"]]) {
     await page.setViewport({ width, height: 800 });
     assert.deepEqual(await page.$$eval(`[data-${item}]`, (items, name) => items.map((a) => a.getAttribute(`data-${name}`)), item), ["home", "lessons", "files", "classrooms"]);
     assert.equal(await page.$eval(`[data-${item}][aria-current=page]`, (a, name) => a.getAttribute(`data-${name}`), item), "home");

@@ -84,7 +84,7 @@ test("after a rejection the student must wait 10 hours; at three classrooms they
 
 test("the only teacher can be deleted with everything they made, after a clear warning", async () => {
   const { context, page } = await signedInPage(ADMIN);
-  await go(page, "/admin");
+  await go(page, "/admin/accounts");
   await page.click("#admin-teachers-tab");
   const row = `[data-admin-teachers] [data-delete-row="${TEACHER.email}"]`;
   await page.click(row);

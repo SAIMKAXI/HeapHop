@@ -61,7 +61,7 @@ export async function createTeacher(_prev: FormState, form: FormData): Promise<F
       if (result.code === "mfa_required") return { error: "Sign in again with your authenticator code, then retry.", values };
       return { error: TEACHER_BROKEN, values };
     }
-    revalidatePath("/admin");
+    revalidatePath("/admin", "layout");
     return { ok: true, message: `Created the teacher account for ${email.value}. Give the teacher this initial password through a separate secure channel; they must change it before using HeapHop.` };
   } catch (error) {
     console.warn(`[admin] create-teacher: ${(error as Error).name}`);
@@ -140,7 +140,7 @@ async function removeAccount(_prev: FormState, form: FormData, requiredRole: "te
       return { error: "Couldn't delete that account." };
     }
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return {
     ok: true,
     message: receiver
@@ -169,7 +169,7 @@ export async function resetTeacherMfa(_prev: FormState, form: FormData): Promise
   if (codeError) return { error: "Your code didn't work. Codes change every 30 seconds." };
   const { error } = await supabase.rpc("admin_reset_teacher_mfa", { p_teacher: target });
   if (error) return { error: error.code === "42501" ? "Not allowed." : "Couldn't reset two-factor sign-in for that teacher." };
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: `Reset two-factor sign-in for ${teacher.email}. They are signed out and will set up a new authenticator at their next sign-in.` };
 }
 
@@ -191,7 +191,7 @@ async function changeAccountDisabled(_prev: FormState, form: FormData, requiredR
   }
   const { error } = await (await serverSupabase()).rpc("admin_set_disabled", { target, value });
   if (error) return { error: error.code === "42501" ? "Not allowed." : "Couldn't update that account." };
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: value ? "Account disabled." : "Account enabled." };
 }
 export async function setDisabled(_prev: FormState, form: FormData): Promise<FormState> {
@@ -211,7 +211,7 @@ export async function mergeUniversity(_prev: FormState, form: FormData): Promise
   if (!Number.isInteger(target) || target <= 0) return { error: "Pick a university from the list to merge into." };
   const { error } = await (await serverSupabase()).rpc("admin_merge_university", { spelling, target });
   if (error) return { error: error.code === "42501" ? "Not allowed." : "Couldn't merge that name." };
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: `Merged “${spelling}”. Future sign-ups with it are matched too.` };
 }
 
@@ -227,6 +227,6 @@ export async function addUniversity(_prev: FormState, form: FormData): Promise<F
     if (error.code === "23505") return { error: `“${name.value}” is already in the list. Merge into it instead.` };
     return { error: "Couldn't add that university." };
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: `Added “${name.value}” to the list.` };
 }

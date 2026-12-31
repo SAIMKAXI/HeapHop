@@ -98,7 +98,7 @@ export function AppHeader({
         <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
           {onWebsite && showSessionControls && (
             session ? (
-              <ProfileMenu admin={session.admin} student={session.student} />
+              <ProfileMenu student={session.student} />
             ) : (
               <div className="hidden items-center gap-2 lg:flex">
                 <a href="/login" className={loginLink} data-login-link>Log in</a>

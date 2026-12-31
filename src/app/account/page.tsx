@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { requireViewer } from "@/server/session";
+import { adminStats } from "@/server/queries/admin";
+import { navClassrooms } from "@/server/queries/classrooms";
 import { twoFactorStatus } from "@/server/queries/account";
 import { listUniversities } from "@/server/universities";
 import { AccountForms } from "./account-forms";
+import { AccountFrame, type AccountWorkspace } from "./account-frame";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -13,8 +16,12 @@ export default async function AccountPage() {
     twoFactorStatus(viewer),
     listUniversities(),
   ]);
+  const workspace: AccountWorkspace | null = !factorId ? null
+    : viewer.role === "teacher" ? { kind: "teacher", classrooms: await navClassrooms() }
+    : viewer.role === "admin" ? { kind: "admin", toReview: (await adminStats()).to_review.length }
+    : null;
   return (
-    <AccountForms
+    <AccountFrame workspace={workspace}><AccountForms
       email={viewer.email}
       fullName={viewer.fullName}
       countryCode={countryCode}
@@ -27,6 +34,6 @@ export default async function AccountPage() {
       mfaPrompt={staff && !factorId}
       captchaSiteKey={process.env.HCAPTCHA_SITE_KEY}
       continueTo={viewer.role === "admin" ? "/admin" : viewer.role === "teacher" ? "/teacher" : null}
-    />
+    /></AccountFrame>
   );
 }

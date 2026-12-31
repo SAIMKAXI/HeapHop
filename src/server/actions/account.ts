@@ -32,7 +32,7 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
   const saved = typeof data?.university === "string" ? data.university : uni.value;
   const savedCountry = typeof data?.country_code === "string" ? data.country_code : country.value;
   revalidatePath("/account");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: "Profile updated.", values: { ...values, university: saved, countryCode: savedCountry } };
 }
 

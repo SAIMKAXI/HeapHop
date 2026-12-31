@@ -116,3 +116,9 @@ export async function studentClassrooms(): Promise<{
     }),
   };
 }
+
+/** The active classrooms and their waiting requests, for the teacher's menu. */
+export async function navClassrooms() {
+  return (await teacherClassrooms() ?? []).filter((c) => !c.archived_at)
+    .map((c) => ({ id: c.classroom_id, name: c.name, pending: Number(c.pending_count ?? 0) }));
+}

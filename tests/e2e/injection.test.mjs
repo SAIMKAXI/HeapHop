@@ -48,7 +48,7 @@ test("text that looks like SQL is saved and shown exactly as typed, never run", 
   assert.equal(row.university, SQL_UNI);
   assert.equal(state.profiles.filter((p) => p.role === "admin").length, 1, "nobody became admin");
 
-  const admin = await freshPage("/login?next=%2Fadmin");
+  const admin = await freshPage("/login?next=%2Fadmin%2Faccounts");
   await admin.type("#f-email", ADMIN.email);
   await admin.type("#f-password", ADMIN.password);
   await Promise.all([admin.waitForNavigation({ waitUntil: "load" }), admin.click("[data-login-form] button[type=submit]")]);
@@ -70,6 +70,7 @@ test("text that looks like SQL is saved and shown exactly as typed, never run", 
     "each value is shown exactly as plain text"
   );
   assert.equal(fields.hasMarkup, false, "injected values never become HTML elements");
+  await admin.goto(env.origin() + "/admin/universities", { waitUntil: "load" });
   assert.ok(await admin.$(`[data-review-row="${SQL_UNI}"]`), "listed for review as text");
   assert.deepEqual([...admin.errors, ...admin.dialogs], []);
   await admin.close();

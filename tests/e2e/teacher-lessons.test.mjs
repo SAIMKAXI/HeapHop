@@ -320,7 +320,7 @@ test("on a phone, a lesson's text has most of the width and its menus stay on th
     const box = await page.$eval(`${menu} > div`, (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
     assert.ok(box.left >= 0 && box.right <= 375, `${menu} ${JSON.stringify(box)}`);
     // Scrolled to the end, the whole menu is above the bar at the bottom.
-    const [end, bar] = await page.evaluate((m) => { scrollTo(0, document.documentElement.scrollHeight); return [document.querySelector(`${m} > div`).getBoundingClientRect().bottom, document.querySelector("[data-teacher-bottom-nav]").getBoundingClientRect().top]; }, menu);
+    const [end, bar] = await page.evaluate((m) => { scrollTo(0, document.documentElement.scrollHeight); return [document.querySelector(`${m} > div`).getBoundingClientRect().bottom, document.querySelector("[data-bottom-nav]").getBoundingClientRect().top]; }, menu);
     assert.ok(end <= bar, `${menu} ends at ${end}, the bar starts at ${bar}`);
     await page.evaluate(() => scrollTo(0, 0));
     await page.click("h1");
