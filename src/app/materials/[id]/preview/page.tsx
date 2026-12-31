@@ -9,6 +9,7 @@ import { FullScreenArea, OpenInEditor } from "./viewer-parts";
 import { card, secondaryButton } from "@/ui/styles";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "File" };
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PREVIEW_CHARS = 200_000;

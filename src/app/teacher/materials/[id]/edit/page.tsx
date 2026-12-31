@@ -6,6 +6,7 @@ import { isUuid } from "@/server/validate";
 import { MaterialEditForm } from "../../material-edit-form";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Edit file details" };
 
 export default async function EditTeacherMaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireViewer("/teacher");

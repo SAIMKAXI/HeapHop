@@ -5,7 +5,7 @@ import { requireViewer } from "@/server/session";
 import { TeacherNavData } from "@/ui/teacher/teacher-nav-data";
 
 export const metadata: Metadata = {
-  title: "Teacher workspace",
+  title: { default: "Teacher workspace", template: "%s | HeapHop" },
   description: "A private workspace for managing your own HeapHop teaching materials.",
 };
 

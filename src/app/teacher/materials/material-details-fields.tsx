@@ -9,7 +9,7 @@ export function MaterialDetailsFields({ values, errors }: { values?: MaterialEdi
   const problem = (text?: string) => text && <p className="mt-1 text-xs text-danger" role="alert">{text}</p>;
   return <>
     <div>
-      <label htmlFor="material-title" className={label}>Material title</label>
+      <label htmlFor="material-title" className={label}>File title</label>
       <input id="material-title" name="title" className={validatedField} minLength={2} maxLength={120} required placeholder="e.g. Linked Lists Lab Manual"
         defaultValue={values?.title} aria-invalid={Boolean(errors?.title)} />
       {problem(errors?.title)}
@@ -28,7 +28,7 @@ export function MaterialDetailsFields({ values, errors }: { values?: MaterialEdi
         {TEACHER_MATERIAL_TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
       </select>
       {problem(errors?.topicSlug)}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Choose where this lecture belongs. It appears in that module for your enrolled students only after you explicitly share it with your classroom.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Choose where this file belongs. It appears in that module for your enrolled students only after you explicitly share it with your classroom.</p>
     </div>
   </>;
 }

@@ -8,6 +8,7 @@ import { studentClassrooms } from "@/server/queries/classrooms";
 import { StudentClassroomView } from "./student-classroom-view";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Classroom" };
 
 const NOTICES: Record<string, { kind: "ok" | "error"; text: string }> = {
   requested: { kind: "ok", text: "Request sent. You'll see the classroom here once your teacher approves it." },

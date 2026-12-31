@@ -10,6 +10,23 @@ export const iconTile = "flex h-10 w-10 shrink-0 items-center justify-center rou
 /** A panel with the usual padding. */
 export const card = `${panel} p-5 sm:p-6`;
 
+/** A bordered box inside a panel, without padding. */
+export const innerBox = "rounded-xl border-2 border-card-border bg-background/40";
+
+/** The heading of a page people work in. Pages that introduce something use a bigger one (PageFrame). */
+export const pageTitle = "text-3xl font-bold tracking-tight";
+
+/** A place in a side menu; add sideLinkOn for the open one and sideLinkOff for the others. */
+export const sideLink = "flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent";
+export const sideLinkOn = "bg-accent/15 font-semibold text-accent";
+export const sideLinkOff = "text-muted-foreground hover:bg-card-border/40 hover:text-foreground";
+
+/** A row of tabs, and one tab; add tabOn or tabOff. */
+export const tabRow = "flex gap-1 overflow-x-auto border-b border-card-border";
+export const tab = "flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-4";
+export const tabOn = "border-accent text-foreground";
+export const tabOff = "border-transparent text-muted-foreground hover:text-foreground";
+
 /** The main action on a page. */
 export const primaryButton = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90";
 /** Any other action. */

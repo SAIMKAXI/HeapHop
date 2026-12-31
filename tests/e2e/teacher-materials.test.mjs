@@ -192,7 +192,7 @@ test("after a file is deleted in one tab, another open tab drops it without a re
   await page.click(`${row} [data-more-menu] > summary`);
   await page.click(`${row} [data-delete-material-confirm] summary`);
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`${row} [data-delete-material]`)]);
-  assert.match(await page.$eval("[data-banner=ok]", (el) => el.textContent ?? ""), /Material deleted/);
+  assert.match(await page.$eval("[data-banner=ok]", (el) => el.textContent ?? ""), /File deleted/);
 
   await other.bringToFront();
   await other.evaluate(() => window.dispatchEvent(new Event("focus")));

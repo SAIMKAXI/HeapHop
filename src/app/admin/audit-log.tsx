@@ -3,6 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { History, RefreshCw, Search, X } from "lucide-react";
 import { getAuditLogPage } from "@/server/actions/admin-audit";
 import type { AuditEntry } from "@/server/queries/admin";
+import { formatDateTime } from "@/core/local-time";
+import { LocalDateTime } from "@/ui/site/local-time";
+import { card, field, iconButton, iconTile, secondaryButton } from "@/ui/styles";
 
 const ACTIONS: Record<string, string> = {
   "teacher.created": "Created teacher account",
@@ -44,7 +47,7 @@ function detailText(entry: AuditEntry): string {
   const d = entry.details ?? {};
   if (entry.action === "classroom.renamed") return "“" + String(d.from ?? "") + "” → “" + String(d.to ?? "") + "”";
   if (entry.action === "account.role_changed") return String(d.from ?? "") + " → " + String(d.to ?? "");
-  if (entry.action === "classroom.code_rotated") return d.expires_at ? "Expires " + new Date(String(d.expires_at)).toLocaleString() : "No expiry";
+  if (entry.action === "classroom.code_rotated") return d.expires_at ? "Expires " + formatDateTime(String(d.expires_at)) : "No expiry";
   if (entry.action === "classroom.requests_dropped") return String(d.count ?? 0) + " pending";
   if (entry.action === "teacher.content_transferred") return String(d.classrooms ?? 0) + " classrooms, " + String(d.lessons ?? 0) + " lessons";
   return "";
@@ -72,7 +75,7 @@ export function AuditLog() {
       setEntries((current) => append ? current.concat(result.entries) : result.entries);
       setNextBefore(result.nextBefore);
     } catch {
-      if (requestId.current === request) setError("Couldn't load audit logs. Refresh and try again.");
+      if (requestId.current === request) setError("Couldn't load the audit log. Refresh and try again.");
     } finally {
       if (requestId.current === request) setLoading(false);
     }
@@ -137,43 +140,32 @@ export function AuditLog() {
 
   return (
     <>
-      <section className="min-w-0 rounded-xl border border-card-border bg-card p-4 shadow-sm" data-admin-audit>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-              <History size={18} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-semibold">Audit logs</h2>
-            </div>
-          </div>
-          <button type="button" onClick={openLogs} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-card-border px-3 py-2 text-xs font-semibold transition hover:border-accent hover:text-accent">
-            View logs <span aria-hidden="true">→</span>
-          </button>
-        </div>
+      <section className={card + " flex flex-wrap items-center justify-between gap-3"} data-admin-audit>
+        <h2 className="text-lg font-bold">Audit log</h2>
+        <button type="button" onClick={openLogs} className={secondaryButton}>View log</button>
       </section>
 
       {open && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6" data-audit-dialog-root>
-          <button type="button" aria-label="Close audit logs" onClick={closeLogs} className="absolute inset-0 cursor-default bg-black/65 backdrop-blur-sm" />
+          <button type="button" aria-label="Close audit log" onClick={closeLogs} className="absolute inset-0 cursor-default bg-black/65 backdrop-blur-sm" />
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="audit-dialog-title"
             aria-busy={loading}
-            className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-card-border bg-card shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
+            className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border-2 border-card-border bg-card shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
           >
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-card-border px-4 py-4 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                <span className={iconTile}>
                   <History size={20} aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 id="audit-dialog-title" className="text-lg font-semibold">Audit logs</h2>
-                  <p className="text-xs text-muted-foreground">Newest entries first · Admin only</p>
+                  <h2 id="audit-dialog-title" className="text-lg font-bold">Audit log</h2>
+                  <p className="text-xs text-muted-foreground">Newest first</p>
                 </div>
               </div>
-              <button type="button" autoFocus onClick={closeLogs} aria-label="Close audit logs" title="Close" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-card-border text-muted-foreground transition hover:border-accent hover:text-foreground">
+              <button type="button" autoFocus onClick={closeLogs} aria-label="Close audit log" title="Close" className={iconButton}>
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
@@ -187,22 +179,22 @@ export function AuditLog() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Filter loaded entries…"
                   aria-label="Filter loaded audit entries"
-                  className="min-h-10 w-full rounded-full border border-card-border bg-background py-2 pl-9 pr-4 text-sm outline-none focus:border-accent"
+                  className={field + " pl-9"}
                 />
               </label>
-              <button type="button" onClick={refreshLogs} disabled={loading} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-card-border px-3 text-xs font-semibold hover:border-accent disabled:opacity-50">
+              <button type="button" onClick={refreshLogs} disabled={loading} className={secondaryButton + " gap-2 disabled:opacity-50"}>
                 <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" /> Refresh
               </button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto px-4 sm:px-6">
               {error && <p role="alert" className="my-4 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-              {loading && entries.length === 0 && !error && <p className="py-12 text-center text-sm text-muted-foreground">Loading audit logs…</p>}
+              {loading && entries.length === 0 && !error && <p className="py-12 text-center text-sm text-muted-foreground">Loading the audit log…</p>}
               {!loading && !error && entries.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No recorded actions yet.</p>}
               {entries.length > 0 && (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-left text-sm">
-                    <thead className="sticky top-0 z-10 bg-card text-xs uppercase tracking-wide text-muted-foreground">
+                    <thead className="sticky top-0 z-10 bg-card text-xs text-muted-foreground">
                       <tr className="border-b border-card-border">
                         <th className="py-3 pr-4 font-semibold">When</th>
                         <th className="pr-4 font-semibold">Who</th>
@@ -214,7 +206,7 @@ export function AuditLog() {
                     <tbody>
                       {filteredEntries.map((entry) => (
                         <tr key={entry.id} className="border-b border-card-border last:border-0" data-audit-row={entry.action}>
-                          <td className="whitespace-nowrap py-3 pr-4 text-xs text-muted-foreground">{new Date(entry.occurred_at).toLocaleString()}</td>
+                          <td className="whitespace-nowrap py-3 pr-4 text-xs text-muted-foreground"><LocalDateTime iso={entry.occurred_at} /></td>
                           <td className="max-w-48 break-all py-3 pr-4">
                             {entry.actor_name ?? (entry.actor_role === "system" ? "System" : entry.actor_email ?? "Deleted account")}
                             {entry.actor_role && entry.actor_role !== "system" && <span className="ml-1.5 text-xs text-muted-foreground">({entry.actor_role})</span>}
@@ -234,7 +226,7 @@ export function AuditLog() {
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-card-border px-4 py-3 sm:px-6">
               <p className="text-xs text-muted-foreground">Showing {entries.length} loaded {entries.length === 1 ? "entry" : "entries"}</p>
               {nextBefore && (
-                <button type="button" onClick={loadOlder} disabled={loading} className="inline-flex min-h-10 items-center justify-center rounded-full border border-card-border px-4 py-2 text-xs font-semibold hover:border-accent disabled:opacity-50">
+                <button type="button" onClick={loadOlder} disabled={loading} className={secondaryButton + " disabled:opacity-50"}>
                   {loading ? "Loading…" : "Load older entries"}
                 </button>
               )}

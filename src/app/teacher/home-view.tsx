@@ -3,10 +3,10 @@ import { ArrowRight, PencilLine, Plus, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import type { ClassroomSummary, WaitingStudent } from "@/core/classrooms";
 import type { TeacherLessonSummary } from "@/core/teacher-lessons";
+import { Initials } from "@/ui/site/initials";
 import { LocalDate } from "@/ui/site/local-time";
-import { card, iconTile, lift, panel, secondaryButton, smallButton, textLink } from "@/ui/styles";
+import { card, iconTile, lift, pageTitle, panel, secondaryButton, smallButton, textLink } from "@/ui/styles";
 import { DecideRequest } from "./classroom/decide-request";
-import { Initials } from "./initials";
 
 /** Home shows this many requests; the rest are in their classrooms. */
 const MAX_WAITING = 8;
@@ -25,7 +25,7 @@ export function TeacherHomeView({ fullName, recent, classrooms, shares, waiting 
   const more = waiting.length - MAX_WAITING;
   return <>
     <header className="mb-6">
-      <h1 className="text-3xl font-bold tracking-tight">Welcome, {firstName}</h1>
+      <h1 className={pageTitle}>Welcome, {firstName}</h1>
       <p className="mt-2 text-sm text-muted-foreground" data-waiting-summary>
         {waiting.length ? `${plural(waiting.length, "student")} ${waiting.length === 1 ? "is" : "are"} waiting to join.` : "No one is waiting to join."}
       </p>

@@ -168,14 +168,14 @@ test("the admin resets a teacher's two-factor sign-in after confirming their own
   const p = await page(admin);
   await go(p, "/admin");
   await p.click("#admin-teachers-tab");
-  const row = `[data-mfa-reset-row="${LOST_TEACHER.email}"]`;
-  await p.click(`${row} summary`);
-  await p.type(`${row} input[name=adminCode]`, "000000");
-  await p.click(`${row} button[type=submit]`);
+  const reset = async (code) => {
+    await p.click(`[data-mfa-reset-row="${LOST_TEACHER.email}"]`);
+    await p.type("[data-dialog='reset-mfa'] input[name=adminCode]", code);
+    await p.click("[data-dialog='reset-mfa'] button[type=submit]");
+  };
+  await reset("000000");
   await p.waitForSelector("[data-mfa-reset-banner] [data-banner=error]");
-  await p.$eval(`${row} input[name=adminCode]`, (el) => { el.value = ""; });
-  await p.type(`${row} input[name=adminCode]`, totp(SECRET));
-  await p.click(`${row} button[type=submit]`);
+  await reset(totp(SECRET));
   await p.waitForSelector("[data-mfa-reset-banner] [data-banner=ok]");
   assert.match(await textOf(p, "[data-mfa-reset-banner]"), /lost\.teacher@heaphop\.test/);
   await admin.close();

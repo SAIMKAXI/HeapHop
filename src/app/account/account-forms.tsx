@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState, useTransition, useRef, type ReactNode } from "react";
+import { useActionState, useCallback, useState, useTransition, type ReactNode } from "react";
 import {
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Copy,
   GraduationCap,
@@ -12,7 +13,6 @@ import {
   Pencil,
   ShieldCheck,
   UserRound,
-  X,
 } from "lucide-react";
 import type { FormState } from "@/server/actions/auth";
 import {
@@ -26,6 +26,8 @@ import {
   type RecoveryCodesState,
 } from "@/server/actions/account";
 import { AppHeader } from "@/ui/site/app-header";
+import { Dialog } from "@/ui/site/dialog";
+import { Initials } from "@/ui/site/initials";
 import { Banner, Field, Submit } from "@/ui/auth/form-bits";
 import { Captcha } from "@/ui/auth/captcha";
 import { submitKeepingFields } from "@/ui/auth/keep-fields";
@@ -35,62 +37,14 @@ import { LIMITS } from "@/server/validate";
 import { COUNTRIES } from "@/shared/countries";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
-import { primaryButton, secondaryButton } from "@/ui/styles";
+import { card, dangerButton, iconTile, innerBox, pageTitle, panel, primaryButton, secondaryButton, sideLink, sideLinkOff, sideLinkOn, smallButton } from "@/ui/styles";
 
 type SettingsTab = "profile" | "security";
 
-function Dialog({ title, description, onClose, children, testId }: {
-  title: string;
-  description?: string;
-  onClose: () => void;
-  children: ReactNode;
-  testId?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      data-dialog-backdrop
-    >
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="account-dialog-title"
-        tabIndex={-1}
-        className="my-auto w-full max-w-md rounded-2xl border border-card-border bg-card p-5 shadow-2xl outline-none sm:p-6"
-        data-dialog={testId}
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id="account-dialog-title" className="text-lg font-bold tracking-tight">{title}</h2>
-            {description && <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close dialog"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-card-border text-muted-foreground transition-colors hover:border-accent hover:text-foreground">
-            <X size={16} aria-hidden />
-          </button>
-        </div>
-        <div className="mt-5">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 function Detail({ icon, label, value, hint }: { icon: ReactNode; label: string; value: string; hint?: string }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-card-border bg-background/50 p-4">
-      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">{icon}</span>
+    <div className={`${innerBox} flex min-w-0 items-start gap-3 p-4`}>
+      <span className={iconTile}>{icon}</span>
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
         <p className="mt-1 break-words text-sm font-semibold text-foreground" data-profile-value={label.toLowerCase().replaceAll(" ", "-")}>{value || "Not set"}</p>
@@ -192,8 +146,7 @@ export function AccountForms({
     createCodesTransition(async () => setFreshCodes(await createRecoveryCodes()));
   };
   const navClass = (active: boolean) =>
-    "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-    (active ? "bg-accent/12 text-foreground ring-1 ring-inset ring-accent/25" : "text-muted-foreground hover:bg-card-border/40 hover:text-foreground");
+    `${sideLink} w-full ${active ? sideLinkOn : sideLinkOff}`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -201,12 +154,11 @@ export function AccountForms({
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Account</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Settings</h1>
+            <h1 className={pageTitle}>Settings</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Manage your profile and keep your HeapHop account secure.</p>
           </div>
           <a href={continueTo ?? "/learn"} className={secondaryButton + " gap-2"}>
-            Back to HeapHop <ChevronRight size={15} aria-hidden />
+            <ChevronLeft size={15} aria-hidden /> Back to HeapHop
           </a>
         </div>
 
@@ -217,7 +169,7 @@ export function AccountForms({
         )}
 
         <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Account settings" className="grid h-fit grid-cols-2 gap-1 rounded-2xl border border-card-border bg-card p-2 lg:block">
+          <nav aria-label="Account settings" className={`${panel} grid h-fit grid-cols-2 gap-1 p-2 lg:grid-cols-1`}>
             <button type="button" onClick={() => setTab("profile")} className={navClass(tab === "profile")}
               aria-current={tab === "profile" ? "page" : undefined} data-settings-tab="profile">
               <UserRound size={17} aria-hidden /> Profile
@@ -231,7 +183,7 @@ export function AccountForms({
           <div className="min-w-0">
             {tab === "profile" ? (
               <div className="space-y-5">
-                <section data-account-profile className="rounded-2xl border border-card-border bg-card p-5 sm:p-6">
+                <section data-account-profile className={card}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <h2 className="text-lg font-bold">Profile</h2>
@@ -250,9 +202,7 @@ export function AccountForms({
                   {!editingProfile ? (
                     <div className="mt-5">
                       <div className="mb-5 flex items-center gap-3">
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-lg font-bold text-accent" aria-hidden>
-                          {(savedName.trim()[0] ?? "H").toUpperCase()}
-                        </div>
+                        <Initials name={savedName} />
                         <div className="min-w-0">
                           <p className="truncate font-semibold">{savedName}</p>
                           <p className="truncate text-sm text-muted-foreground">{email}</p>
@@ -292,9 +242,9 @@ export function AccountForms({
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-card-border bg-card p-5 sm:p-6" data-account-email>
+                <section className={card} data-account-email>
                   <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><Mail size={18} aria-hidden /></span>
+                    <span className={iconTile}><Mail size={18} aria-hidden /></span>
                     <div className="min-w-0">
                       <h2 className="font-semibold">Sign-in email</h2>
                       <p className="mt-1 break-all text-sm font-medium">{email}</p>
@@ -310,10 +260,10 @@ export function AccountForms({
                   <p className="mt-1 text-sm text-muted-foreground">Manage how you sign in and protect your account.</p>
                 </div>
 
-                <section data-account-password className="rounded-2xl border border-card-border bg-card p-5 sm:p-6">
+                <section data-account-password className={card}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><KeyRound size={18} aria-hidden /></span>
+                      <span className={iconTile}><KeyRound size={18} aria-hidden /></span>
                       <div className="min-w-0">
                         <h3 className="font-semibold">Password</h3>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will need to sign in again when their current sessions expire.</p>
@@ -326,10 +276,10 @@ export function AccountForms({
                   {passwordChanged && <div className="mt-4" data-password-changed><Banner kind="ok">{passwordChangeMessage}</Banner></div>}
                 </section>
 
-                <section data-account-mfa className="rounded-2xl border border-card-border bg-card p-5 sm:p-6">
+                <section data-account-mfa className={card}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><ShieldCheck size={18} aria-hidden /></span>
+                      <span className={iconTile}><ShieldCheck size={18} aria-hidden /></span>
                       <div className="min-w-0">
                         <h3 className="font-semibold">Two-factor authentication</h3>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Add a second step to sign-in with a code from your authenticator app.</p>
@@ -355,7 +305,7 @@ export function AccountForms({
                       )}
 
                       {admin && (
-                        <div className="mt-5 rounded-xl border border-card-border p-4" data-recovery-codes>
+                        <div className={`${innerBox} mt-5 p-4`} data-recovery-codes>
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <h4 className="text-sm font-semibold">Recovery codes</h4>
@@ -382,7 +332,7 @@ export function AccountForms({
                                 {shownCodes.map((code) => <li key={code}>{code}</li>)}
                               </ol>
                               <button type="button" onClick={() => void navigator.clipboard?.writeText(shownCodes.join("\n"))}
-                                className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-full border border-card-border px-3 text-xs font-semibold hover:border-accent">
+                                className={`${smallButton} mt-3 gap-2`}>
                                 <Copy size={13} aria-hidden /> Copy codes
                               </button>
                             </div>
@@ -392,7 +342,7 @@ export function AccountForms({
 
                       {!mfaRequired && activeFactorId && (
                         <button type="button" onClick={() => setDisableMfaDialog(true)}
-                          className="mt-4 min-h-10 rounded-full border border-danger/40 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger"
+                          className={`${dangerButton} mt-4`}
                           data-mfa-disable>
                           Turn off two-factor authentication
                         </button>

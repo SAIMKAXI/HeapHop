@@ -73,7 +73,7 @@ test("teacher material metadata is normalised and bounded", () => {
   assert.equal(result.values.title, "Week 4 Notes");
   assert.ok(result.errors.description);
   assert.equal(result.input, undefined);
-  assert.match(check("notes.cpp", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a material title/);
+  assert.match(check("notes.cpp", new TextEncoder().encode("hello"), { title: "x" }).errors.title ?? "", /Enter a file title/);
 });
 
 test("teacher material file size is capped at ten MiB and must match the byte content", () => {

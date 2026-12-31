@@ -5,6 +5,7 @@ import { isUuid } from "@/server/validate";
 import { TeacherLessonPreview } from "../../teacher-lesson-preview";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Lesson preview" };
 
 export default async function PreviewTeacherLessonPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireViewer("/teacher");

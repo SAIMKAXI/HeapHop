@@ -4,6 +4,7 @@ import { requireViewer } from "@/server/session";
 import { TeacherMaterialForm } from "../teacher-material-form";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Upload a file" };
 
 export default async function NewTeacherMaterialPage() {
   const viewer = await requireViewer("/teacher/materials/new");

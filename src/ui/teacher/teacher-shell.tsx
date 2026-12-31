@@ -9,7 +9,7 @@ import { NAV_LINKS } from "@/ui/site/links";
 import { Logo } from "@/ui/site/logo";
 import { Popover } from "@/ui/site/popover";
 import { ProfileMenu } from "@/ui/site/profile-menu";
-import { floatingBox, menuItem, primaryButton } from "@/ui/styles";
+import { floatingBox, menuItem, primaryButton, sideLink, sideLinkOff as quiet, sideLinkOn as chosen } from "@/ui/styles";
 import { ThemeToggle } from "@/ui/theme-toggle";
 import { cn } from "@/ui/utils";
 import { useNavClassrooms } from "./teacher-nav-data";
@@ -29,9 +29,6 @@ const CREATE = [
 ];
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-accent";
-const sideLink = `flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors ${focusRing}`;
-const quiet = "text-muted-foreground hover:bg-card-border/40 hover:text-foreground";
-const chosen = "bg-accent/15 font-semibold text-accent";
 
 function Waiting({ count, className, ...rest }: { count: number } & ComponentProps<"span">) {
   if (!count) return null;

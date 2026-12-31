@@ -9,7 +9,7 @@ import type { TraceModel } from "@/core/trace";
 import { createTeacherLesson, updateTeacherLesson } from "@/server/actions/teacher-lessons";
 import { Banner } from "@/ui/auth/form-bits";
 import { useUnsavedWarning } from "@/ui/site/use-unsaved-warning";
-import { primaryButton, secondaryButton } from "@/ui/styles";
+import { pageTitle, primaryButton, secondaryButton } from "@/ui/styles";
 import { TeacherShell } from "@/ui/teacher/teacher-shell";
 import { CheckpointPanel } from "./checkpoint-panel";
 import { LessonCode } from "./lesson-code";
@@ -113,7 +113,7 @@ export function TeacherLessonForm({ lesson, sharedWith = [] }: { lesson?: Teache
       </div>
 
       <header className="mb-5">
-        <h1 className="break-words text-3xl font-bold tracking-tight">{details.title.trim() || (lesson ? "Untitled lesson" : "New lesson")}</h1>
+        <h1 className={`${pageTitle} break-words`}>{details.title.trim() || (lesson ? "Untitled lesson" : "New lesson")}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground" data-lesson-audience>
           {shared ? <>Students in <span className="font-semibold text-foreground">{sharedWith.join(", ")}</span> can open this lesson. They see your changes as soon as you save.</>
             : "Private to you until you share it with a classroom."}
