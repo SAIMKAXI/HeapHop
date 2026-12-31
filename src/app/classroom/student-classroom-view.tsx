@@ -3,11 +3,11 @@ import { AppHeader } from "@/ui/site/app-header";
 import { Banner } from "@/ui/auth/form-bits";
 import { LocalDate, LocalDateTime } from "@/ui/site/local-time";
 import { SubmitButton } from "@/ui/site/submit-button";
+import { JoinForm } from "./join-form";
 import { MAX_JOIN_REQUESTS, type PendingRequest, type RejectedRequest, type StudentClassroom, type StudentLesson, type StudentMaterial } from "@/core/classrooms";
-import { cancelJoinRequest, joinTeacherClassroom, leaveClassroom } from "@/server/actions/teacher-classroom";
-import { card, confirmDangerButton, dangerButton, field, pageTitle, primaryButton, smallButton } from "@/ui/styles";
-
-const codeField = `${field} font-mono uppercase tracking-widest`;
+import { cancelJoinRequest, leaveClassroom } from "@/server/actions/teacher-classroom";
+import { Popover } from "@/ui/site/popover";
+import { card, confirmDangerButton, dangerButton, pageTitle, primaryButton, smallButton } from "@/ui/styles";
 
 export function StudentClassroomView({ classrooms, pending, rejected, lessons, materials, notice, joinCode }: {
   classrooms: StudentClassroom[]; pending: PendingRequest[]; rejected: RejectedRequest[]; lessons: StudentLesson[]; materials: StudentMaterial[];
@@ -15,47 +15,28 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
   /** From a join link: already typed into the form, but sent only by the student. */
   joinCode?: string;
 }) {
+  const enrolled = classrooms.length > 0;
   return <div className="flex min-h-dvh flex-col bg-background" data-student-classroom>
     <AppHeader current="classroom" />
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
-      <header className="mb-6">
-        <h1 className={pageTitle}>Classroom</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Enter a join code from your teacher to request a place. Your teacher approves each request, and only lessons and files they share with your classroom appear here.</p></header>
+      <header className="relative z-20 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className={pageTitle}>Classroom</h1>
+          {enrolled && <Popover className="sm:relative" open={Boolean(joinCode)} data-join-classroom>
+            <summary className={`${primaryButton} cursor-pointer list-none`}>Join a classroom</summary>
+            <div className="absolute inset-x-0 top-full mt-2 rounded-2xl border-2 border-card-border bg-card p-4 shadow-lg sm:left-auto sm:w-[26rem]">
+              <JoinForm joinCode={joinCode} />
+            </div>
+          </Popover>}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">{enrolled
+          ? "Lessons and files your teachers share with your classrooms appear here."
+          : "Enter a join code from your teacher to request a place. Your teacher approves each request, and only lessons and files they share with your classroom appear here."}</p></header>
       {notice && <Banner kind={notice.kind}>{notice.text}</Banner>}
 
-      <section className={card}>
+      {!enrolled && <section className={card}>
         <h2 className="font-bold">Join a classroom</h2>
-        {joinCode && <p className="mt-2 text-sm text-muted-foreground" data-join-link-hint>Your teacher&apos;s code is filled in. Press Request to join to ask for a place.</p>}
-        <form action={joinTeacherClassroom} className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <label className="sr-only" htmlFor="classroom-join-code">Teacher join code</label>
-          {/* A pasted code often brings spaces along: they are accepted here and removed on the server. */}
-          <input id="classroom-join-code" className={codeField} name="joinCode" required maxLength={60} pattern="\s*([A-Fa-f0-9]\s*){10}" title="The 10 letters and numbers your teacher gave you" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="10-character join code" defaultValue={joinCode} />
-          <SubmitButton className={`${primaryButton} shrink-0 whitespace-nowrap`} pendingLabel="Sending…">Request to join</SubmitButton>
-        </form>
-      </section>
-
-      {pending.length > 0 && <section className={card + " mt-5"} data-pending-requests>
-        <h2 className="font-bold">Waiting for approval</h2>
-        <ul className="mt-3 divide-y divide-card-border">{pending.map((r) =>
-          <li key={r.classroom_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-pending-request={r.classroom_id}>
-            <div><p className="font-semibold">{r.classroom_name}</p>
-              <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Requested <LocalDate iso={r.requested_at} /></p></div>
-            <form action={cancelJoinRequest}><input type="hidden" name="classroomId" value={r.classroom_id} />
-              <SubmitButton className={smallButton} data-cancel-request>Cancel request</SubmitButton></form>
-          </li>)}</ul>
-      </section>}
-
-      {rejected.length > 0 && <section className={card + " mt-5"} data-rejected-requests>
-        <h2 className="font-bold">Not approved</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Your teacher turned down these requests. If you think it was a mistake, talk to them before asking again.</p>
-        <ul className="mt-3 divide-y divide-card-border">{rejected.map((r) =>
-          <li key={r.classroom_id} className="py-3" data-rejected-request={r.classroom_id}>
-            <p className="font-semibold">{r.classroom_name}</p>
-            <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Turned down <LocalDate iso={r.rejected_at} /></p>
-            <p className="mt-1 text-sm">{r.requests_left <= 0 ? `You've used all ${MAX_JOIN_REQUESTS} requests for this classroom.`
-              : r.retry_after ? <>You can ask again after <LocalDateTime iso={r.retry_after} />.</>
-              : "You can ask again now with the join code."}</p>
-          </li>)}</ul>
+        <JoinForm joinCode={joinCode} />
       </section>}
 
       {classrooms.map((classroom) => {
@@ -96,6 +77,30 @@ export function StudentClassroomView({ classrooms, pending, rejected, lessons, m
           </details>
         </section>;
       })}
+
+      {pending.length > 0 && <section className={card + " mt-5"} data-pending-requests>
+        <h2 className="font-bold">Waiting for approval</h2>
+        <ul className="mt-3 divide-y divide-card-border">{pending.map((r) =>
+          <li key={r.classroom_id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-pending-request={r.classroom_id}>
+            <div><p className="font-semibold">{r.classroom_name}</p>
+              <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Requested <LocalDate iso={r.requested_at} /></p></div>
+            <form action={cancelJoinRequest}><input type="hidden" name="classroomId" value={r.classroom_id} />
+              <SubmitButton className={smallButton} data-cancel-request>Cancel request</SubmitButton></form>
+          </li>)}</ul>
+      </section>}
+
+      {rejected.length > 0 && <section className={card + " mt-5"} data-rejected-requests>
+        <h2 className="font-bold">Not approved</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Your teacher turned down these requests. If you think it was a mistake, talk to them before asking again.</p>
+        <ul className="mt-3 divide-y divide-card-border">{rejected.map((r) =>
+          <li key={r.classroom_id} className="py-3" data-rejected-request={r.classroom_id}>
+            <p className="font-semibold">{r.classroom_name}</p>
+            <p className="text-xs text-muted-foreground">{r.teacher_name} · {r.teacher_university} · Turned down <LocalDate iso={r.rejected_at} /></p>
+            <p className="mt-1 text-sm">{r.requests_left <= 0 ? `You've used all ${MAX_JOIN_REQUESTS} requests for this classroom.`
+              : r.retry_after ? <>You can ask again after <LocalDateTime iso={r.retry_after} />.</>
+              : "You can ask again now with the join code."}</p>
+          </li>)}</ul>
+      </section>}
     </main>
   </div>;
 }

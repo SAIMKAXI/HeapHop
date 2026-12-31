@@ -86,14 +86,14 @@ test("the join link fills in the code after login, and the teacher approves a cl
       assert.equal(await page.$("[data-pending-requests]"), null);
     }
     assert.equal(await page.$eval("#classroom-join-code", (el) => el.value), code);
-    await page.click("[data-student-classroom] form button[type=submit]");
+    await page.click("[data-join-form] button[type=submit]");
     await page.waitForSelector("[data-pending-requests]", { timeout: 15000 });
     await context.close();
     if (i % 5 === 4) await env.supabase().resetLimits();
   }
 
   // The number waiting shows on every teacher page.
-  for (const path of ["/teacher", "/teacher/lessons", "/teacher/materials", "/teacher/classroom", "/teacher/lessons/new", "/teacher/materials/new", url]) {
+  for (const path of ["/teacher", "/teacher/lessons", "/teacher/materials", "/teacher/classroom", "/teacher/classroom/new", "/teacher/lessons/new", "/teacher/materials/new", url]) {
     await go(teacher.page, path);
     assert.match(await text(teacher.page, "[data-nav-pending]"), /^14/, path);
   }
