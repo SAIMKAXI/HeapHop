@@ -41,7 +41,7 @@ test("after login a teacher lands on the workspace and a student on Learn; both 
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(`nav[aria-label='Site menu'] a[href='${href}']`)]);
     assert.equal(new URL(page.url()).pathname, href);
     await page.setViewport({ width: 1280, height: 800 });
-    assert.equal(await text(page, who === TEACHER ? "[data-teacher-nav-item][aria-current=page]" : "nav[aria-label='Site'] [aria-current=page]"), label);
+    assert.equal(await text(page, who === TEACHER ? "[data-nav-item][aria-current=page]" : "nav[aria-label='Site'] [aria-current=page]"), label);
     await context.close();
   }
   // A page that was asked for still wins.

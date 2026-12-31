@@ -1,4 +1,4 @@
-// What the Admin page shows. Audit rows are intentionally fetched separately, on demand.
+// What the admin pages show. Audit rows are fetched by actions/admin-audit.ts.
 // The RPCs and RLS policies independently require an active administrator.
 import { serverSupabase } from "../supabase";
 
@@ -30,16 +30,16 @@ export interface AuditEntry {
 const NO_STATS: AdminStats = { users: 0, disabled: 0, last_7_days: 0, signups_by_day: [], by_university: [], by_role: [], to_review: [] };
 export const AUDIT_PAGE = 100;
 
-/** Accounts and sign-up figures only. Audit history is deliberately excluded from page load. */
-export async function adminOverview() {
-  const supabase = await serverSupabase();
-  const [{ data: profiles }, { data: stats }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, university, role, disabled, created_at").order("created_at", { ascending: false }).limit(500),
-    supabase.rpc("admin_stats"),
-  ]);
-  const s = (stats ?? NO_STATS) as AdminStats;
-  return {
-    accounts: (profiles ?? []) as AdminUser[],
-    stats: { ...s, to_review: s.to_review ?? [], by_role: s.by_role ?? [] },
-  };
+/** Every account, newest first. */
+export async function adminAccounts() {
+  const { data } = await (await serverSupabase()).from("profiles")
+    .select("id, full_name, email, university, role, disabled, created_at").order("created_at", { ascending: false }).limit(500);
+  return (data ?? []) as AdminUser[];
+}
+
+/** The sign-up figures, and the university names waiting for review (the menu counts them on every admin page). */
+export async function adminStats(): Promise<AdminStats> {
+  const { data } = await (await serverSupabase()).rpc("admin_stats");
+  const stats = (data ?? NO_STATS) as AdminStats;
+  return { ...stats, to_review: stats.to_review ?? [], by_role: stats.by_role ?? [] };
 }

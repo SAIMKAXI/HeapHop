@@ -3,7 +3,6 @@
 import { useActionState, useCallback, useState, useTransition, type ReactNode } from "react";
 import {
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Copy,
   GraduationCap,
@@ -25,7 +24,6 @@ import {
   type MfaSetup,
   type RecoveryCodesState,
 } from "@/server/actions/account";
-import { AppHeader } from "@/ui/site/app-header";
 import { Dialog } from "@/ui/site/dialog";
 import { Initials } from "@/ui/site/initials";
 import { Banner, Field, Submit } from "@/ui/auth/form-bits";
@@ -37,7 +35,7 @@ import { LIMITS } from "@/server/validate";
 import { COUNTRIES } from "@/shared/countries";
 import { UniversityPicker } from "@/ui/auth/university-picker";
 import type { University } from "@/ui/auth/university-search";
-import { card, dangerButton, iconTile, innerBox, pageTitle, panel, primaryButton, secondaryButton, sideLink, sideLinkOff, sideLinkOn, smallButton } from "@/ui/styles";
+import { card, dangerButton, iconTile, innerBox, pageTitle, primaryButton, secondaryButton, smallButton, tab as tabStyle, tabOff, tabOn, tabRow } from "@/ui/styles";
 
 type SettingsTab = "profile" | "security";
 
@@ -146,241 +144,235 @@ export function AccountForms({
     createCodesTransition(async () => setFreshCodes(await createRecoveryCodes()));
   };
   const navClass = (active: boolean) =>
-    `${sideLink} w-full ${active ? sideLinkOn : sideLinkOff}`;
+    `${tabStyle} ${active ? tabOn : tabOff}`;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <AppHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className={pageTitle}>Settings</h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Manage your profile and keep your HeapHop account secure.</p>
-          </div>
-          <a href={continueTo ?? "/learn"} className={secondaryButton + " gap-2"}>
-            <ChevronLeft size={15} aria-hidden /> Back to HeapHop
-          </a>
+    <>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className={pageTitle}>Settings</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Manage your profile and keep your HeapHop account secure.</p>
         </div>
+      </div>
 
-        {mfaPrompt && !mfaOn && tab === "security" && (
-          <div className="mb-5" data-mfa-required>
-            <Banner kind="error">Your account must use two-factor authentication. Set up an authenticator app before opening your staff workspace.</Banner>
-          </div>
-        )}
+      {mfaPrompt && !mfaOn && tab === "security" && (
+        <div className="mb-5" data-mfa-required>
+          <Banner kind="error">Your account must use two-factor authentication. Set up an authenticator app before opening your staff workspace.</Banner>
+        </div>
+      )}
 
-        <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Account settings" className={`${panel} grid h-fit grid-cols-2 gap-1 p-2 lg:grid-cols-1`}>
-            <button type="button" onClick={() => setTab("profile")} className={navClass(tab === "profile")}
-              aria-current={tab === "profile" ? "page" : undefined} data-settings-tab="profile">
-              <UserRound size={17} aria-hidden /> Profile
-            </button>
-            <button type="button" onClick={() => setTab("security")} className={navClass(tab === "security")}
-              aria-current={tab === "security" ? "page" : undefined} data-settings-tab="security">
-              <ShieldCheck size={17} aria-hidden /> Security
-            </button>
-          </nav>
+      <div>
+        <nav aria-label="Account settings" className={`${tabRow} mb-4`}>
+          <button type="button" onClick={() => setTab("profile")} className={navClass(tab === "profile")}
+            aria-current={tab === "profile" ? "page" : undefined} data-settings-tab="profile">
+            <UserRound size={17} aria-hidden /> Profile
+          </button>
+          <button type="button" onClick={() => setTab("security")} className={navClass(tab === "security")}
+            aria-current={tab === "security" ? "page" : undefined} data-settings-tab="security">
+            <ShieldCheck size={17} aria-hidden /> Security
+          </button>
+        </nav>
 
-          <div className="min-w-0">
-            {tab === "profile" ? (
-              <div className="space-y-5">
-                <section data-account-profile className={card}>
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-lg font-bold">Profile</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">The details associated with your HeapHop account.</p>
-                    </div>
-                    {!editingProfile && (
-                      <button type="button" onClick={beginProfileEdit} className={secondaryButton + " gap-2"} data-edit-profile>
-                        <Pencil size={15} aria-hidden /> Edit profile
-                      </button>
-                    )}
+        <div className="min-w-0">
+          {tab === "profile" ? (
+            <div className="space-y-5">
+              <section data-account-profile className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold">Profile</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">The details associated with your HeapHop account.</p>
                   </div>
-
-                  {profile.error && !editingProfile && <div className="mt-4"><Banner kind="error">{profile.error}</Banner></div>}
-                  {profile.ok && !editingProfile && <div className="mt-4"><Banner kind="ok">Your profile has been updated.</Banner></div>}
-
-                  {!editingProfile ? (
-                    <div className="mt-5">
-                      <div className="mb-5 flex items-center gap-3">
-                        <Initials name={savedName} />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold">{savedName}</p>
-                          <p className="truncate text-sm text-muted-foreground">{email}</p>
-                        </div>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Detail icon={<Globe2 size={17} />} label="Country" value={countryName}
-                          hint={savedCountry ? "Your institution's country." : "Add your country to complete your profile."} />
-                        <Detail icon={<GraduationCap size={17} />} label="University or college" value={savedUniversity} />
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={submitKeepingFields(saveProfile)} noValidate className="mt-5 border-t border-card-border pt-5" data-profile-edit-form>
-                      <Field label="Full name" name="fullName" autoComplete="name" maxLength={LIMITS.name[1]}
-                        defaultValue={savedName} error={profile.fields?.fullName} />
-                      <CountryPicker value={draftCountry} onChange={setDraftCountry} error={profile.fields?.countryCode} />
-                      <UniversityPicker
-                        universities={draftCountry === "PK" ? universities : []}
-                        countryCode={draftCountry}
-                        label="University or college"
-                        name="university"
-                        maxLength={LIMITS.university[1]}
-                        defaultValue={savedUniversity}
-                        error={profile.fields?.university}
-                        searchHint={draftCountry && draftCountry !== "PK"
-                          ? "Search the global university directory, or enter your institution manually if it is not listed."
-                          : undefined}
-                      />
-                      {profile.error && <Banner kind="error">{profile.error}</Banner>}
-                      <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-                        <button type="button" onClick={() => setEditingProfile(false)} disabled={savingProfile}
-                          className={secondaryButton}>Cancel</button>
-                        <button type="submit" disabled={savingProfile}
-                          className={primaryButton}>{savingProfile ? "Saving…" : "Save changes"}</button>
-                      </div>
-                    </form>
+                  {!editingProfile && (
+                    <button type="button" onClick={beginProfileEdit} className={secondaryButton + " gap-2"} data-edit-profile>
+                      <Pencil size={15} aria-hidden /> Edit profile
+                    </button>
                   )}
-                </section>
-
-                <section className={card} data-account-email>
-                  <div className="flex items-start gap-3">
-                    <span className={iconTile}><Mail size={18} aria-hidden /></span>
-                    <div className="min-w-0">
-                      <h2 className="font-semibold">Sign-in email</h2>
-                      <p className="mt-1 break-all text-sm font-medium">{email}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">This address is used to sign in and receive account-related messages.</p>
-                    </div>
-                  </div>
-                </section>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <div>
-                  <h2 className="text-lg font-bold">Security</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Manage how you sign in and protect your account.</p>
                 </div>
 
-                <section data-account-password className={card}>
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className={iconTile}><KeyRound size={18} aria-hidden /></span>
+                {profile.error && !editingProfile && <div className="mt-4"><Banner kind="error">{profile.error}</Banner></div>}
+                {profile.ok && !editingProfile && <div className="mt-4"><Banner kind="ok">Your profile has been updated.</Banner></div>}
+
+                {!editingProfile ? (
+                  <div className="mt-5">
+                    <div className="mb-5 flex items-center gap-3">
+                      <Initials name={savedName} />
                       <div className="min-w-0">
-                        <h3 className="font-semibold">Password</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will need to sign in again when their current sessions expire.</p>
+                        <p className="truncate font-semibold">{savedName}</p>
+                        <p className="truncate text-sm text-muted-foreground">{email}</p>
                       </div>
                     </div>
-                    <button type="button" onClick={() => setPasswordDialog(true)} className={secondaryButton + " shrink-0"} data-change-password>
-                      Change password
-                    </button>
-                  </div>
-                  {passwordChanged && <div className="mt-4" data-password-changed><Banner kind="ok">{passwordChangeMessage}</Banner></div>}
-                </section>
-
-                <section data-account-mfa className={card}>
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className={iconTile}><ShieldCheck size={18} aria-hidden /></span>
-                      <div className="min-w-0">
-                        <h3 className="font-semibold">Two-factor authentication</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Add a second step to sign-in with a code from your authenticator app.</p>
-                      </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Detail icon={<Globe2 size={17} />} label="Country" value={countryName}
+                        hint={savedCountry ? "Your institution's country." : "Add your country to complete your profile."} />
+                      <Detail icon={<GraduationCap size={17} />} label="University or college" value={savedUniversity} />
                     </div>
-                    {mfaOn ? (
-                      <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-success/30 bg-success-dim px-3 text-xs font-semibold text-success" data-mfa-status>
-                        <CheckCircle2 size={14} aria-hidden /> Enabled
-                      </span>
-                    ) : (
-                      <span className="inline-flex min-h-8 items-center rounded-full border border-card-border px-3 text-xs font-semibold text-muted-foreground" data-mfa-status>Not enabled</span>
-                    )}
                   </div>
+                ) : (
+                  <form onSubmit={submitKeepingFields(saveProfile)} noValidate className="mt-5 border-t border-card-border pt-5" data-profile-edit-form>
+                    <Field label="Full name" name="fullName" autoComplete="name" maxLength={LIMITS.name[1]}
+                      defaultValue={savedName} error={profile.fields?.fullName} />
+                    <CountryPicker value={draftCountry} onChange={setDraftCountry} error={profile.fields?.countryCode} />
+                    <UniversityPicker
+                      universities={draftCountry === "PK" ? universities : []}
+                      countryCode={draftCountry}
+                      label="University or college"
+                      name="university"
+                      maxLength={LIMITS.university[1]}
+                      defaultValue={savedUniversity}
+                      error={profile.fields?.university}
+                      searchHint={draftCountry && draftCountry !== "PK"
+                        ? "Search the global university directory, or enter your institution manually if it is not listed."
+                        : undefined}
+                    />
+                    {profile.error && <Banner kind="error">{profile.error}</Banner>}
+                    <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+                      <button type="button" onClick={() => setEditingProfile(false)} disabled={savingProfile}
+                        className={secondaryButton}>Cancel</button>
+                      <button type="submit" disabled={savingProfile}
+                        className={primaryButton}>{savingProfile ? "Saving…" : "Save changes"}</button>
+                    </div>
+                  </form>
+                )}
+              </section>
 
+              <section className={card} data-account-email>
+                <div className="flex items-start gap-3">
+                  <span className={iconTile}><Mail size={18} aria-hidden /></span>
+                  <div className="min-w-0">
+                    <h2 className="font-semibold">Sign-in email</h2>
+                    <p className="mt-1 break-all text-sm font-medium">{email}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">This address is used to sign in and receive account-related messages.</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold">Security</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Manage how you sign in and protect your account.</p>
+              </div>
+
+              <section data-account-password className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className={iconTile}><KeyRound size={18} aria-hidden /></span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold">Password</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Change your sign-in password. Confirm your current password; other devices will need to sign in again when their current sessions expire.</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setPasswordDialog(true)} className={secondaryButton + " shrink-0"} data-change-password>
+                    Change password
+                  </button>
+                </div>
+                {passwordChanged && <div className="mt-4" data-password-changed><Banner kind="ok">{passwordChangeMessage}</Banner></div>}
+              </section>
+
+              <section data-account-mfa className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className={iconTile}><ShieldCheck size={18} aria-hidden /></span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold">Two-factor authentication</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Add a second step to sign-in with a code from your authenticator app.</p>
+                    </div>
+                  </div>
                   {mfaOn ? (
-                    <div className="mt-4 border-t border-card-border pt-4">
-                      {mfa.ok ? <Banner kind="ok">{mfa.message}</Banner> : <p className="text-sm text-success">Your account asks for an authenticator code when you sign in.</p>}
-                      {mfaRequired && <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-mfa-locked>Two-factor authentication is required for staff accounts and can&apos;t be turned off.</p>}
-                      {mfa.ok && mfaRequired && continueTo && (
-                        <a href={continueTo} className={primaryButton + " mt-4 gap-2"} data-mfa-continue>
-                          Continue to workspace <ChevronRight size={15} aria-hidden />
-                        </a>
-                      )}
+                    <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-success/30 bg-success-dim px-3 text-xs font-semibold text-success" data-mfa-status>
+                      <CheckCircle2 size={14} aria-hidden /> Enabled
+                    </span>
+                  ) : (
+                    <span className="inline-flex min-h-8 items-center rounded-full border border-card-border px-3 text-xs font-semibold text-muted-foreground" data-mfa-status>Not enabled</span>
+                  )}
+                </div>
 
-                      {admin && (
-                        <div className={`${innerBox} mt-5 p-4`} data-recovery-codes>
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h4 className="text-sm font-semibold">Recovery codes</h4>
-                              {shownCodes ? (
-                                <p className="mt-1 text-xs text-muted-foreground">Save these somewhere safe. Each code works once and won&apos;t be shown again.</p>
-                              ) : (
-                                <p className="mt-1 text-xs text-muted-foreground" data-recovery-codes-left>
-                                  {recoveryCodesLeft ? "You have " + recoveryCodesLeft + " unused recovery codes." : "No recovery codes are available."}
-                                  {" "}Use one if you lose access to your authenticator.
-                                </p>
-                              )}
-                            </div>
-                            <button type="button" disabled={creatingCodes}
-                              onClick={() => recoveryCodesLeft ? setRecoveryDialog(true) : createRecoveryCodesNow()}
-                              className={secondaryButton + " shrink-0"} data-create-recovery-codes>
-                              {creatingCodes ? "Please wait…" : shownCodes || recoveryCodesLeft ? "Replace codes" : "Create codes"}
+                {mfaOn ? (
+                  <div className="mt-4 border-t border-card-border pt-4">
+                    {mfa.ok ? <Banner kind="ok">{mfa.message}</Banner> : <p className="text-sm text-success">Your account asks for an authenticator code when you sign in.</p>}
+                    {mfaRequired && <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-mfa-locked>Two-factor authentication is required for staff accounts and can&apos;t be turned off.</p>}
+                    {mfa.ok && mfaRequired && continueTo && (
+                      <a href={continueTo} className={primaryButton + " mt-4 gap-2"} data-mfa-continue>
+                        Continue to workspace <ChevronRight size={15} aria-hidden />
+                      </a>
+                    )}
+
+                    {admin && (
+                      <div className={`${innerBox} mt-5 p-4`} data-recovery-codes>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold">Recovery codes</h4>
+                            {shownCodes ? (
+                              <p className="mt-1 text-xs text-muted-foreground">Save these somewhere safe. Each code works once and won&apos;t be shown again.</p>
+                            ) : (
+                              <p className="mt-1 text-xs text-muted-foreground" data-recovery-codes-left>
+                                {recoveryCodesLeft ? "You have " + recoveryCodesLeft + " unused recovery codes." : "No recovery codes are available."}
+                                {" "}Use one if you lose access to your authenticator.
+                              </p>
+                            )}
+                          </div>
+                          <button type="button" disabled={creatingCodes}
+                            onClick={() => recoveryCodesLeft ? setRecoveryDialog(true) : createRecoveryCodesNow()}
+                            className={secondaryButton + " shrink-0"} data-create-recovery-codes>
+                            {creatingCodes ? "Please wait…" : shownCodes || recoveryCodesLeft ? "Replace codes" : "Create codes"}
+                          </button>
+                        </div>
+                        {freshCodes?.error && <div className="mt-3"><Banner kind="error">{freshCodes.error}</Banner></div>}
+                        {freshCodes?.message && <p className="mt-3 text-xs text-success">{freshCodes.message}</p>}
+                        {shownCodes && (
+                          <div className="mt-4 rounded-lg bg-background p-3">
+                            <ol className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-5" data-recovery-code-list>
+                              {shownCodes.map((code) => <li key={code}>{code}</li>)}
+                            </ol>
+                            <button type="button" onClick={() => void navigator.clipboard?.writeText(shownCodes.join("\n"))}
+                              className={`${smallButton} mt-3 gap-2`}>
+                              <Copy size={13} aria-hidden /> Copy codes
                             </button>
                           </div>
-                          {freshCodes?.error && <div className="mt-3"><Banner kind="error">{freshCodes.error}</Banner></div>}
-                          {freshCodes?.message && <p className="mt-3 text-xs text-success">{freshCodes.message}</p>}
-                          {shownCodes && (
-                            <div className="mt-4 rounded-lg bg-background p-3">
-                              <ol className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-5" data-recovery-code-list>
-                                {shownCodes.map((code) => <li key={code}>{code}</li>)}
-                              </ol>
-                              <button type="button" onClick={() => void navigator.clipboard?.writeText(shownCodes.join("\n"))}
-                                className={`${smallButton} mt-3 gap-2`}>
-                                <Copy size={13} aria-hidden /> Copy codes
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                        )}
+                      </div>
+                    )}
 
-                      {!mfaRequired && activeFactorId && (
-                        <button type="button" onClick={() => setDisableMfaDialog(true)}
-                          className={`${dangerButton} mt-4`}
-                          data-mfa-disable>
-                          Turn off two-factor authentication
-                        </button>
-                      )}
-                    </div>
-                  ) : setup?.factorId ? (
-                    <div className="mt-5 border-t border-card-border pt-5" data-mfa-enrollment>
-                      <p className="text-sm leading-relaxed text-muted-foreground">Scan this code with an authenticator app, then enter the six-digit code it generates.</p>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns a data: SVG. */}
-                      <img src={setup.qr} alt="QR code for your authenticator app" width={184} height={184} className="my-4 rounded-xl bg-white p-2" data-mfa-qr />
-                      <p className="mb-4 text-xs text-muted-foreground">Can&apos;t scan? Enter this key: <code className="break-all font-mono text-foreground">{setup.secret}</code></p>
-                      <form action={confirmCode} noValidate>
-                        {mfa.error && <Banner kind="error">{mfa.error}</Banner>}
-                        <input type="hidden" name="factorId" value={setup.factorId} />
-                        <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={mfa.fields?.code} />
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          <button type="button" className={secondaryButton} onClick={() => setSetup(null)}>Cancel setup</button>
-                          <button type="submit" disabled={confirming} className={primaryButton}>{confirming ? "Verifying…" : "Verify and enable"}</button>
-                        </div>
-                      </form>
-                    </div>
-                  ) : (
-                    <div className="mt-5 border-t border-card-border pt-5">
-                      {setup?.error && <Banner kind="error">{setup.error}</Banner>}
-                      <button type="button" disabled={startingMfa}
-                        onClick={() => startMfaTransition(async () => setSetup(await startMfa()))}
-                        className={primaryButton + " gap-2"} data-mfa-start>
-                        <ShieldCheck size={15} aria-hidden /> {startingMfa ? "Preparing…" : "Set up authenticator"}
+                    {!mfaRequired && activeFactorId && (
+                      <button type="button" onClick={() => setDisableMfaDialog(true)}
+                        className={`${dangerButton} mt-4`}
+                        data-mfa-disable>
+                        Turn off two-factor authentication
                       </button>
-                      {mfaRequired && <p className="mt-3 text-xs text-muted-foreground">Required before your staff workspace can open.</p>}
-                    </div>
-                  )}
-                </section>
-              </div>
-            )}
-          </div>
+                    )}
+                  </div>
+                ) : setup?.factorId ? (
+                  <div className="mt-5 border-t border-card-border pt-5" data-mfa-enrollment>
+                    <p className="text-sm leading-relaxed text-muted-foreground">Scan this code with an authenticator app, then enter the six-digit code it generates.</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns a data: SVG. */}
+                    <img src={setup.qr} alt="QR code for your authenticator app" width={184} height={184} className="my-4 rounded-xl bg-white p-2" data-mfa-qr />
+                    <p className="mb-4 text-xs text-muted-foreground">Can&apos;t scan? Enter this key: <code className="break-all font-mono text-foreground">{setup.secret}</code></p>
+                    <form action={confirmCode} noValidate>
+                      {mfa.error && <Banner kind="error">{mfa.error}</Banner>}
+                      <input type="hidden" name="factorId" value={setup.factorId} />
+                      <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={mfa.fields?.code} />
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" className={secondaryButton} onClick={() => setSetup(null)}>Cancel setup</button>
+                        <button type="submit" disabled={confirming} className={primaryButton}>{confirming ? "Verifying…" : "Verify and enable"}</button>
+                      </div>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="mt-5 border-t border-card-border pt-5">
+                    {setup?.error && <Banner kind="error">{setup.error}</Banner>}
+                    <button type="button" disabled={startingMfa}
+                      onClick={() => startMfaTransition(async () => setSetup(await startMfa()))}
+                      className={primaryButton + " gap-2"} data-mfa-start>
+                      <ShieldCheck size={15} aria-hidden /> {startingMfa ? "Preparing…" : "Set up authenticator"}
+                    </button>
+                    {mfaRequired && <p className="mt-3 text-xs text-muted-foreground">Required before your staff workspace can open.</p>}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
         </div>
-      </main>
+      </div>
 
       {passwordDialog && (
         <Dialog title="Change password" description="Confirm your current password, then choose a new one." onClose={() => setPasswordDialog(false)} testId="password-dialog">
@@ -426,6 +418,6 @@ export function AccountForms({
           </div>
         </Dialog>
       )}
-    </div>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use server";
 // Read-only audit history endpoint. It is deliberately separate from account-management actions
-// and is invoked only after the administrator opens the Audit Logs viewer.
+// and is invoked only by the Audit log page.
 import { requireViewer } from "../session";
 import { serverSupabase } from "../supabase";
 import { AUDIT_PAGE, type AuditEntry } from "../queries/admin";

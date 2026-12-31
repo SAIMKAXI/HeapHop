@@ -166,7 +166,7 @@ test("the admin resets a teacher's two-factor sign-in after confirming their own
   const admin = await env.browser().createBrowserContext();
   await logIn(admin, env.origin(), ADMIN);
   const p = await page(admin);
-  await go(p, "/admin");
+  await go(p, "/admin/accounts");
   await p.click("#admin-teachers-tab");
   const reset = async (code) => {
     await p.click(`[data-mfa-reset-row="${LOST_TEACHER.email}"]`);
