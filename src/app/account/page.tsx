@@ -25,6 +25,7 @@ export default async function AccountPage() {
       recoveryCodesLeft={recoveryCodesLeft}
       mfaRequired={staff}
       mfaPrompt={staff && !factorId}
+      captchaSiteKey={process.env.HCAPTCHA_SITE_KEY}
       continueTo={viewer.role === "admin" ? "/admin" : viewer.role === "teacher" ? "/teacher" : null}
     />
   );

@@ -82,13 +82,20 @@ test("sign-up checks every field on the server, then asks you to confirm your em
   await page.click("[data-signup-form] button[type=submit]");
   await page.waitForSelector("[data-field-error='countryCode']");
   assert.ok(await page.$("[data-field-error='university']"), "the institution is mandatory too");
+  // A refusal keeps what was typed: only the university is missing now, and nothing is retyped.
+  await page.select("#f-countryCode", "PK");
+  await page.click("[data-signup-form] button[type=submit]");
+  await page.waitForFunction(() => !document.querySelector("[data-field-error='countryCode']") && document.querySelector("[data-field-error='university']"));
+  assert.deepEqual(await page.evaluate(() => ["f-password", "f-confirm", "f-countryCode"].map((id) => document.getElementById(id).value)),
+    ["Fresh-Heap-91", "Fresh-Heap-91", "PK"]);
   assert.equal((await env.supabase().state()).users.length, 2, "invalid second-step data never creates an account");
 
   const who = { email: "new.student@heaphop.test", password: "Fresh-Heap-91", fullName: "Ayesha Siddiqa", countryCode: "PK", university: "NUST" };
   await page.goto(origin() + "/signup", { waitUntil: "load" });
   for (const [id, v] of [["fullName", who.fullName], ["email", who.email], ["password", who.password], ["confirm", who.password]]) await page.type(`#f-${id}`, v);
-  await page.click("[data-signup-next]");
+  await page.keyboard.press("Enter"); // the same as Next
   await page.waitForSelector("[data-signup-step='2'][aria-hidden='false']");
+  assert.equal(await page.$("[data-field-error]"), null, "Enter on the first step does not submit the form");
   await page.select("#f-countryCode", who.countryCode);
   await page.type("#f-university", who.university);
   // The open suggestions must not cover the submit button.
@@ -141,8 +148,18 @@ test("account security verifies the current password and revokes other sessions 
     await page.$eval(`#f-${id}`, (input) => input.select());
     await page.type(`#f-${id}`, value);
   }
+  // The live site checks "I am human" on every password check: without it the message says so, not "wrong password".
+  await env.supabase().requireCaptcha(true);
+  await page.click("[data-password-change-form] button[type=submit]");
+  await page.waitForSelector("[data-password-change-form] [data-banner='error']");
+  assert.match(await page.$eval("[data-password-change-form] [data-banner='error']", (e) => e.textContent), /I am human/);
+  await page.$eval("[data-password-change-form]", (form) => {
+    const token = Object.assign(document.createElement("input"), { type: "hidden", name: "captchaToken", value: "passed" });
+    form.append(token); // what the hCaptcha widget does
+  });
   await page.click("[data-password-change-form] button[type=submit]");
   await page.waitForSelector("[data-password-changed]");
+  await env.supabase().requireCaptcha(false);
   assert.match(await page.$eval("[data-password-changed]", (e) => e.textContent), /other devices will need to sign in again when their current access tokens expire/i);
   assert.equal(await page.$("[data-dialog='password-dialog']"), null, "the dialog closes after a successful update");
   assert.equal((await env.supabase().state()).sessions.filter((s) => s.email === who.email).length, 1, "only the device that changed the password keeps its refresh session");

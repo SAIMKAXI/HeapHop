@@ -17,7 +17,7 @@ const FEATURES: { icon: ReactNode; title: string; text: string }[] = [
   { icon: <TriangleAlert size={22} />, title: "Catch the crash.", text: "Null pointers, use after delete and leaks stop at their line, with the reason." },
   { icon: <ListTree size={22} />, title: "Trees that look like trees.", text: "Lists in a row, binary trees with real branches, head and cur on their nodes." },
   { icon: <MousePointerClick size={22} />, title: "Click to investigate.", text: "Any node, pointer or line of code shows its history. Jump to any moment in it." },
-  { icon: <ShieldCheck size={22} />, title: "Your code never leaves your browser.", text: "Programs run on your device. No install, no upload." },
+  { icon: <ShieldCheck size={22} />, title: "Your code runs in your browser.", text: "Nothing to install. Programs you write are saved privately to your account." },
 ];
 
 const WAYS = [

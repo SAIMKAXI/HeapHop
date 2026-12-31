@@ -83,7 +83,7 @@ export function AppHeader({
                 aria-current={current === link.page ? "page" : undefined}
                 className={cn(
                   crowded && (link.page === "about" || link.page === "faq") && "max-lg:hidden",
-                  "relative inline-flex min-h-10 self-stretch items-center px-1.5 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent lg:px-3",
+                  "relative inline-flex min-h-10 min-w-10 self-stretch items-center justify-center px-1.5 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent lg:px-3",
                   current === link.page
                     ? "text-foreground after:absolute after:inset-x-3 after:bottom-[-1px] after:h-[3px] after:rounded-full after:bg-accent"
                     : "text-muted-foreground hover:text-foreground"

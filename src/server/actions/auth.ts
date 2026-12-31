@@ -7,6 +7,7 @@ import { withNotice } from "@/server/notice";
 import { cookies, headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { referenceFor, reviewMailto } from "../reference";
+import { CAPTCHA, captchaToken, isCaptchaError } from "../captcha";
 import { allow, clientIp } from "../rate-limit";
 import { serverSupabase } from "../supabase";
 import { isLeakedPassword, LEAKED_PASSWORD } from "../pwned";
@@ -27,17 +28,6 @@ export interface FormState {
 
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
 const BROKEN = "Something went wrong on our side. Please try again.";
-const CAPTCHA = "Please complete the “I am human” check and try again.";
-
-/** The CAPTCHA token the browser widget put in the form (empty when CAPTCHA is off). */
-function captchaToken(form: FormData): string | undefined {
-  const t = form.get("captchaToken");
-  return typeof t === "string" && t ? t : undefined;
-}
-
-function isCaptchaError(error: { code?: string; message?: string } | null | undefined): boolean {
-  return Boolean(error && (error.code === "captcha_failed" || /captcha/i.test(error.message ?? "")));
-}
 
 async function siteOrigin(): Promise<string> {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");

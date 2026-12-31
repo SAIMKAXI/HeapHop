@@ -30,7 +30,7 @@ export default function PrivacyPage() {
     <PageFrame
       current="privacy"
       title="Privacy policy"
-      intro="Last updated 30 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
+      intro="Last updated 31 December 2026. HeapHop stores account details, your Editor programs, your progress in shared lessons and, for teachers, drafts and uploaded materials."
       scene={<PageScene name="privacy" />}
     >
       <div data-reveal-children className="gap-5 md:columns-2">
@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         </Section>
         <Section title="What we store">
           <p>
-            Account information includes your name, email address and university. Supabase Auth manages your password;
+            Account information includes your name, email address, country and university. Supabase Auth manages your password;
             HeapHop does not store a readable/plaintext password. Students may enable an authenticator app for two-step
             sign-in; teacher and administrator accounts must use one. The authentication service stores the authenticator
             information needed to verify it. When you change your password while signed in, HeapHop asks you to confirm your
@@ -99,7 +99,9 @@ export default function PrivacyPage() {
           <p>
             <a href="https://supabase.com/privacy" className={textLink}>Supabase</a> provides authentication, the database and
             private object storage. <a href="https://vercel.com/legal/privacy-policy" className={textLink}>Vercel</a> hosts
-            the website and processes requests made to it, including teacher-material upload requests.
+            the website and processes requests made to it, including teacher-material upload requests.{" "}
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" className={textLink}>GitHub</a>{" "}
+            keeps our nightly database backups in a private repository, each for 30 days.
           </p>
           <p>
             hCaptcha checks that sign-in, sign-up and password-reset requests come from a person, not a bot. When the check
@@ -120,8 +122,8 @@ export default function PrivacyPage() {
           </p>
           <p>
             Deleting your account removes your saved programs and lesson progress. It does not remove browser copies on
-            your devices; clear those in your browser&apos;s site data. Service providers may retain security records or
-            backups under their own retention terms.
+            your devices; clear those in your browser&apos;s site data. Our nightly backups can still
+            hold your information for up to 30 days. Service providers may retain security records under their own terms.
           </p>
           <SupportEmail mailto={DELETE_EMAIL} mark="delete-request" label="The email is already written for you:" />
         </Section>

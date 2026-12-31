@@ -1,7 +1,7 @@
 -- Store the country selected during registration without guessing the country
 -- of existing accounts. New student sign-ups validate this before Auth is called.
--- The database independently validates ISO country codes and requires one for public
--- sign-ups, so calling Supabase Auth directly cannot skip the country field.
+-- The database accepts only ISO country codes. It does not require one: teachers created by an
+-- administrator and older accounts have none until they add it on the Account page.
 alter table public.profiles
   add column country_code text,
   add constraint profiles_country_code_ok
@@ -21,18 +21,11 @@ alter table public.profiles
     ]::text[]));
 
 -- Preserve the profile-creation trigger while copying country from Auth metadata.
--- Admin-created teacher accounts carry the protected app_metadata flag
--- must_change_password=true; those may omit a country until the teacher updates it.
 create or replace function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   country text := upper(btrim(coalesce(new.raw_user_meta_data ->> 'country_code', '')));
-  admin_created_teacher boolean := new.raw_app_meta_data ->> 'must_change_password' = 'true';
 begin
-  if not admin_created_teacher and country = '' then
-    raise exception 'country is required for new accounts' using errcode = '23514';
-  end if;
-
   insert into public.profiles (id, full_name, university, email, country_code)
   values (
     new.id,

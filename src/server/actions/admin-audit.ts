@@ -12,16 +12,15 @@ export async function getAuditLogPage(before: string | null): Promise<AuditLogPa
   const viewer = await requireViewer("/admin");
   if (viewer.role !== "admin") return { entries: [], nextBefore: null, error: "Not allowed." };
 
-  let cursor: string | null = null;
   if (before !== null) {
-    if (typeof before !== "string" || before.length > 40 || Number.isNaN(Date.parse(before))) {
+    if (typeof before !== "string" || !/^[\d:.TZ+-]{10,40}$/.test(before) || Number.isNaN(Date.parse(before))) {
       return { entries: [], nextBefore: null, error: "Invalid audit log cursor. Refresh the log viewer and try again." };
     }
-    cursor = new Date(before).toISOString();
   }
 
   const { data, error } = await (await serverSupabase()).rpc("admin_audit_log", {
-    p_before: cursor,
+    // As the database wrote it: a JavaScript date would drop the microseconds and skip entries.
+    p_before: before,
     p_limit: AUDIT_PAGE,
   });
   if (error) {

@@ -173,7 +173,7 @@ export function AuditLog() {
                   <p className="text-xs text-muted-foreground">Newest entries first · Admin only</p>
                 </div>
               </div>
-              <button type="button" onClick={closeLogs} aria-label="Close audit logs" title="Close" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-card-border text-muted-foreground transition hover:border-accent hover:text-foreground">
+              <button type="button" autoFocus onClick={closeLogs} aria-label="Close audit logs" title="Close" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-card-border text-muted-foreground transition hover:border-accent hover:text-foreground">
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
